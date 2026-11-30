@@ -175,7 +175,7 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
     </div>
     <p class="hint" id="vstatus">Die Erkennung braucht Internet.</p>
     <div class="lbl">Ohne Internet: Text einfügen
-      <textarea id="vpaste" rows="5" placeholder="1F0.1 FI 40A 30mA&#10;1F1 Küche Std B16&#10;1F2 Bad Lt B10"></textarea>
+      <textarea id="vpaste" rows="5" placeholder="1 Lüfter&#10;2 GS / Vorb.&#10;3 Zul. Küche B16"></textarea>
     </div>
     <p class="hint">iPhone: Foto in der Fotos-App öffnen, auf das Text-Symbol unten rechts tippen, „Alles kopieren“ und hier einfügen. Funktioniert ohne Internet, liest Handschrift aber schlechter als Claude.</p>
     <button type="button" class="copy" id="vpasteGo">Text übernehmen</button>
@@ -662,6 +662,8 @@ Lies alle Einträge in der richtigen Reihenfolge: Reihe für Reihe von oben nach
 Erstelle daraus eine professionelle, einheitliche Beschriftung:
 - "text": Raum bzw. Verbraucher, korrekt geschrieben, sauber formuliert, höchstens 40 Zeichen, ausgeschrieben und gut lesbar (z. B. "Küche Steckdosen", "Bad Licht", "Waschmaschine", "Geschirrspüler"), Abkürzungen nur wenn sehr lang. Nichts erfinden.
 - "bmk": Betriebsmittelkennzeichen genau so, wie notiert (z. B. "1F1", "1F2", "1F0.1", "2F0.2", "-Q1"); wenn nicht notiert, leer lassen.
+- Ist der Zettel nur pro Reihe durchnummeriert (Reihennummer am Rand, Stromkreise 1, 2, 3 …), bilde das BMK als <Reihe>F<Nummer>, z. B. "1F3" für Reihe 1, Nummer 3.
+- Übliche Abkürzungen ausschreiben: "Vorb." = Vorbereitung, "Zul." = Zuleitung, "Res." = Reserve, GS = Geschirrspüler, KS = Kühlschrank, WM = Waschmaschine, TR = Trockner. Durchgestrichenes ignorieren.
 - Jedes Gerät mit einem BMK nach dem Muster "<Zahl>F0" oder "<Zahl>F0.<Zahl>" (z. B. "1F0.1", "2F0.2", "F0.3") ist ein Fehlerstromschutzschalter: "text" ist dann immer genau "Fehlerstromschutzschalter".
 - "schutz": Schutzorgan, wenn notiert, einheitlich geschrieben: LS als "B16", "C16" usw., FI/RCD als "RCD 40A 30mA", FI/LS als "RCBO B16 30mA". Sonst leer.
 Wenn etwas unleserlich ist, schreibe das Wort, das am wahrscheinlichsten ist, und hänge " (?)" an.
@@ -743,8 +745,11 @@ const ABK = { 'std': 'Steckdosen', 'stdn': 'Steckdosen', 'steckd': 'Steckdosen',
   'wm': 'Waschmaschine', 'tr': 'Trockner', 'gs': 'Geschirrspüler', 'gsp': 'Geschirrspüler', 'spm': 'Geschirrspüler', 'ks': 'Kühlschrank', 'gt': 'Gefriertruhe',
   'hzg': 'Heizung', 'hz': 'Heizung', 'ww': 'Warmwasser', 'dl': 'Durchlauferhitzer', 'dle': 'Durchlauferhitzer', 'ah': 'Außen', 'aussen': 'Außen', 'ausen': 'Außen',
   'fl': 'Flur', 'tg': 'Treppenhaus', 'th': 'Treppenhaus', 'gar': 'Garage', 'kel': 'Keller', 'hwr': 'HWR', 'wc': 'WC', 'eg': 'EG', 'og': 'OG', 'dg': 'DG', 'ug': 'UG', 'kg': 'KG',
-  'rl': 'Rollladen', 'rol': 'Rollladen', 'jal': 'Jalousie', 'lüft': 'Lüftung', 'luft': 'Lüftung', 'kwl': 'KWL', 'wp': 'Wärmepumpe', 'pv': 'PV', 'wb': 'Wallbox', 'nt': 'Netzteil', 'li.': 'links', 're': 'rechts', 'u': 'und', '+': 'und' };
+  'rl': 'Rollladen', 'rol': 'Rollladen', 'jal': 'Jalousie', 'lüft': 'Lüftung', 'luft': 'Lüftung', 'kwl': 'KWL', 'wp': 'Wärmepumpe', 'pv': 'PV', 'wb': 'Wallbox', 'nt': 'Netzteil', 'li.': 'links', 're': 'rechts', 'u': 'und', '+': '+',
+  'vorb': 'Vorbereitung', 'vorber': 'Vorbereitung', 'zul': 'Zuleitung', 'zuleit': 'Zuleitung', 'res': 'Reserve', 'techn': 'Technik', 'mw': 'Mikrowelle', 'mikrow': 'Mikrowelle',
+  'arbeit': 'Arbeitszimmer', 'kü.': 'Küche', 'küch': 'Küche', 'whg': 'Wohnung', 'stv': 'Steckdosenverteiler', 'uv': 'UV', 'hv': 'HV', 'zw': 'Zählerplatz', 'üst': 'Übergabestation', 'lüfter': 'Lüfter' };
 function niceText(t) {
+  t = String(t).replace(/\s*([\/+])\s*/g, ' $1 ');
   return t.split(/\s+/).filter(Boolean).map((w, i) => {
     const key = w.toLowerCase().replace(/[.:,;]+$/, '');
     let out = ABK[key] ?? w.replace(/[.:,;]+$/, '');
@@ -760,22 +765,40 @@ function parseSchutz(s) {
   return { s: '', rest: s };
 }
 function parsePasted(raw) {
-  const reihen = []; let titel = '', last = null;
-  raw.split(/\r?\n/).map(l => l.replace(/[|_•·]+/g, ' ').trim()).filter(Boolean).forEach(line => {
+  // Versteht zwei Schreibweisen:
+  // a) mit Kennzeichen: "1F1 Küche Std B16", "1F0.1 FI"
+  // b) nummeriert pro Reihe: "1 Lüfter", "2 Übergabestation" … beginnt die Nummer wieder bei 1, startet eine neue Reihe (BMK wird 1F1, 1F2 … / 2F1 …)
+  const reihen = []; let titel = '', last = null, row = 0, lastNum = 0, pendingNum = null;
+  const push = (ri, e) => { (reihen[ri - 1] ||= []).push(e); last = e; };
+  const fromNumbered = (num, rest) => {
+    if (row === 0 || num <= lastNum) row++;
+    lastNum = num;
+    const p = parseSchutz(rest);
+    push(row, applyRcd({ bmk: `${row}F${num}`, text: niceText(p.rest.replace(/\s+/g, ' ').trim()), schutz: p.s }));
+  };
+  raw.split(/\r?\n/).map(l => l.replace(/[_•·]+/g, ' ').replace(/^\s*[|]+\s*/, '').trim()).filter(Boolean).forEach(line => {
     const m = line.match(/^-?\s*(\d{0,2})\s*([FQK])\s*(\d{1,3})(?:\s*[.,]\s*(\d{1,3}))?\b\s*[:\-–=]?\s*(.*)$/i);
-    if (!m) {
-      const ps = parseSchutz(line);
-      if (ps.s && !ps.rest.trim() && last && !last.schutz) { last.schutz = ps.s; return; }
-      if (!reihen.length && !last && line.length <= 40 && !ps.s) { titel = line; return; }
-      if (last && !last.text) { const p = parseSchutz(line); last.text = niceText(p.rest.trim()); if (!last.schutz) last.schutz = p.s; return; }
-      const p = parseSchutz(line); last = { bmk: '', text: niceText(p.rest.trim()), schutz: p.s };
-      (reihen[reihen.length - 1] || (reihen[0] = [])).push(last); return;
+    if (m) {
+      const ri = Math.max(1, parseInt(m[1]) || 1); row = ri; lastNum = parseInt(m[3]) || lastNum;
+      const bmk = `${m[1] || ''}${m[2].toUpperCase()}${m[3]}${m[4] ? '.' + m[4] : ''}`;
+      const p = parseSchutz(m[5] || '');
+      push(ri, applyRcd({ bmk, text: niceText(p.rest.replace(/\s+/g, ' ').trim()), schutz: p.s }));
+      pendingNum = null; return;
     }
-    const ri = Math.max(1, parseInt(m[1]) || 1);
-    const bmk = `${m[1] || ''}${m[2].toUpperCase()}${m[3]}${m[4] ? '.' + m[4] : ''}`;
-    const p = parseSchutz(m[5] || '');
-    last = applyRcd({ bmk, text: niceText(p.rest.replace(/\s+/g, ' ').trim()), schutz: p.s });
-    (reihen[ri - 1] ||= []).push(last);
+    // nur eine Zahl: Stromkreisnummer (wenn sie als nächste passt), sonst Reihen-Markierung am Rand -> ignorieren
+    const solo = line.match(/^(\d{1,2})[.)]?$/);
+    if (solo) { const n = +solo[1]; pendingNum = (n === lastNum + 1 || n === 1) && pendingNum === null ? n : null; return; }
+    // "3 GS / Vorb." oder "3| GS" oder "3) GS"
+    const nm = line.match(/^(\d{1,2})\s*[|.):\-]?\s+(.*\D.*)$/) || line.match(/^(\d{1,2})[|.):\-]\s*(.*\D.*)$/);
+    if (nm && !/^\d{1,2}\s*[BCD]\s*\d/i.test(line)) { fromNumbered(+nm[1], nm[2]); pendingNum = null; return; }
+    const ps = parseSchutz(line);
+    if (ps.s && !ps.rest.trim() && last && !last.schutz) { last.schutz = ps.s; return; }
+    if (pendingNum !== null) { fromNumbered(pendingNum, line); pendingNum = null; return; }
+    if (!reihen.length && !last && line.length <= 40 && !ps.s) { titel = line; return; }
+    if (last && !last.text) { last.text = niceText(ps.rest.trim()); if (!last.schutz) last.schutz = ps.s; return; }
+    if (row === 0) row = 1;
+    lastNum++;
+    push(row, applyRcd({ bmk: `${row}F${lastNum}`, text: niceText(ps.rest.trim()), schutz: ps.s }));
   });
   return { titel, reihen: reihen.filter(Boolean) };
 }
@@ -796,9 +819,10 @@ async function saveFile(filename, data) {
     catch (e) { $('vsaveMsg').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
     return;
   }
-  const file = new File([blob], filename, { type: blob.type || (filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv') });
+  // Nur die Datei teilen (ohne Titel), sonst übergibt iOS manchmal nur den Text statt der PDF
+  const file = new File([blob], filename, { type: filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: filename }); $('vsaveMsg').textContent = 'Bereit: ' + filename; return; }
+    try { await navigator.share({ files: [file] }); $('vsaveMsg').textContent = 'Bereit: ' + filename; return; }
     catch (e) { if (e && e.name === 'AbortError') { $('vsaveMsg').textContent = 'Abgebrochen.'; return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; document.body.append(a); a.click(); a.remove();
