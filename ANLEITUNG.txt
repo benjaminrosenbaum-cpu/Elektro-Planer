@@ -1,0 +1,23 @@
+Elektro-Rechner – Offline-App
+
+Diese Dateien gehören zusammen in ein GitHub-Repository mit GitHub Pages:
+index.html, manifest.json, sw.js, icon-180.png, icon-192.png, icon-512.png
+
+Installieren: Link einmal mit Internet öffnen, dann
+iPhone: Safari > Teilen > Zum Home-Bildschirm
+Android: Chrome > ⋮ > App installieren
+Ab dann startet die App ohne Internet.
+
+Eigenes App-Symbol: icon-180.png, icon-192.png und icon-512.png durch eigene
+quadratische Bilder in genau diesen Größen (Pixel) ersetzen. Danach in sw.js
+die Versionsnummer 'elektro-v4' hochzählen. Bereits installierte Handys
+übernehmen ein neues Symbol meist erst nach Neu-Hinzufügen zum Home-Bildschirm.
+
+Handschrift-Erkennung:
+- Online: im Reiter Verteiler unter „Claude-Zugang“ einen API-Schlüssel von
+  console.anthropic.com eintragen (wird nur auf dem Gerät gespeichert,
+  kostet ein paar Cent pro Foto, Limit setzen).
+- Offline: Foto in der Fotos-App öffnen, Text-Symbol, „Alles kopieren“,
+  in der App unter „Ohne Internet: Text einfügen“ einfügen.
+
+Neue Version: Dateien ersetzen und in sw.js die Versionsnummer hochzählen.

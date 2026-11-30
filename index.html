@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elektro-Rechner</title>
+<meta name="theme-color" content="#1c1d20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elektro-Rechner">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+</head>
+<body>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: Reiterleiste oben (sticky), darunter eine Spalte pro Reiter: Eingaben, rotes Ergebnisfeld, Details */
+:root {
+  --bg: #e4e5e7;
+  --surface: #f5f5f6;
+  --fg: #1d1f22;
+  --muted: #5f646b;
+  --line: #c9ccd0;
+  --accent: #8b1a22;
+  --accent-ink: #ffffff;
+  --lamp: #f5f5f6;
+  --ok: #2f7d4a;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1c1d20; --surface: #2a2c30; --fg: #ebecee; --muted: #a2a6ad; --line: #3d4046;
+  --accent: #9e1f29; --accent-ink: #ffffff; --lamp: #e4e5e7; --ok: #6cc28a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1c1d20; --surface: #2a2c30; --fg: #ebecee; --muted: #a2a6ad; --line: #3d4046;
+  --accent: #9e1f29; --accent-ink: #ffffff; --lamp: #e4e5e7; --ok: #6cc28a; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.4; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 10px 6px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.tabs div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.tabs button { border: 0; background: transparent; color: var(--fg); font: 600 .95rem var(--body); padding: 10px 4px; border-radius: 9px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 10px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--display); font-size: 1.8rem; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h1 small { display: block; font-family: var(--body); font-size: .9rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label, .lbl { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); min-width: 0; }
+.field { display: flex; align-items: stretch; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.field:focus-within { border-color: var(--accent); }
+.field input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font: 600 1.5rem var(--mono); padding: 9px 12px; outline: none; }
+.field span { display: flex; align-items: center; padding: 0 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+select { width: 100%; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: 600 1.05rem var(--body); padding: 11px 10px; text-transform: none; letter-spacing: 0; }
+select:focus { border-color: var(--accent); outline: none; }
+.stepper button { width: 50px; border: 0; background: transparent; color: var(--fg); font: 700 1.6rem var(--body); cursor: pointer; }
+.stepper button:active { background: var(--line); }
+.stepper input { text-align: center; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.seg button, .modes button { border: 2px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 10px 8px; font: 600 .95rem var(--body); cursor: pointer; text-transform: none; letter-spacing: 0; }
+.seg button[aria-pressed="true"], .modes button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modes button { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.modes button small { font-weight: 400; color: var(--muted); font-size: .8rem; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0; text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+.result { background: var(--accent); color: var(--accent-ink); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.result div { display: flex; flex-direction: column; min-width: 0; }
+.result .k { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.result .v { font: 700 2.5rem/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.result .v em { font-style: normal; font-size: 1.15rem; margin-left: 4px; }
+.result .s { font: 600 1.25rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.error { background: var(--surface); border: 2px solid var(--accent); color: var(--fg); border-radius: 14px; padding: 14px; font-weight: 600; }
+
+.sketch { overflow-x: auto; }
+.sketch svg { display: block; width: 100%; height: auto; }
+h2 { font-family: var(--display); font-size: 1.25rem; margin: 0; }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 5px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+td.num, th.num { text-align: right; }
+td.num { font: 500 1rem var(--mono); }
+tr.pick td { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 700; }
+.okc { color: var(--ok); font-weight: 700; }
+.bad { color: var(--accent); font-weight: 700; }
+.copy { align-self: flex-start; border: 2px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 8px 14px; font: 600 .95rem var(--body); cursor: pointer; }
+.notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: .9rem; display: flex; flex-direction: column; gap: 4px; }
+dl.va { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: .92rem; }
+dl.va dt { font: 700 .95rem var(--mono); color: var(--accent); }
+dl.va dd { margin: 0; }
+
+/* Größere Abstände und Tippflächen, damit man nicht versehentlich etwas antippt */
+html { touch-action: manipulation; }
+#v-leitung .panel { gap: 22px; }
+#v-leitung .row { gap: 16px; }
+.row.stack { grid-template-columns: 1fr; gap: 22px; }
+select { min-height: 54px; }
+.seg { gap: 12px; }
+.seg button { min-height: 54px; }
+.modes { gap: 12px; }
+.field input { min-height: 52px; }
+.tabs button { min-height: 46px; }
+.tabs div { gap: 8px; }
+.grp { border-top: 1px solid var(--line); padding-top: 18px; margin: 0; font-family: var(--display); font-size: 1.05rem; color: var(--fg); text-transform: none; letter-spacing: 0; }
+/* Verteiler */
+textarea { width: 100%; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: 500 1rem var(--mono); padding: 10px; text-transform: none; letter-spacing: 0; resize: vertical; }
+textarea:focus { border-color: var(--accent); outline: none; }
+details summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.keybox { display: flex; flex-direction: column; gap: 12px; }
+.tabs div { grid-template-columns: repeat(4, auto); }
+.tabs button { font-size: .86rem; padding: 10px 6px; }
+.photo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: 600 1rem var(--body); text-transform: none; letter-spacing: 0; cursor: pointer; }
+.photo:focus-within { border-color: var(--accent); }
+.photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#vprev { max-height: 220px; width: auto; max-width: 100%; border-radius: 10px; align-self: center; }
+button:disabled { opacity: .45; cursor: default; }
+#verkennen:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.vhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+label.inline { flex-direction: row; align-items: center; gap: 8px; }
+label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
+.unit { text-transform: none; letter-spacing: 0; }
+.vreihe { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.vreihe + .vreihe { margin-top: 14px; }
+.vrkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.vrkopf .te { font: 500 .9rem var(--mono); color: var(--muted); }
+.vrkopf .te.bad { color: var(--accent); font-weight: 700; }
+.ventry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ventry .txt { grid-column: 1 / -1; }
+.ventry input, .ventry select { width: 100%; min-width: 0; min-height: 46px; border: 2px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--fg); font: 600 1rem var(--body); padding: 6px 9px; }
+.ventry input:focus, .ventry select:focus { border-color: var(--accent); outline: none; }
+.ventry .ops { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+.mini { border: 2px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 9px; padding: 6px 12px; min-height: 40px; font: 600 .88rem var(--body); cursor: pointer; }
+.mini.del { color: var(--accent); }
+.vlist th, .vlist td { white-space: normal; vertical-align: middle; }
+.vlist td:first-child, .vlist th:first-child { white-space: nowrap; }
+.vlist tr.vgrp td { background: var(--bg); font-weight: 700; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 380px) { .result .v { font-size: 2.1rem; } .row { grid-template-columns: 1fr; } }
+</style>
+
+<nav class="tabs" aria-label="Rechner"><div role="tablist">
+  <button role="tab" id="t-leitung" aria-selected="true" data-tab="leitung">Leitung</button>
+  <button role="tab" id="t-tabelle" aria-selected="false" data-tab="tabelle">Belastbarkeit</button>
+  <button role="tab" id="t-verteiler" aria-selected="false" data-tab="verteiler">Verteiler</button>
+  <button role="tab" id="t-lampen" aria-selected="false" data-tab="lampen">Lampen</button>
+</div></nav>
+
+<!-- ============ LAMPEN ============ -->
+<!-- ============ VERTEILER ============ -->
+<main class="wrap" id="v-verteiler" hidden>
+  <h1>Verteilerbeschriftung<small>Handschriftlichen Zettel fotografieren, Claude liest ihn aus, die App erstellt eine saubere Stromkreisliste als PDF</small></h1>
+  <section class="panel">
+    <div class="lbl">Foto der Beschriftung
+      <label class="photo" for="vfoto" id="vfotoLbl">
+        <input type="file" id="vfoto" accept="image/*">
+        <span id="vfotoTxt">Foto aufnehmen oder auswählen</span>
+      </label>
+    </div>
+    <img id="vprev" alt="Vorschau des Fotos" hidden>
+    <div class="seg">
+      <button type="button" id="verkennen" disabled>Foto mit Claude erkennen</button>
+      <button type="button" id="vstop" hidden>Stopp</button>
+    </div>
+    <p class="hint" id="vstatus">Die Erkennung braucht Internet.</p>
+    <div class="lbl">Ohne Internet: Text einfügen
+      <textarea id="vpaste" rows="5" placeholder="1F0.1 FI 40A 30mA&#10;1F1 Küche Std B16&#10;1F2 Bad Lt B10"></textarea>
+    </div>
+    <p class="hint">iPhone: Foto in der Fotos-App öffnen, auf das Text-Symbol unten rechts tippen, „Alles kopieren“ und hier einfügen. Funktioniert ohne Internet, liest Handschrift aber schlechter als Claude.</p>
+    <button type="button" class="copy" id="vpasteGo">Text übernehmen</button>
+    <details id="vkeyBox" hidden>
+      <summary>Claude-Zugang für die Online-Erkennung</summary>
+      <div class="keybox">
+        <label for="vkey">API-Schlüssel
+          <div class="field"><input id="vkey" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+        </label>
+        <div class="seg"><button type="button" id="vkeySave">Speichern</button><button type="button" id="vkeyDel">Entfernen</button></div>
+        <p class="hint" id="vkeyMsg">Den Schlüssel bekommst du auf console.anthropic.com. Er wird nur auf diesem Gerät gespeichert. Jede Erkennung kostet ein paar Cent. Am besten dort ein monatliches Limit setzen.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="vhead">
+      <h2>Einträge</h2>
+    </div>
+    <label for="vtitel">Verteiler
+      <div class="field"><input id="vtitel" autocomplete="off" placeholder="z. B. UV EG"></div>
+    </label>
+    <div id="vreihen"></div>
+    <div class="seg">
+      <button type="button" id="vaddreihe">Reihe hinzufügen</button>
+      <button type="button" id="vleeren">Alles leeren</button>
+    </div>
+    <p class="hint" id="vleerHinweis" hidden></p>
+  </section>
+
+  <section class="panel">
+    <h2>Vorschau der Liste</h2>
+    <p class="hint">So steht es in der PDF: Reihe für Reihe, ein Stromkreis pro Zeile.</p>
+    <div class="tbl" id="vsvg"></div>
+    <div class="seg">
+      <button type="button" id="vsave">Als PDF speichern</button>
+      <button type="button" id="vcsv">Als CSV speichern</button>
+    </div>
+    <p class="hint" id="vsaveMsg"></p>
+  </section>
+</main>
+
+<main class="wrap" id="v-lampen" hidden>
+  <h1>Lampenabstand<small>Länge messen, Anzahl eingeben, Abstände ablesen</small></h1>
+  <section class="panel">
+    <div class="row">
+      <label for="laenge">Länge
+        <div class="field"><input id="laenge" inputmode="decimal" autocomplete="off" value="480"><span>cm</span></div>
+      </label>
+      <label for="anzahl">Lampen
+        <div class="field stepper"><button type="button" id="minus" aria-label="Eine Lampe weniger">&minus;</button><input id="anzahl" inputmode="numeric" autocomplete="off" value="4"><button type="button" id="plus" aria-label="Eine Lampe mehr">+</button></div>
+      </label>
+    </div>
+    <div class="modes" role="group" aria-label="Verteilung">
+      <button type="button" data-mode="halb" aria-pressed="true">Halber Abstand zur Wand<small>Standard für Downlights</small></button>
+      <button type="button" data-mode="gleich" aria-pressed="false">Gleicher Abstand<small>Wand wie zwischen Lampen</small></button>
+      <button type="button" data-mode="kante" aria-pressed="false">Bis zur Kante<small>Erste und letzte am Ende</small></button>
+      <button type="button" data-mode="fest" aria-pressed="false">Fester Wandabstand<small>Selbst vorgeben</small></button>
+    </div>
+    <label for="rand" id="randBox" hidden>Abstand zur Wand
+      <div class="field"><input id="rand" inputmode="decimal" autocomplete="off" value="30"><span>cm</span></div>
+    </label>
+  </section>
+  <div id="out"></div>
+  <section class="panel" id="detail">
+    <div class="sketch" id="sketch"></div>
+    <h2>Positionen zum Anzeichnen</h2>
+    <p class="hint">Gemessen von der linken Wand bis Lampenmitte.</p>
+    <table><thead><tr><th>Lampe</th><th class="num">ab Wand</th><th class="num">Abstand</th></tr></thead><tbody id="tbody"></tbody></table>
+    <button type="button" class="copy" id="copy">Maße kopieren</button>
+  </section>
+</main>
+
+<!-- ============ LEITUNG ============ -->
+<main class="wrap" id="v-leitung">
+  <h1>Leitungsberechnung<small>Querschnitt nach Strombelastbarkeit und Spannungsfall, Kupfer, PVC-isoliert (z. B. NYM)</small></h1>
+  <section class="panel">
+    <div class="lbl">Netz
+      <div class="seg" role="group" aria-label="Netz">
+        <button type="button" data-netz="1" aria-pressed="true">230 V Wechselstrom</button>
+        <button type="button" data-netz="3" aria-pressed="false">400 V Drehstrom</button>
+      </div>
+    </div>
+    <div class="lbl">Last angeben als
+      <div class="seg" role="group" aria-label="Last">
+        <button type="button" data-last="P" aria-pressed="true">Leistung</button>
+        <button type="button" data-last="I" aria-pressed="false">Strom</button>
+      </div>
+    </div>
+    <div class="row">
+      <label for="lastwert" id="lastLbl">Leistung
+        <div class="field"><input id="lastwert" inputmode="decimal" autocomplete="off" value="3,5"><span id="lastEinheit">kW</span></div>
+      </label>
+      <label for="cosphi">cos φ
+        <div class="field"><input id="cosphi" inputmode="decimal" autocomplete="off" value="1"></div>
+      </label>
+    </div>
+    <div class="row">
+      <label for="llaenge">Leitungslänge
+        <div class="field"><input id="llaenge" inputmode="decimal" autocomplete="off" value="25"><span>m</span></div>
+      </label>
+      <label for="dumax">max. Spannungsfall
+        <div class="field"><input id="dumax" inputmode="decimal" autocomplete="off" value="3"><span>%</span></div>
+      </label>
+    </div>
+    <h2 class="grp">Verlegung</h2>
+    <label for="verlegeart">Verlegeart
+      <select id="verlegeart">
+        <option value="A1">A1 – Aderleitungen im Rohr in wärmegedämmter Wand</option>
+        <option value="A2">A2 – Mantelleitung im Rohr in wärmegedämmter Wand</option>
+        <option value="B1">B1 – Aderleitungen im Rohr auf oder in der Wand</option>
+        <option value="B2">B2 – Mantelleitung im Rohr/Kanal auf oder in der Wand</option>
+        <option value="C" selected>C – Mantelleitung direkt auf oder in der Wand (NYM unter Putz)</option>
+        <option value="E">E – Mantelleitung frei in Luft, z. B. Kabelpritsche</option>
+      </select>
+    </label>
+    <div class="row stack">
+      <label for="temp">Umgebung
+        <select id="temp">
+          <option value="10">10 °C</option><option value="15">15 °C</option><option value="20">20 °C</option><option value="25">25 °C</option>
+          <option value="30" selected>30 °C</option><option value="35">35 °C</option><option value="40">40 °C</option><option value="45">45 °C</option>
+          <option value="50">50 °C</option><option value="55">55 °C</option><option value="60">60 °C</option>
+        </select>
+      </label>
+      <label for="schutz">Absicherung
+        <select id="schutz">
+          <option value="auto" selected>automatisch</option>
+        </select>
+      </label>
+    </div>
+    <div class="row stack">
+      <label for="haeufung">Stromkreise gehäuft
+        <select id="haeufung"></select>
+      </label>
+      <label for="anordnung">Anordnung
+        <select id="anordnung">
+          <option value="b">gebündelt / im Rohr</option>
+          <option value="w">einlagig auf Wand</option>
+        </select>
+      </label>
+    </div>
+    <h2 class="grp">Berechnung</h2>
+    <label for="kappa">Leitwert Kupfer
+      <select id="kappa">
+        <option value="56" selected>κ = 56 m/(Ω·mm²) bei 20 °C (übliche Praxis)</option>
+        <option value="44.4">κ = 44,4 m/(Ω·mm²) bei Betriebstemperatur (VDE 0100-520 Anh. G)</option>
+      </select>
+    </label>
+  </section>
+  <div id="lout"></div>
+  <section class="panel" id="ldetail">
+    <h2>Querschnitte im Vergleich</h2>
+    <p class="hint" id="lfaktoren"></p>
+    <div class="tbl"><table>
+      <thead><tr><th>mm²</th><th class="num">Iz</th><th class="num">Iz korr.</th><th class="num">ΔU</th><th>Prüfung</th></tr></thead>
+      <tbody id="ltbody"></tbody>
+    </table></div>
+    <button type="button" class="copy" id="lcopy">Ergebnis kopieren</button>
+    <ul class="notes">
+      <li>Bedingung: I<sub>b</sub> ≤ I<sub>n</sub> ≤ I<sub>z</sub> (DIN VDE 0100-430). Bei LS-Schaltern und gG-Sicherungen ist damit I<sub>2</sub> ≤ 1,45 · I<sub>z</sub> erfüllt.</li>
+      <li>Spannungsfall: DIN 18015-1 empfiehlt max. 3 % vom Zähler bis zum Verbraucher. Die Zuleitung bis zur Unterverteilung zählt mit.</li>
+      <li>Blindwiderstand der Leitung ist nicht berücksichtigt. Ab ca. 35 mm² kann der echte Spannungsfall etwas höher sein.</li>
+      <li>Abschaltbedingung (Schleifenimpedanz) und Kurzschlussfestigkeit separat prüfen bzw. messen.</li>
+    </ul>
+  </section>
+</main>
+
+<!-- ============ TABELLE ============ -->
+<main class="wrap" id="v-tabelle" hidden>
+  <h1>Belastbarkeit<small>Strombelastbarkeit I<sub>z</sub> in A, Kupfer, PVC-Isolierung 70 °C, Umgebung 30 °C</small></h1>
+  <section class="panel">
+    <div class="seg" role="group" aria-label="Belastete Adern">
+      <button type="button" data-adern="2" aria-pressed="true">2 belastete Adern (230 V)</button>
+      <button type="button" data-adern="3" aria-pressed="false">3 belastete Adern (400 V)</button>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>mm²</th><th class="num">A1</th><th class="num">A2</th><th class="num">B1</th><th class="num">B2</th><th class="num">C</th><th class="num">E</th></tr></thead>
+      <tbody id="ttbody"></tbody>
+    </table></div>
+    <p class="hint">Quelle: DIN VDE 0298-4:2023-06, Tabelle 2 (Bezug 30 °C). Abgeglichen mit den ABB-Tabellenbüchern und IEC 60364-5-52 Anhang B. Für 25 °C ohne Häufung enthält die Norm zusätzlich Tabelle 3. Hier rechnet man mit Faktor 1,06 auf die 30-°C-Werte.</p>
+  </section>
+  <section class="panel">
+    <h2>Verlegearten</h2>
+    <dl class="va">
+      <dt>A1</dt><dd>Aderleitungen im Elektroinstallationsrohr in wärmegedämmter Wand</dd>
+      <dt>A2</dt><dd>Mehradrige Mantelleitung im Rohr in wärmegedämmter Wand</dd>
+      <dt>B1</dt><dd>Aderleitungen im Rohr oder Kanal auf oder in der Wand</dd>
+      <dt>B2</dt><dd>Mehradrige Mantelleitung im Rohr oder Kanal auf oder in der Wand</dd>
+      <dt>C</dt><dd>Mehradrige Mantelleitung direkt auf oder in der Wand, z. B. NYM unter Putz</dd>
+      <dt>E</dt><dd>Mehradrige Leitung frei in Luft, Abstand zur Wand mind. 0,3 × Durchmesser, z. B. Kabelpritsche</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Umrechnung Umgebungstemperatur</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Umgebung</th><th class="num">Faktor</th></tr></thead>
+      <tbody id="tfrow"></tbody>
+    </table></div>
+    <p class="hint">Faktor für PVC (70 °C) in Luft, DIN VDE 0298-4 Tabelle 5, gleich IEC 60364-5-52 Tab. B.52.14.</p>
+  </section>
+  <section class="panel">
+    <h2>Umrechnung Häufung</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Stromkreise</th><th class="num">gebündelt / im Rohr</th><th class="num">einlagig auf Wand</th></tr></thead>
+      <tbody id="thbody"></tbody>
+    </table></div>
+    <p class="hint">DIN VDE 0298-4 Tabelle 7, gleich IEC 60364-5-52 Tab. B.52.17. Einlagig auf Wand: ab 9 Stromkreisen keine weitere Minderung. Für Kabelrinnen und -leitern gelten eigene Faktoren (Tabelle 9). Zwischenwerte rechnet die App mit dem nächstgrößeren Tabellenwert.</p>
+  </section>
+  <p class="hint">Werte am 29.11.2026 mit veröffentlichten Herstellerunterlagen abgeglichen. Für Abnahme und Dokumentation gilt die Originalnorm.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = v => parseFloat(String(v).replace(',', '.'));
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: d });
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function copyText(btn, text, label) {
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Kopiert'; setTimeout(() => btn.textContent = label, 1500); })
+    .catch(() => { btn.textContent = 'Kopieren nicht möglich'; });
+}
+
+/* ---------- Reiter ---------- */
+const tabs = ['leitung', 'tabelle', 'verteiler', 'lampen'];
+function showTab(t) {
+  if (!tabs.includes(t)) t = 'leitung';
+  tabs.forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); });
+  store.set('tab2', t);
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo(0, 0); }));
+showTab(store.get('tab2') || 'leitung');
+
+/* ---------- Lampen ---------- */
+let mode = store.get('lampMode') || 'halb';
+function calc(L, n, r) {
+  if (!(L > 0)) return { err: 'Bitte eine Länge größer 0 eingeben.' };
+  if (!(n >= 1) || !Number.isInteger(n)) return { err: 'Bitte eine ganze Lampenanzahl ab 1 eingeben.' };
+  let a, rand;
+  if (mode === 'halb') { a = L / n; rand = a / 2; }
+  else if (mode === 'gleich') { a = L / (n + 1); rand = a; }
+  else if (mode === 'kante') { if (n === 1) { rand = L / 2; a = 0; } else { a = L / (n - 1); rand = 0; } }
+  else {
+    if (!(r >= 0)) return { err: 'Bitte einen Wandabstand eingeben.' };
+    if (2 * r > L) return { err: 'Der Wandabstand ist zu groß für diese Länge.' };
+    if (n === 1) { rand = L / 2; a = 0; } else { rand = r; a = (L - 2 * r) / (n - 1); }
+  }
+  return { a, rand, pos: Array.from({ length: n }, (_, i) => rand + i * a), L, n };
+}
+function sketch(res) {
+  const W = 600, H = 120, pad = 20, y = 56, sx = v => pad + v / res.L * (W - 2 * pad);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Skizze der Lampenverteilung">`;
+  s += `<rect x="${pad - 6}" y="20" width="6" height="72" fill="var(--muted)"/><rect x="${W - pad}" y="20" width="6" height="72" fill="var(--muted)"/>`;
+  s += `<line x1="${pad}" y1="${y}" x2="${W - pad}" y2="${y}" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  const r = Math.max(4, Math.min(12, (W - 2 * pad) / res.n / 4));
+  res.pos.forEach(p => { s += `<circle cx="${sx(p)}" cy="${y}" r="${r}" fill="var(--lamp)" stroke="var(--accent)" stroke-width="3"/>`; });
+  s += `<line x1="${pad}" y1="104" x2="${W - pad}" y2="104" stroke="var(--muted)" stroke-width="1"/>`;
+  s += `<text x="${W / 2}" y="100" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" fill="var(--muted)">${fmt(res.L)} cm</text>`;
+  if (res.n >= 2 && res.n <= 12) s += `<text x="${(sx(res.pos[0]) + sx(res.pos[1])) / 2}" y="34" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="var(--fg)">${fmt(res.a)}</text>`;
+  if (res.rand > 0 && res.n <= 12) s += `<text x="${(pad + sx(res.pos[0])) / 2}" y="34" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="var(--muted)">${fmt(res.rand)}</text>`;
+  return s + '</svg>';
+}
+let lastText = '';
+function render() {
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('randBox').hidden = mode !== 'fest';
+  const res = calc(num($('laenge').value), num($('anzahl').value), num($('rand').value));
+  if (res.err) { $('out').innerHTML = `<div class="error">${res.err}</div>`; $('detail').hidden = true; return; }
+  $('detail').hidden = false;
+  $('out').innerHTML = `<div class="result" aria-live="polite">
+    <div><span class="k">Zwischen Lampen</span><span class="v">${res.n > 1 ? fmt(res.a) : '–'}<em>cm</em></span></div>
+    <div><span class="k">Zur Wand</span><span class="v">${fmt(res.rand)}<em>cm</em></span></div></div>`;
+  $('sketch').innerHTML = sketch(res);
+  $('tbody').innerHTML = res.pos.map((p, i) => `<tr><td>Lampe ${i + 1}</td><td class="num">${fmt(p)} cm</td><td class="num">${i === 0 ? fmt(p) : fmt(p - res.pos[i - 1])} cm</td></tr>`).join('');
+  lastText = `Länge ${fmt(res.L)} cm, ${res.n} Lampen\nAbstand zwischen Lampen: ${res.n > 1 ? fmt(res.a) + ' cm' : '–'}\nAbstand zur Wand: ${fmt(res.rand)} cm\n` + res.pos.map((p, i) => `Lampe ${i + 1}: ${fmt(p)} cm ab Wand`).join('\n');
+}
+['laenge', 'anzahl', 'rand'].forEach(id => $(id).addEventListener('input', render));
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; store.set('lampMode', mode); render(); }));
+const step = d => { $('anzahl').value = Math.max(1, (parseInt($('anzahl').value) || 0) + d); render(); };
+$('minus').addEventListener('click', () => step(-1));
+$('plus').addEventListener('click', () => step(1));
+$('copy').addEventListener('click', () => copyText($('copy'), lastText, 'Maße kopieren'));
+render();
+
+/* ---------- Normwerte ---------- */
+// DIN VDE 0298-4:2023-06 Tabelle 2 (30 °C). Abgleich: ABB Kabel- und Leitungsdimensionierung 2023, IEC 60364-5-52 Tab. B.52.2/B.52.4/B.52.10.
+// Abweichung zu IEC nur bei 1,5 mm² A1/A2 mit 2 belasteten Adern (VDE 15,5 A, IEC 14,5/14 A)., Cu, PVC 70 °C, 30 °C Umgebung
+const QS = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120];
+const VA = ['A1', 'A2', 'B1', 'B2', 'C', 'E'];
+const IZ = {
+  2: { A1: [15.5, 19.5, 26, 34, 46, 61, 80, 99, 119, 151, 182, 210],
+       A2: [15.5, 18.5, 25, 32, 43, 57, 75, 92, 110, 139, 167, 192],
+       B1: [17.5, 24, 32, 41, 57, 76, 101, 125, 151, 192, 232, 269],
+       B2: [16.5, 23, 30, 38, 52, 69, 90, 111, 133, 168, 201, 232],
+       C:  [19.5, 27, 36, 46, 63, 85, 112, 138, 168, 213, 258, 299],
+       E:  [22, 30, 40, 51, 70, 94, 119, 148, 180, 232, 282, 328] },
+  3: { A1: [13.5, 18, 24, 31, 42, 56, 73, 89, 108, 136, 164, 188],
+       A2: [13, 17.5, 23, 29, 39, 52, 68, 83, 99, 125, 150, 172],
+       B1: [15.5, 21, 28, 36, 50, 68, 89, 110, 134, 171, 207, 239],
+       B2: [15, 20, 27, 34, 46, 62, 80, 99, 118, 149, 179, 206],
+       C:  [17.5, 24, 32, 41, 57, 76, 96, 119, 144, 184, 223, 259],
+       E:  [18.5, 25, 34, 43, 60, 80, 101, 126, 153, 196, 238, 276] }
+};
+const FT = { 10: 1.22, 15: 1.17, 20: 1.12, 25: 1.06, 30: 1.00, 35: 0.94, 40: 0.87, 45: 0.79, 50: 0.71, 55: 0.61, 60: 0.50 };
+const HK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20];
+const FH = { b: [1.00, 0.80, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.50, 0.48, 0.45, 0.43, 0.41, 0.38],
+             w: [1.00, 0.85, 0.79, 0.75, 0.73, 0.72, 0.72, 0.71, 0.70, 0.70, 0.70, 0.70, 0.70, 0.70] };
+const IN = [6, 10, 13, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100, 125, 160, 200, 250];
+// Häufungsfaktor: bei Zwischenwerten den nächsthöheren Tabellenwert nehmen (sichere Seite)
+const fHaeuf = (n, art) => { const i = HK.findIndex(k => k >= n); return FH[art][i === -1 ? HK.length - 1 : i]; };
+
+/* ---------- Belastbarkeitstabelle ---------- */
+let adern = 2;
+function renderTable() {
+  document.querySelectorAll('[data-adern]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.adern === adern));
+  $('ttbody').innerHTML = QS.map((q, i) => `<tr><td><b>${fmt(q)}</b></td>${VA.map(v => `<td class="num">${fmt(IZ[adern][v][i])}</td>`).join('')}</tr>`).join('');
+}
+document.querySelectorAll('[data-adern]').forEach(b => b.addEventListener('click', () => { adern = +b.dataset.adern; renderTable(); }));
+const k2 = f => f.toFixed(2).replace('.', ',');
+$('tfrow').innerHTML = Object.entries(FT).map(([t, f]) => `<tr${t === '30' ? ' class="pick"' : ''}><td>${t} °C</td><td class="num">${k2(f)}</td></tr>`).join('');
+$('thbody').innerHTML = HK.map((n, i) => `<tr><td>${n}</td><td class="num">${k2(FH.b[i])}</td><td class="num">${k2(FH.w[i])}</td></tr>`).join('');
+renderTable();
+
+/* ---------- Leitungsberechnung ---------- */
+let netz = 1, last = 'P';
+$('haeufung').innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${i + 1}${i === 0 ? ' (keine Häufung)' : ''}</option>`).join('');
+$('schutz').innerHTML += IN.map(i => `<option value="${i}">${i} A</option>`).join('');
+
+let lText = '';
+function renderLeitung() {
+  document.querySelectorAll('[data-netz]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.netz === netz));
+  document.querySelectorAll('[data-last]').forEach(b => b.setAttribute('aria-pressed', b.dataset.last === last));
+  $('lastLbl').firstChild.textContent = last === 'P' ? 'Leistung' : 'Betriebsstrom';
+  $('lastEinheit').textContent = last === 'P' ? 'kW' : 'A';
+
+  const wert = num($('lastwert').value), cos = num($('cosphi').value), L = num($('llaenge').value), duMax = num($('dumax').value);
+  const va = $('verlegeart').value, T = +$('temp').value, nH = +$('haeufung').value, anord = $('anordnung').value, kappa = num($('kappa').value);
+  const err = m => { $('lout').innerHTML = `<div class="error">${m}</div>`; $('ldetail').hidden = true; };
+  if (!(wert > 0)) return err('Bitte Leistung oder Strom größer 0 eingeben.');
+  if (!(cos > 0 && cos <= 1)) return err('cos φ muss zwischen 0 und 1 liegen.');
+  if (!(L > 0)) return err('Bitte die Leitungslänge in Metern eingeben (einfache Länge).');
+  if (!(duMax > 0)) return err('Bitte den zulässigen Spannungsfall in % eingeben.');
+
+  const U = netz === 1 ? 230 : 400;
+  const Ib = last === 'I' ? wert : (netz === 1 ? wert * 1000 / (U * cos) : wert * 1000 / (Math.sqrt(3) * U * cos));
+  let In = $('schutz').value === 'auto' ? IN.find(i => i >= Ib) : +$('schutz').value;
+  if (!In) return err(`Der Betriebsstrom von ${fmt(Ib)} A ist größer als die größte Absicherung in der Liste.`);
+  if (In < Ib) return err(`Die Absicherung ${In} A ist kleiner als der Betriebsstrom ${fmt(Ib, 1)} A. Bitte größer wählen.`);
+
+  const fT = FT[T], fH = fHaeuf(nH, anord), f = fT * fH;
+  const k = netz === 1 ? 2 : Math.sqrt(3);
+  const rows = QS.map((q, i) => {
+    const iz = IZ[netz === 1 ? 2 : 3][va][i], izk = iz * f;
+    const du = k * L * Ib * cos / (kappa * q), duP = du / U * 100;
+    return { q, iz, izk, du, duP, okI: izk >= In, okU: duP <= duMax };
+  });
+  const pick = rows.find(r => r.okI && r.okU);
+  $('ldetail').hidden = false;
+  $('lfaktoren').innerHTML = `I<sub>b</sub> = ${fmt(Ib, 1)} A · I<sub>n</sub> = ${In} A · Faktor Temperatur ${fT.toFixed(2).replace('.', ',')} × Häufung ${fH.toFixed(2).replace('.', ',')} = ${f.toFixed(2).replace('.', ',')} · ${netz === 1 ? '2' : '3'} belastete Adern, Verlegeart ${va}`;
+  $('ltbody').innerHTML = rows.map(r => `<tr class="${r === pick ? 'pick' : ''}"><td>${fmt(r.q)}</td><td class="num">${fmt(r.iz)}</td><td class="num">${fmt(r.izk)}</td><td class="num">${fmt(r.duP, 2)} %</td>
+    <td>${r.okI ? '<span class="okc">I ✓</span>' : '<span class="bad">I ✗</span>'} ${r.okU ? '<span class="okc">ΔU ✓</span>' : '<span class="bad">ΔU ✗</span>'}</td></tr>`).join('');
+  if (!pick) { $('lout').innerHTML = `<div class="error">Bis 120 mm² reicht kein Querschnitt. Länge, Spannungsfall oder Last prüfen, oder Leitung aufteilen.</div>`; lText = ''; return; }
+  const grund = rows.find(r => r.okI) === pick ? 'Strombelastbarkeit' : 'Spannungsfall';
+  $('lout').innerHTML = `<div class="result" aria-live="polite">
+    <div><span class="k">Querschnitt</span><span class="v">${fmt(pick.q)}<em>mm²</em></span></div>
+    <div><span class="k">Absicherung</span><span class="v">${In}<em>A</em></span></div>
+    <div><span class="k">Spannungsfall</span><span class="s">${fmt(pick.du, 2)} V · ${fmt(pick.duP, 2)} %</span></div>
+    <div><span class="k">Belastbarkeit korr.</span><span class="s">${fmt(pick.izk)} A</span></div>
+    <div style="grid-column:1/-1"><span class="k">Bestimmt durch ${grund} · Betriebsstrom ${fmt(Ib, 1)} A</span></div></div>`;
+  const ader = netz === 1 ? '3' : '5';
+  lText = `Leitungsberechnung\n${netz === 1 ? '230 V Wechselstrom' : '400 V Drehstrom'}, ${last === 'P' ? fmt(wert, 2) + ' kW' : fmt(wert, 1) + ' A'}, cos φ ${fmt(cos, 2)}\nLänge ${fmt(L)} m, Verlegeart ${va}, ${T} °C, ${nH} Stromkreis(e)\nBetriebsstrom: ${fmt(Ib, 1)} A\nAbsicherung: ${In} A\nQuerschnitt: ${fmt(pick.q)} mm² (z. B. NYM-J ${ader}x${fmt(pick.q)})\nBelastbarkeit korrigiert: ${fmt(pick.izk)} A\nSpannungsfall: ${fmt(pick.du, 2)} V = ${fmt(pick.duP, 2)} %`;
+}
+document.querySelectorAll('[data-netz]').forEach(b => b.addEventListener('click', () => {
+  netz = +b.dataset.netz; renderLeitung();
+}));
+document.querySelectorAll('[data-last]').forEach(b => b.addEventListener('click', () => { last = b.dataset.last; renderLeitung(); }));
+['lastwert', 'cosphi', 'llaenge', 'dumax'].forEach(id => $(id).addEventListener('input', renderLeitung));
+['verlegeart', 'temp', 'schutz', 'haeufung', 'anordnung', 'kappa'].forEach(id => $(id).addEventListener('change', renderLeitung));
+$('lcopy').addEventListener('click', () => lText && copyText($('lcopy'), lText, 'Ergebnis kopieren'));
+renderLeitung();
+
+/* ---------- Verteilerbeschriftung ---------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let vdata = { titel: '', reihen: [] };
+try { const d = JSON.parse(store.get('verteiler') || 'null'); if (d && Array.isArray(d.reihen)) vdata = d; } catch (e) {}
+if (!vdata.reihen.length) vdata.reihen = [[{ bmk: '1F0.1', text: 'Fehlerstromschutzschalter', schutz: 'RCD 40A 30mA' }, { bmk: '1F1', text: 'Beispiel Küche Steckdosen', schutz: 'B16' }]];
+const vsaveState = () => store.set('verteiler', JSON.stringify(vdata));
+// BMK wie 1F0, 1F0.1, 2F0.2, -1F0.1 = Fehlerstromschutzschalter
+const isRcd = b => /^-?\d*F0(\.\d+)?$/i.test(String(b || '').trim());
+const RCD_TEXT = 'Fehlerstromschutzschalter';
+const applyRcd = e => { if (isRcd(e.bmk)) e.text = RCD_TEXT; return e; };
+vdata.reihen.forEach(r => r.forEach(applyRcd));
+
+function renderEntries() {
+  $('vtitel').value = vdata.titel || '';
+  const box = $('vreihen'); box.textContent = '';
+  vdata.reihen.forEach((reihe, ri) => {
+    const wrap = document.createElement('div'); wrap.className = 'vreihe';
+    wrap.innerHTML = `<div class="vrkopf"><span>Reihe ${ri + 1}</span><span class="te">${reihe.length} Einträge</span></div>`;
+    reihe.forEach((e, ei) => {
+      const row = document.createElement('div'); row.className = 'ventry';
+      const id = `v${ri}_${ei}`;
+      row.innerHTML = `
+        <input id="${id}b" aria-label="Betriebsmittelkennzeichen" placeholder="BMK, z. B. 1F1">
+        <input id="${id}s" aria-label="Schutzorgan" placeholder="z. B. B16">
+        <input id="${id}x" class="txt" aria-label="Beschriftung" placeholder="Beschriftung, z. B. Küche Steckdosen">
+        <div class="ops"><button type="button" class="mini" data-act="up" ${ei === 0 && ri === 0 ? 'disabled' : ''}>Nach oben</button><button type="button" class="mini del" data-act="del">Löschen</button></div>`;
+      row.querySelector(`#${id}b`).value = e.bmk || '';
+      row.querySelector(`#${id}s`).value = e.schutz || '';
+      row.querySelector(`#${id}x`).value = e.text || '';
+      const upd = ev => { e.bmk = row.querySelector(`#${id}b`).value; e.schutz = row.querySelector(`#${id}s`).value; e.text = row.querySelector(`#${id}x`).value;
+        if (ev && ev.target.id === id + 'b' && isRcd(e.bmk)) { e.text = RCD_TEXT; row.querySelector(`#${id}x`).value = RCD_TEXT; }
+        vsaveState(); renderList(); };
+      row.querySelectorAll('input').forEach(i => i.addEventListener('input', upd));
+      row.querySelector('[data-act="del"]').addEventListener('click', () => { reihe.splice(ei, 1); if (!reihe.length) vdata.reihen.splice(ri, 1); vsaveState(); renderEntries(); });
+      row.querySelector('[data-act="up"]').addEventListener('click', () => {
+        if (ei > 0) [reihe[ei - 1], reihe[ei]] = [reihe[ei], reihe[ei - 1]];
+        else if (ri > 0) { vdata.reihen[ri - 1].push(reihe.shift()); if (!reihe.length) vdata.reihen.splice(ri, 1); }
+        vsaveState(); renderEntries();
+      });
+      wrap.append(row);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'mini'; add.textContent = 'Eintrag hinzufügen';
+    add.addEventListener('click', () => { reihe.push({ bmk: `${ri + 1}F${reihe.filter(x => !isRcd(x.bmk)).length + 1}`, text: '', schutz: '' }); vsaveState(); renderEntries(); });
+    wrap.append(add);
+    box.append(wrap);
+  });
+  renderList();
+}
+const cleanText = t => String(t || '').replace(/\s*\(\?\)/g, '').trim();
+function renderList() {
+  let h = `<table class="vlist"><thead><tr><th>BMK</th><th>Beschriftung</th><th>Schutzorgan</th></tr></thead><tbody>`;
+  vdata.reihen.forEach((reihe, ri) => {
+    h += `<tr class="vgrp"><td colspan="3">Reihe ${ri + 1}</td></tr>`;
+    reihe.forEach(e => { h += `<tr><td><b>${esc(e.bmk)}</b></td><td class="wrap">${esc(cleanText(e.text))}</td><td>${esc(e.schutz)}</td></tr>`; });
+  });
+  $('vsvg').innerHTML = h + '</tbody></table>';
+}
+
+$('vtitel').addEventListener('input', e => { vdata.titel = e.target.value; vsaveState(); renderList(); });
+$('vaddreihe').addEventListener('click', () => { vdata.reihen.push([{ bmk: `${vdata.reihen.length + 1}F1`, text: '', schutz: '' }]); vsaveState(); renderEntries(); });
+let leerenArmed = false;
+$('vleeren').addEventListener('click', () => {
+  if (!leerenArmed) { leerenArmed = true; $('vleeren').textContent = 'Wirklich leeren?'; setTimeout(() => { leerenArmed = false; $('vleeren').textContent = 'Alles leeren'; }, 3000); return; }
+  leerenArmed = false; $('vleeren').textContent = 'Alles leeren';
+  vdata = { titel: '', reihen: [[{ bmk: '1F1', text: '', schutz: '' }]] }; vsaveState(); renderEntries();
+});
+
+// Foto + Erkennung: in Claude über das Claude-Konto, sonst online über eigenen Claude-Zugang (API), offline über eingefügten Text
+let vfile = null, vctl = null, sampleFn = null;
+let apiKey = store.get('claudeKey') || '';
+const canOnline = () => !!sampleFn || (!!apiKey && navigator.onLine !== false);
+function updRecUi() {
+  $('verkennen').disabled = !(vfile && canOnline());
+  if (sampleFn) $('vstatus').textContent = 'Die Erkennung nutzt dein Claude-Konto und braucht Internet.';
+  else if (!apiKey) $('vstatus').textContent = 'Für die Online-Erkennung unten den Claude-Zugang eintragen. Ohne Internet: Text über die iPhone-Texterkennung einfügen.';
+  else if (navigator.onLine === false) $('vstatus').textContent = 'Kein Internet. Text über die iPhone-Texterkennung einfügen (siehe unten).';
+  else $('vstatus').textContent = 'Online-Erkennung über Claude bereit. Kostet ein paar Cent pro Foto.';
+}
+$('vfoto').addEventListener('change', e => {
+  vfile = e.target.files && e.target.files[0] || null;
+  if (vfile) { $('vprev').src = URL.createObjectURL(vfile); $('vprev').hidden = false; $('vfotoTxt').textContent = 'Anderes Foto wählen'; }
+  updRecUi();
+});
+window.addEventListener('online', updRecUi); window.addEventListener('offline', updRecUi);
+(async () => {
+  const s = window.claude ? await window.claude.use('sample').catch(() => null) : null;
+  const lim = s ? await s.limits().catch(() => null) : null;
+  if (s && lim && lim.images) sampleFn = s;
+  $('vkeyBox').hidden = !!sampleFn;
+  $('vkey').value = apiKey ? '••••••••' + apiKey.slice(-4) : '';
+  updRecUi();
+})();
+$('vkeySave').addEventListener('click', () => {
+  const v = $('vkey').value.trim();
+  if (v.startsWith('••')) return;
+  apiKey = v; store.set('claudeKey', v);
+  $('vkeyMsg').textContent = v ? 'Gespeichert, nur auf diesem Gerät.' : 'Zugang entfernt.';
+  $('vkey').value = v ? '••••••••' + v.slice(-4) : '';
+  updRecUi();
+});
+$('vkeyDel').addEventListener('click', () => { apiKey = ''; store.set('claudeKey', ''); $('vkey').value = ''; $('vkeyMsg').textContent = 'Zugang entfernt.'; updRecUi(); });
+
+const PROMPT = `Das Foto zeigt eine handgeschriebene Beschriftung bzw. Stromkreisliste für einen Elektro-Verteiler (Sicherungskasten), z. B. einen Zettel, einen beschrifteten Streifen oder eine Skizze der Reihen.
+Lies alle Einträge in der richtigen Reihenfolge: Reihe für Reihe von oben nach unten, innerhalb einer Reihe von links nach rechts.
+Erstelle daraus eine professionelle, einheitliche Beschriftung:
+- "text": Raum bzw. Verbraucher, korrekt geschrieben, sauber formuliert, höchstens 40 Zeichen, ausgeschrieben und gut lesbar (z. B. "Küche Steckdosen", "Bad Licht", "Waschmaschine", "Geschirrspüler"), Abkürzungen nur wenn sehr lang. Nichts erfinden.
+- "bmk": Betriebsmittelkennzeichen genau so, wie notiert (z. B. "1F1", "1F2", "1F0.1", "2F0.2", "-Q1"); wenn nicht notiert, leer lassen.
+- Jedes Gerät mit einem BMK nach dem Muster "<Zahl>F0" oder "<Zahl>F0.<Zahl>" (z. B. "1F0.1", "2F0.2", "F0.3") ist ein Fehlerstromschutzschalter: "text" ist dann immer genau "Fehlerstromschutzschalter".
+- "schutz": Schutzorgan, wenn notiert, einheitlich geschrieben: LS als "B16", "C16" usw., FI/RCD als "RCD 40A 30mA", FI/LS als "RCBO B16 30mA". Sonst leer.
+Wenn etwas unleserlich ist, schreibe das Wort, das am wahrscheinlichsten ist, und hänge " (?)" an.
+Antworte nur mit JSON in genau dieser Form, ohne weiteren Text:
+{"titel": "", "reihen": [[{"bmk": "1F0.1", "text": "Fehlerstromschutzschalter", "schutz": "RCD 40A 30mA"}, {"bmk": "1F1", "text": "Küche Steckdosen", "schutz": "B16"}]]}
+"titel" ist die Bezeichnung des Verteilers, wenn sie auf dem Zettel steht, sonst leer.`;
+
+const errText = c => ({
+  not_granted: 'Claude wurde für diese App nicht erlaubt.',
+  sampling_disabled: 'Claude ist für dieses Konto nicht verfügbar.',
+  rate_limited: 'Gerade zu viele Anfragen oder das Nutzungslimit ist erreicht. Bitte später noch einmal versuchen.',
+  session_expired: 'Bitte bei Claude neu anmelden.',
+  image_rejected: 'Das Foto wurde nicht angenommen. Bitte ein anderes Foto (JPG oder PNG) wählen.',
+  invalid_json: 'Die Antwort ließ sich nicht auslesen. Bitte noch einmal versuchen.',
+  refused: 'Claude konnte das Foto nicht verarbeiten. Bitte ein anderes Foto versuchen.',
+  images_unavailable: 'Fotos an Claude senden ist hier nicht möglich.',
+  key_invalid: 'Der Claude-Zugang ist ungültig. Bitte den Schlüssel prüfen.',
+  no_credit: 'Beim Claude-Zugang ist kein Guthaben oder das Limit ist erreicht.',
+  offline: 'Keine Internetverbindung. Text über die iPhone-Texterkennung einfügen.'
+}[c] || 'Die Erkennung ist fehlgeschlagen. Bitte Internetverbindung prüfen und noch einmal versuchen.');
+
+// Foto verkleinern (max. 1600 px) und als JPEG-Base64 für die API
+async function fileToJpegB64(file) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+async function recognizeViaApi(file, signal) {
+  const data = await fileToJpegB64(file);
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: PROMPT }] }] })
+    });
+  } catch (e) { if (signal.aborted) throw { code: 'cancelled' }; throw { code: 'offline' }; }
+  if (r.status === 401 || r.status === 403) throw { code: 'key_invalid' };
+  if (r.status === 402 || r.status === 429) throw { code: 'no_credit' };
+  if (!r.ok) throw { code: 'upstream_error' };
+  const j = await r.json();
+  const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  try { return JSON.parse(txt.slice(a, b + 1)); } catch (e) { throw { code: 'invalid_json' }; }
+}
+function takeResult(res, quelle) {
+  const reihen = Array.isArray(res && res.reihen) ? res.reihen.filter(Array.isArray).map(r => r.filter(e => e && typeof e === 'object').map(e => ({
+    bmk: String(e.bmk ?? '').slice(0, 12), text: String(e.text ?? '').slice(0, 80), schutz: String(e.schutz ?? '').slice(0, 24)
+  })).map(applyRcd)).filter(r => r.length) : [];
+  if (!reihen.length) { $('vstatus').textContent = quelle === 'text' ? 'Im eingefügten Text wurden keine Einträge gefunden.' : 'Auf dem Foto wurden keine Einträge erkannt. Bitte ein schärferes Foto versuchen.'; return; }
+  vdata.reihen = reihen; if (res.titel) vdata.titel = String(res.titel).slice(0, 40);
+  vsaveState(); renderEntries();
+  const unsicher = reihen.flat().filter(e => e.text.includes('(?)')).length;
+  $('vstatus').textContent = `${reihen.flat().length} Einträge in ${reihen.length} Reihe(n) übernommen.` + (unsicher ? ` ${unsicher} davon unsicher, mit (?) markiert – bitte prüfen.` : ' Bitte kurz gegenprüfen.');
+}
+
+$('vstop').addEventListener('click', () => vctl && vctl.abort());
+$('verkennen').addEventListener('click', async () => {
+  if (!vfile || !canOnline()) return;
+  vctl = new AbortController();
+  $('verkennen').disabled = true; $('vstop').hidden = false;
+  $('vstatus').textContent = 'Claude liest das Foto … das dauert meist 20 bis 60 Sekunden.';
+  try {
+    const res = sampleFn ? await sampleFn.json(PROMPT, { images: [vfile], signal: vctl.signal, modelTier: 'complex' }) : await recognizeViaApi(vfile, vctl.signal);
+    takeResult(res, 'foto');
+  } catch (e) {
+    $('vstatus').textContent = e && e.code === 'cancelled' ? 'Erkennung abgebrochen.' : errText(e && e.code);
+  } finally {
+    $('verkennen').disabled = !(vfile && canOnline()); $('vstop').hidden = true;
+  }
+});
+
+/* Offline: eingefügten Text (iPhone-Texterkennung) in Einträge umwandeln */
+const ABK = { 'std': 'Steckdosen', 'stdn': 'Steckdosen', 'steckd': 'Steckdosen', 'stdo': 'Steckdosen', 'sd': 'Steckdosen', 'lt': 'Licht', 'li': 'Licht', 'bel': 'Beleuchtung',
+  'wz': 'Wohnzimmer', 'sz': 'Schlafzimmer', 'kz': 'Kinderzimmer', 'az': 'Arbeitszimmer', 'ez': 'Esszimmer', 'gz': 'Gästezimmer', 'ku': 'Küche', 'kü': 'Küche', 'kue': 'Küche',
+  'wm': 'Waschmaschine', 'tr': 'Trockner', 'gs': 'Geschirrspüler', 'gsp': 'Geschirrspüler', 'spm': 'Geschirrspüler', 'ks': 'Kühlschrank', 'gt': 'Gefriertruhe',
+  'hzg': 'Heizung', 'hz': 'Heizung', 'ww': 'Warmwasser', 'dl': 'Durchlauferhitzer', 'dle': 'Durchlauferhitzer', 'ah': 'Außen', 'aussen': 'Außen', 'ausen': 'Außen',
+  'fl': 'Flur', 'tg': 'Treppenhaus', 'th': 'Treppenhaus', 'gar': 'Garage', 'kel': 'Keller', 'hwr': 'HWR', 'wc': 'WC', 'eg': 'EG', 'og': 'OG', 'dg': 'DG', 'ug': 'UG', 'kg': 'KG',
+  'rl': 'Rollladen', 'rol': 'Rollladen', 'jal': 'Jalousie', 'lüft': 'Lüftung', 'luft': 'Lüftung', 'kwl': 'KWL', 'wp': 'Wärmepumpe', 'pv': 'PV', 'wb': 'Wallbox', 'nt': 'Netzteil', 'li.': 'links', 're': 'rechts', 'u': 'und', '+': 'und' };
+function niceText(t) {
+  return t.split(/\s+/).filter(Boolean).map((w, i) => {
+    const key = w.toLowerCase().replace(/[.:,;]+$/, '');
+    let out = ABK[key] ?? w.replace(/[.:,;]+$/, '');
+    if (i === 0 || (/^[a-zäöü]/.test(out) && !['und', 'links', 'rechts', 'oben', 'unten', 'vorne', 'hinten', 'mit', 'für'].includes(out))) out = out.charAt(0).toUpperCase() + out.slice(1);
+    return out;
+  }).join(' ');
+}
+function parseSchutz(s) {
+  let m;
+  if ((m = s.match(/\b(?:FI\s*\/?\s*LS|RCBO)\s*([BCD])\s*-?\s*(\d{1,3})\s*A?(?:\s*(\d{2,3})\s*mA)?/i))) return { s: `RCBO ${m[1].toUpperCase()}${m[2]} ${m[3] || 30}mA`, rest: s.replace(m[0], ' ') };
+  if ((m = s.match(/\b(?:FI|RCD)\b\s*(\d{2,3})?\s*A?\s*(?:\/\s*)?(\d{2,3})?\s*(?:mA)?/i))) return { s: `RCD ${m[1] || 40}A ${m[2] || 30}mA`, rest: s.replace(m[0], ' ') };
+  if ((m = s.match(/\b(?:LS\s*)?([BCD])\s*-?\s*(\d{1,3})\s*A?\b/i))) return { s: `${m[1].toUpperCase()}${m[2]}`, rest: s.replace(m[0], ' ') };
+  return { s: '', rest: s };
+}
+function parsePasted(raw) {
+  const reihen = []; let titel = '', last = null;
+  raw.split(/\r?\n/).map(l => l.replace(/[|_•·]+/g, ' ').trim()).filter(Boolean).forEach(line => {
+    const m = line.match(/^-?\s*(\d{0,2})\s*([FQK])\s*(\d{1,3})(?:\s*[.,]\s*(\d{1,3}))?\b\s*[:\-–=]?\s*(.*)$/i);
+    if (!m) {
+      const ps = parseSchutz(line);
+      if (ps.s && !ps.rest.trim() && last && !last.schutz) { last.schutz = ps.s; return; }
+      if (!reihen.length && !last && line.length <= 40 && !ps.s) { titel = line; return; }
+      if (last && !last.text) { const p = parseSchutz(line); last.text = niceText(p.rest.trim()); if (!last.schutz) last.schutz = p.s; return; }
+      const p = parseSchutz(line); last = { bmk: '', text: niceText(p.rest.trim()), schutz: p.s };
+      (reihen[reihen.length - 1] || (reihen[0] = [])).push(last); return;
+    }
+    const ri = Math.max(1, parseInt(m[1]) || 1);
+    const bmk = `${m[1] || ''}${m[2].toUpperCase()}${m[3]}${m[4] ? '.' + m[4] : ''}`;
+    const p = parseSchutz(m[5] || '');
+    last = applyRcd({ bmk, text: niceText(p.rest.replace(/\s+/g, ' ').trim()), schutz: p.s });
+    (reihen[ri - 1] ||= []).push(last);
+  });
+  return { titel, reihen: reihen.filter(Boolean) };
+}
+$('vpasteGo').addEventListener('click', () => {
+  const t = $('vpaste').value.trim();
+  if (!t) { $('vstatus').textContent = 'Bitte zuerst den kopierten Text einfügen.'; return; }
+  takeResult(parsePasted(t), 'text');
+});
+
+// Speichern: in Claude über die Download-Funktion, sonst Teilen-Menü bzw. normaler Download
+let downloadsApi;
+const dlReady = (async () => { downloadsApi = window.claude ? await window.claude.use('downloads').catch(() => null) : null; })();
+async function saveFile(filename, data) {
+  await dlReady;
+  const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' });
+  if (downloadsApi) {
+    try { await downloadsApi.save({ filename, data: blob }); $('vsaveMsg').textContent = 'Gespeichert: ' + filename; }
+    catch (e) { $('vsaveMsg').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+    return;
+  }
+  const file = new File([blob], filename, { type: blob.type || (filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv') });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: filename }); $('vsaveMsg').textContent = 'Bereit: ' + filename; return; }
+    catch (e) { if (e && e.name === 'AbortError') { $('vsaveMsg').textContent = 'Abgebrochen.'; return; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; document.body.append(a); a.click(); a.remove();
+  $('vsaveMsg').textContent = 'Heruntergeladen: ' + filename;
+}
+const fname = ext => ((vdata.titel || 'Verteiler').replace(/[^\wäöüÄÖÜß\- ]/g, '').trim().replace(/\s+/g, '_') || 'Verteiler') + '_Beschriftung.' + ext;
+
+// PDF (A4 hoch) als Liste – eigene kleine PDF-Erzeugung, Schrift Helvetica, Maße in mm
+const MM = 72 / 25.4;
+const measureCtx = document.createElement('canvas').getContext('2d');
+function textWmm(t, sizeMm, bold) { measureCtx.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial, sans-serif`; return measureCtx.measureText(t).width / 100 * sizeMm; }
+function pdfStr(t) { // WinAnsi: Latin-1 direkt, Rest als '?'
+  let out = '';
+  for (const ch of String(t)) { const c = ch.codePointAt(0); const b = c === 0x20AC ? 0x80 : c === 0x2013 ? 0x96 : c === 0x2014 ? 0x97 : c === 0x201E ? 0x84 : c === 0x201C ? 0x93 : c < 256 ? c : 63;
+    out += b === 40 || b === 41 || b === 92 ? '\\' + String.fromCharCode(b) : b < 32 || b > 126 ? '\\' + b.toString(8).padStart(3, '0') : String.fromCharCode(b); }
+  return '(' + out + ')';
+}
+function wrapMm(t, maxW, size, bold) { // Zeilenumbruch nach gemessener Breite
+  const words = String(t || '').split(/\s+/).filter(Boolean), lines = []; let cur = '';
+  for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (textWmm(tt, size, bold) <= maxW || !cur) cur = tt; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function buildPdf() {
+  const PW = 210, PH = 297, ML = 18, MR = 18, TOP = 18, BOT = 18, W = PW - ML - MR;
+  const cols = [{ k: 'bmk', t: 'BMK', w: 26, bold: true }, { k: 'text', t: 'Beschriftung', w: W - 26 - 46 }, { k: 'schutz', t: 'Schutzorgan', w: 46 }];
+  const FS = 3.6, LH = 4.6, PADY = 2.0, n = v => (v * MM).toFixed(2), Y = v => ((PH - v) * MM).toFixed(2);
+  const pages = []; let c = '', y = 0, page = 0;
+  const text = (t, x, yy, size, bold, gray) => { t = String(t || ''); if (!t) return; c += `BT ${gray ?? 0} g /${bold ? 'F2' : 'F1'} ${(size * MM).toFixed(2)} Tf ${n(x)} ${Y(yy)} Td ${pdfStr(t)} Tj ET\n`; };
+  const line = (x1, y1, x2, y2, lw, gray) => { c += `${gray ?? 0} G ${(lw * MM).toFixed(2)} w ${n(x1)} ${Y(y1)} m ${n(x2)} ${Y(y2)} l S\n`; };
+  const fill = (x, yy, w, h, gray) => { c += `${gray} g ${n(x)} ${Y(yy + h)} ${n(w)} ${n(h)} re f\n`; };
+  const datum = new Date().toLocaleDateString('de-DE');
+  const tableHead = () => {
+    fill(ML, y, W, LH + 2 * PADY, 0.15);
+    let x = ML; cols.forEach(col => { text(col.t, x + 2, y + PADY + 3.4, 3.2, true, 1); x += col.w; });
+    y += LH + 2 * PADY;
+  };
+  const newPage = () => {
+    if (page) pages.push(c); c = ''; page++; y = TOP;
+    if (page === 1) { text(vdata.titel || 'Verteiler', ML, y + 6, 7, true); text('Stromkreisliste', ML, y + 12.5, 4.2, false, 0.35); y += 20; }
+    else { text((vdata.titel || 'Verteiler') + ' – Fortsetzung', ML, y + 4, 4.2, true); y += 9; }
+    tableHead();
+  };
+  const ensure = h => { if (y + h > PH - BOT) newPage(); };
+  newPage();
+  vdata.reihen.forEach((reihe, ri) => {
+    ensure(LH + 2 * PADY + 8);
+    fill(ML, y, W, LH + 2 * PADY, 0.9);
+    text(`Reihe ${ri + 1}`, ML + 2, y + PADY + 3.4, 3.4, true);
+    y += LH + 2 * PADY;
+    reihe.forEach(e => {
+      const cells = cols.map(col => wrapMm(col.k === 'text' ? cleanText(e.text) : e[col.k], col.w - 4, FS, col.bold));
+      const h = Math.max(...cells.map(l => l.length)) * LH + 2 * PADY;
+      ensure(h);
+      let x = ML;
+      cols.forEach((col, ci) => { cells[ci].forEach((l, li) => text(l, x + 2, y + PADY + 3.4 + li * LH, FS, col.bold)); x += col.w; });
+      y += h; line(ML, y, ML + W, y, 0.15, 0.6);
+    });
+  });
+  // Fußzeilen
+  pages.push(c);
+  const total = pages.length;
+  for (let i = 0; i < total; i++) {
+    c = ''; text(`${vdata.titel || 'Verteiler'} · Stand ${datum}`, ML, PH - 10, 2.8, false, 0.4);
+    const pt = `Seite ${i + 1} von ${total}`; text(pt, PW - MR - textWmm(pt, 2.8), PH - 10, 2.8, false, 0.4);
+    pages[i] += c;
+  }
+  // PDF zusammensetzen
+  const objs = [], add = body => { objs.push(body); return objs.length; };
+  const catalog = add(''), pagesObj = add('');
+  const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids = pages.map(content => {
+    const cs = add(`<< /Length ${content.length} >>\nstream\n${content}endstream`);
+    return add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${n(PW)} ${n(PH)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`);
+  });
+  objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
+  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Blob([Uint8Array.from(out, ch => ch.charCodeAt(0))], { type: 'application/pdf' });
+}
+$('vsave').addEventListener('click', () => saveFile(fname('pdf'), buildPdf()));
+$('vcsv').addEventListener('click', () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = ['Reihe;BMK;Beschriftung;Schutzorgan'];
+  vdata.reihen.forEach((r, ri) => r.forEach(e => lines.push([ri + 1, q(e.bmk), q(cleanText(e.text)), q(e.schutz)].join(';'))));
+  saveFile(fname('csv'), '﻿' + lines.join('\r\n'));
+});
+renderEntries();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
