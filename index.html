@@ -120,6 +120,7 @@ textarea { width: 100%; border: 2px solid var(--line); border-radius: 10px; back
 textarea:focus { border-color: var(--accent); outline: none; }
 details summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .keybox { display: flex; flex-direction: column; gap: 12px; }
+.filelink { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); align-self: stretch; padding: 14px; }
 .tabs div { grid-template-columns: repeat(4, auto); }
 .tabs button { font-size: .86rem; padding: 10px 6px; }
 .photo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: 600 1rem var(--body); text-transform: none; letter-spacing: 0; cursor: pointer; }
@@ -214,6 +215,7 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
       <button type="button" id="vsave">Als PDF speichern</button>
       <button type="button" id="vcsv">Als CSV speichern</button>
     </div>
+    <div id="vfileLink" hidden></div>
     <p class="hint" id="vsaveMsg"></p>
   </section>
 </main>
@@ -808,25 +810,39 @@ $('vpasteGo').addEventListener('click', () => {
   takeResult(parsePasted(t), 'text');
 });
 
-// Speichern: in Claude über die Download-Funktion, sonst Teilen-Menü bzw. normaler Download
 let downloadsApi;
 const dlReady = (async () => { downloadsApi = window.claude ? await window.claude.use('downloads').catch(() => null) : null; })();
-async function saveFile(filename, data) {
-  await dlReady;
+// Speichern. Wichtig fürs iPhone: Teilen muss direkt im Antippen passieren, ohne vorheriges Warten.
+function showFileLink(file) {
+  const url = URL.createObjectURL(file), box = $('vfileLink');
+  box.textContent = '';
+  const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.rel = 'noopener'; a.className = 'copy filelink';
+  a.textContent = (file.name.endsWith('.pdf') ? 'PDF öffnen: ' : 'CSV öffnen: ') + file.name;
+  box.append(a); box.hidden = false;
+  $('vsaveMsg').textContent = 'Tippe auf den Link. Dann oben rechts bzw. unten auf Teilen und „In Dateien sichern“, „Drucken“ oder WhatsApp wählen.';
+}
+function saveFile(filename, data) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' });
-  if (downloadsApi) {
-    try { await downloadsApi.save({ filename, data: blob }); $('vsaveMsg').textContent = 'Gespeichert: ' + filename; }
-    catch (e) { $('vsaveMsg').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+  const file = new File([blob], filename, { type: filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv' });
+  $('vfileLink').hidden = true;
+  if (window.claude) { // in Claude: Download-Funktion von Claude
+    dlReady.then(async () => {
+      if (!downloadsApi) { showFileLink(file); return; }
+      try { await downloadsApi.save({ filename, data: blob }); $('vsaveMsg').textContent = 'Gespeichert: ' + filename; }
+      catch (e) { $('vsaveMsg').textContent = e && e.code === 'declined' ? 'Speichern abgebrochen.' : 'Speichern hat nicht geklappt.'; }
+    });
     return;
   }
-  // Nur die Datei teilen (ohne Titel), sonst übergibt iOS manchmal nur den Text statt der PDF
-  const file = new File([blob], filename, { type: filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); $('vsaveMsg').textContent = 'Bereit: ' + filename; return; }
-    catch (e) { if (e && e.name === 'AbortError') { $('vsaveMsg').textContent = 'Abgebrochen.'; return; } }
+  // eigene App: sofort das Teilen-Menü öffnen (nur die Datei, ohne Titel)
+  let ok = false;
+  try { ok = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+  if (ok) {
+    navigator.share({ files: [file] })
+      .then(() => { $('vsaveMsg').textContent = 'Erledigt: ' + filename; })
+      .catch(e => { if (e && e.name === 'AbortError') $('vsaveMsg').textContent = 'Abgebrochen.'; else showFileLink(file); });
+    return;
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; document.body.append(a); a.click(); a.remove();
-  $('vsaveMsg').textContent = 'Heruntergeladen: ' + filename;
+  showFileLink(file);
 }
 const fname = ext => ((vdata.titel || 'Verteiler').replace(/[^\wäöüÄÖÜß\- ]/g, '').trim().replace(/\s+/g, '_') || 'Verteiler') + '_Beschriftung.' + ext;
 
