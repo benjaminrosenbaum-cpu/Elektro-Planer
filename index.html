@@ -121,9 +121,14 @@ textarea:focus { border-color: var(--accent); outline: none; }
 details summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .keybox { display: flex; flex-direction: column; gap: 12px; }
 .filelink { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); align-self: stretch; padding: 14px; }
-.tabs div { display: flex; overflow-x: auto; scrollbar-width: none; }
+.tabs div { display: flex; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-snap-type: x proximity; touch-action: pan-x; }
 .tabs div::-webkit-scrollbar { display: none; }
-.tabs button { flex: 1 0 auto; }
+.tabs button { flex: 1 0 auto; white-space: nowrap; scroll-snap-align: center; touch-action: pan-x; }
+.tabs { position: sticky; }
+.tabs::before, .tabs::after { content: ""; position: absolute; top: 10px; bottom: 6px; width: 28px; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s; }
+.tabs::before { left: max(16px, env(safe-area-inset-left, 0px)); border-radius: 12px 0 0 12px; background: linear-gradient(90deg, var(--surface), transparent); }
+.tabs::after { right: max(16px, env(safe-area-inset-right, 0px)); border-radius: 0 12px 12px 0; background: linear-gradient(-90deg, var(--surface), transparent); }
+.tabs.more-l::before, .tabs.more-r::after { opacity: 1; }
 @media (max-width: 420px) { .tabs button { font-size: .8rem; padding: 8px 5px; } .tabs div { gap: 2px; } #v-strom td, #v-strom th { padding: 8px 3px; } #v-strom td.num { font-size: .92rem; } }
 .result.three { grid-template-columns: 1fr 1fr; }
 .result .wide { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.3); padding-top: 10px; }
@@ -161,7 +166,7 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
 
 <nav class="tabs" aria-label="Rechner"><div role="tablist">
   <button role="tab" id="t-leitung" aria-selected="true" data-tab="leitung">Leitung</button>
-  <button role="tab" id="t-strom" aria-selected="false" data-tab="strom">kW ↔ A</button>
+  <button role="tab" id="t-strom" aria-selected="false" data-tab="strom">Leistungsumrechnung</button>
   <button role="tab" id="t-tabelle" aria-selected="false" data-tab="tabelle">Belastbarkeit</button>
   <button role="tab" id="t-verteiler" aria-selected="false" data-tab="verteiler">Verteiler</button>
   <button role="tab" id="t-lampen" aria-selected="false" data-tab="lampen">Lampen</button>
@@ -462,7 +467,14 @@ function showTab(t) {
   if (!tabs.includes(t)) t = 'leitung';
   tabs.forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); });
   store.set('tab2', t);
+  const sel = $('t-' + t), bar = sel.parentElement;
+  bar.scrollTo({ left: sel.offsetLeft - (bar.clientWidth - sel.offsetWidth) / 2, behavior: 'smooth' });
 }
+(function () {
+  const bar = document.querySelector('.tabs div'), nav = document.querySelector('.tabs');
+  const upd = () => { nav.classList.toggle('more-l', bar.scrollLeft > 4); nav.classList.toggle('more-r', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4); };
+  bar.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); setTimeout(upd, 400);
+})();
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo(0, 0); }));
 showTab(store.get('tab2') || 'leitung');
 
