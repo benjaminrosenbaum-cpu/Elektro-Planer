@@ -121,7 +121,15 @@ textarea:focus { border-color: var(--accent); outline: none; }
 details summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .keybox { display: flex; flex-direction: column; gap: 12px; }
 .filelink { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); align-self: stretch; padding: 14px; }
-.tabs div { grid-template-columns: repeat(4, auto); }
+.tabs div { display: flex; overflow-x: auto; scrollbar-width: none; }
+.tabs div::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1 0 auto; }
+@media (max-width: 420px) { .tabs button { font-size: .8rem; padding: 8px 5px; } .tabs div { gap: 2px; } #v-strom td, #v-strom th { padding: 8px 3px; } #v-strom td.num { font-size: .92rem; } }
+.result.three { grid-template-columns: 1fr 1fr; }
+.result .wide { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.3); padding-top: 10px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick button { flex: 1 0 60px; min-height: 46px; border: 2px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; font: 600 1rem var(--mono); cursor: pointer; }
+.quick button:active { background: var(--line); }
 .tabs button { font-size: .86rem; padding: 10px 6px; }
 .photo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: 600 1rem var(--body); text-transform: none; letter-spacing: 0; cursor: pointer; }
 .photo:focus-within { border-color: var(--accent); }
@@ -153,6 +161,7 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
 
 <nav class="tabs" aria-label="Rechner"><div role="tablist">
   <button role="tab" id="t-leitung" aria-selected="true" data-tab="leitung">Leitung</button>
+  <button role="tab" id="t-strom" aria-selected="false" data-tab="strom">kW ↔ A</button>
   <button role="tab" id="t-tabelle" aria-selected="false" data-tab="tabelle">Belastbarkeit</button>
   <button role="tab" id="t-verteiler" aria-selected="false" data-tab="verteiler">Verteiler</button>
   <button role="tab" id="t-lampen" aria-selected="false" data-tab="lampen">Lampen</button>
@@ -345,6 +354,54 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
   </section>
 </main>
 
+<!-- ============ STROM ============ -->
+<main class="wrap" id="v-strom" hidden>
+  <h1>Leistungsumrechnung<small>Schnell umrechnen: kW in Ampere und zurück, Wechselstrom und Drehstrom</small></h1>
+  <section class="panel">
+    <div class="lbl">Rechnen
+      <div class="seg" role="group" aria-label="Richtung">
+        <button type="button" data-sdir="P" aria-pressed="true">kW → Ampere</button>
+        <button type="button" data-sdir="I" aria-pressed="false">Ampere → kW</button>
+      </div>
+    </div>
+    <div class="row">
+      <label for="swert" id="swertLbl">Leistung
+        <div class="field"><input id="swert" inputmode="decimal" autocomplete="off" value="11"><span id="seinheit">kW</span></div>
+      </label>
+      <label for="scos">cos φ
+        <div class="field"><input id="scos" inputmode="decimal" autocomplete="off" value="1"></div>
+      </label>
+    </div>
+    <div class="quick" id="squick" aria-label="Schnellauswahl"></div>
+  </section>
+  <div id="sout"></div>
+  <section class="panel">
+    <div class="row">
+      <label for="su1">Wechselstrom
+        <div class="field"><input id="su1" inputmode="decimal" autocomplete="off" value="230"><span>V</span></div>
+      </label>
+      <label for="su3">Drehstrom
+        <div class="field"><input id="su3" inputmode="decimal" autocomplete="off" value="400"><span>V</span></div>
+      </label>
+    </div>
+    <p class="hint">cos φ = 1 für ohmsche Last (Heizung, Durchlauferhitzer, Herd). Für Motoren und Wärmepumpen meist 0,8 bis 0,9 laut Typenschild.</p>
+  </section>
+  <section class="panel">
+    <h2>Übersicht</h2>
+    <p class="hint" id="shint"></p>
+    <div class="tbl"><table>
+      <thead><tr><th class="num">Leistung</th><th class="num" id="sth1">1~ 230 V</th><th class="num" id="sth3">3~ 400 V</th></tr></thead>
+      <tbody id="stbody"></tbody>
+    </table></div>
+    <button type="button" class="copy" id="scopy">Ergebnis kopieren</button>
+    <ul class="notes">
+      <li>Wechselstrom: I = P / (U · cos φ)</li>
+      <li>Drehstrom: I = P / (√3 · U · cos φ), Strom je Außenleiter bei symmetrischer Last</li>
+      <li>Faustwert Drehstrom 400 V, cos φ = 1: rund 1,44 A je kW. Wechselstrom 230 V: rund 4,35 A je kW.</li>
+    </ul>
+  </section>
+</main>
+
 <!-- ============ TABELLE ============ -->
 <main class="wrap" id="v-tabelle" hidden>
   <h1>Belastbarkeit<small>Strombelastbarkeit I<sub>z</sub> in A, Kupfer, PVC-Isolierung 70 °C, Umgebung 30 °C</small></h1>
@@ -400,7 +457,7 @@ function copyText(btn, text, label) {
 }
 
 /* ---------- Reiter ---------- */
-const tabs = ['leitung', 'tabelle', 'verteiler', 'lampen'];
+const tabs = ['leitung', 'strom', 'tabelle', 'verteiler', 'lampen'];
 function showTab(t) {
   if (!tabs.includes(t)) t = 'leitung';
   tabs.forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); });
@@ -932,6 +989,68 @@ $('vcsv').addEventListener('click', () => {
   saveFile(fname('csv'), '﻿' + lines.join('\r\n'));
 });
 renderEntries();
+
+/* ---------- Strom aus Leistung ---------- */
+(function () {
+  let sdir = store.get('sDir') === 'I' ? 'I' : 'P';
+  const PQ = [1, 2, 3, 3.5, 5, 7.5, 9, 11, 15, 18, 22, 30];
+  const IQ = [10, 13, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100];
+  const PT = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7.5, 9, 11, 13.5, 15, 18, 21, 22, 24, 27, 30, 37, 45, 55];
+  const IT = [6, 10, 13, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100, 125, 160];
+  let last = '';
+  function quick() {
+    const list = sdir === 'P' ? PQ : IQ;
+    $('squick').innerHTML = list.map(v => `<button type="button" data-v="${v}">${fmt(v, 1)}</button>`).join('');
+    $('squick').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $('swert').value = fmt(num(b.dataset.v), 1); run(); }));
+  }
+  function setDir(d) {
+    sdir = d; store.set('sDir', d);
+    document.querySelectorAll('[data-sdir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sdir === d));
+    $('swertLbl').firstChild.textContent = d === 'P' ? 'Leistung' : 'Strom';
+    $('seinheit').textContent = d === 'P' ? 'kW' : 'A';
+    $('swert').value = d === 'P' ? '11' : '16';
+    quick(); run();
+  }
+  function run() {
+    const x = num($('swert').value), c = num($('scos').value), u1 = num($('su1').value), u3 = num($('su3').value);
+    const out = $('sout');
+    if (!(x > 0)) { out.innerHTML = `<div class="error">Bitte einen Wert größer 0 eingeben.</div>`; return; }
+    if (!(c > 0 && c <= 1)) { out.innerHTML = `<div class="error">cos φ muss zwischen 0 und 1 liegen.</div>`; return; }
+    if (!(u1 > 0 && u3 > 0)) { out.innerHTML = `<div class="error">Bitte gültige Spannungen eingeben.</div>`; return; }
+    const k1 = u1 * c / 1000, k3 = Math.sqrt(3) * u3 * c / 1000; // kW je A
+    let a, b, lbl, unit, txt;
+    if (sdir === 'P') {
+      a = x / k1; b = x / k3; unit = 'A';
+      lbl = `${fmt(x, 2)} kW`;
+      txt = `${lbl} bei cos φ ${fmt(c, 2)}: Wechselstrom ${u1} V = ${fmt(a, 1)} A, Drehstrom ${u3} V = ${fmt(b, 1)} A je Leiter`;
+    } else {
+      a = x * k1; b = x * k3; unit = 'kW';
+      lbl = `${fmt(x, 1)} A`;
+      txt = `${lbl} bei cos φ ${fmt(c, 2)}: Wechselstrom ${u1} V = ${fmt(a, 2)} kW, Drehstrom ${u3} V = ${fmt(b, 2)} kW`;
+    }
+    const d = sdir === 'P' ? 1 : 2;
+    const sNote = c < 1 ? `<div class="wide"><span class="k">Scheinleistung</span><span class="s">${sdir === 'P' ? fmt(x / c, 2) + ' kVA' : '1~ ' + fmt(a / c, 2) + ' kVA · 3~ ' + fmt(b / c, 2) + ' kVA'}</span></div>` : '';
+    out.innerHTML = `<div class="result three">
+      <div><span class="k">1~ ${u1} V</span><span class="v">${fmt(a, d)}<em>${unit}</em></span></div>
+      <div><span class="k">3~ ${u3} V</span><span class="v">${fmt(b, d)}<em>${unit}</em></span></div>${sNote}</div>`;
+    last = txt;
+    // Übersicht
+    const rows = sdir === 'P' ? PT : IT;
+    $('stbody').innerHTML = rows.map(v => {
+      const r1 = sdir === 'P' ? fmt(v / k1, 1) + ' A' : fmt(v * k1, 2) + ' kW';
+      const r3 = sdir === 'P' ? fmt(v / k3, 1) + ' A' : fmt(v * k3, 2) + ' kW';
+      return `<tr${Math.abs(v - x) < 1e-9 ? ' class="pick"' : ''}><td class="num">${fmt(v, 1)} ${sdir === 'P' ? 'kW' : 'A'}</td><td class="num">${r1}</td><td class="num">${r3}</td></tr>`;
+    }).join('');
+    $('sth1').textContent = `1~ ${u1} V`; $('sth3').textContent = `3~ ${u3} V`;
+    $('shint').textContent = `Bei cos φ ${fmt(c, 2)}, ${u1} V / ${u3} V. Drehstrom: Strom je Außenleiter.`;
+    store.set('sCos', $('scos').value);
+  }
+  document.querySelectorAll('[data-sdir]').forEach(b => b.addEventListener('click', () => setDir(b.dataset.sdir)));
+  ['swert', 'scos', 'su1', 'su3'].forEach(id => $(id).addEventListener('input', run));
+  $('scopy').addEventListener('click', () => copyText($('scopy'), last, 'Ergebnis kopieren'));
+  const sc = store.get('sCos'); if (sc) $('scos').value = sc;
+  setDir(sdir);
+})();
 </script>
 
 <script>
