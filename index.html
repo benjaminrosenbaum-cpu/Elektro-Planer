@@ -115,6 +115,35 @@ select { min-height: 54px; }
 .tabs button { min-height: 46px; }
 .tabs div { gap: 8px; }
 .grp { border-top: 1px solid var(--line); padding-top: 18px; margin: 0; font-family: var(--display); font-size: 1.05rem; color: var(--fg); text-transform: none; letter-spacing: 0; }
+/* KNX */
+.kstat { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.kstat .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+.kstat .dot.on { background: var(--ok); }
+.kstat .dot.err { background: var(--accent); }
+.knxbig { min-height: 54px; border: 2px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 12px; font: 700 1.05rem var(--body); cursor: pointer; }
+.knxbig.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kga { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.kga + .kga { margin-top: 10px; }
+.kga-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.kga-name { font: 700 1.35rem/1.15 var(--display); min-width: 0; overflow-wrap: anywhere; }
+.kga-addr { font: 500 .75rem var(--mono); color: var(--muted); white-space: nowrap; opacity: .85; }
+.kga-val { font: 600 .95rem var(--mono); color: var(--muted); }
+.kga-val.fresh { color: var(--ok); }
+.kga-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.kga-btns button { min-height: 56px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 12px; font: 700 1.05rem var(--body); cursor: pointer; touch-action: manipulation; }
+.kga-btns button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kga-btns button:active { transform: scale(.97); }
+.kga-btns button.sent { outline: 3px solid var(--ok); outline-offset: 1px; }
+.kga-btns input { min-width: 0; min-height: 56px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); font: 600 1.2rem var(--mono); padding: 0 10px; text-align: center; }
+.kga-btns input:focus { border-color: var(--accent); outline: none; }
+.kga-foot { display: flex; justify-content: flex-end; }
+.kga-x { border: 0; background: none; color: var(--muted); font: 600 .82rem var(--body); cursor: pointer; padding: 4px 0; }
+.kmon td { font-size: .9rem; }
+.kmon td.num { font-size: .9rem; }
+.kmon .kn { display: block; color: var(--muted); font-size: .78rem; white-space: normal; }
+.kmsg { color: var(--accent); font-weight: 600; font-size: .9rem; }
+#kFilter { font: 500 1.05rem var(--body); }
+.photo.kproj { border-style: solid; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 /* Verteiler */
 textarea { width: 100%; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); font: 500 1rem var(--mono); padding: 10px; text-transform: none; letter-spacing: 0; resize: vertical; }
 textarea:focus { border-color: var(--accent); outline: none; }
@@ -167,6 +196,7 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
 <nav class="tabs" aria-label="Rechner"><div role="tablist">
   <button role="tab" id="t-leitung" aria-selected="true" data-tab="leitung">Leitung</button>
   <button role="tab" id="t-strom" aria-selected="false" data-tab="strom">Leistungsumrechnung</button>
+  <button role="tab" id="t-knx" aria-selected="false" data-tab="knx">KNX</button>
   <button role="tab" id="t-tabelle" aria-selected="false" data-tab="tabelle">Belastbarkeit</button>
   <button role="tab" id="t-verteiler" aria-selected="false" data-tab="verteiler">Verteiler</button>
   <button role="tab" id="t-lampen" aria-selected="false" data-tab="lampen">Lampen</button>
@@ -407,6 +437,83 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
   </section>
 </main>
 
+<!-- ============ KNX ============ -->
+<main class="wrap" id="v-knx" hidden>
+  <h1>KNX<small>Gruppenadressen direkt schalten und lesen, über die KNX-Brücke auf dem Mac</small></h1>
+
+  <section class="panel" id="kHttps" hidden>
+    <h2>Brücke öffnen</h2>
+    <p class="hint">Diese Seite läuft über das Internet. Senden und Lesen klappt nur, wenn du die App direkt über die KNX-Brücke auf dem Mac öffnest. Handy und Mac müssen im selben WLAN sein.</p>
+    <label for="kBridge">IP-Adresse des Macs
+      <div class="field"><input id="kBridge" inputmode="decimal" autocomplete="off" placeholder="z. B. 192.168.178.20"></div>
+    </label>
+    <button type="button" class="knxbig go" id="kOpen">KNX-Brücke öffnen</button>
+    <p class="hint">Die Adresse zeigt das Brücken-Fenster auf dem Mac beim Start an.</p>
+  </section>
+
+  <section class="panel" id="kConn">
+    <div class="kstat"><span class="dot" id="kDot"></span><span id="kStatus">Nicht verbunden</span></div>
+    <label for="kGw">IP-Adresse der KNX-Schnittstelle
+      <div class="field"><input id="kGw" inputmode="decimal" autocomplete="off" placeholder="z. B. 192.168.178.50"></div>
+    </label>
+    <button type="button" class="knxbig go" id="kConnect">Verbinden</button>
+  </section>
+
+  <section class="panel">
+    <div class="vhead"><h2>Gruppenadressen</h2><span class="hint" id="kCount"></span></div>
+    <label class="photo kproj" for="kProj"><input type="file" id="kProj"><span>KNX-Projekt laden (.knxproj)</span></label>
+    <p class="hint" id="kCsvMsg">Die Projektdatei aus der ETS (Projekt exportieren) auswählen. Die App übernimmt alle Gruppenadressen mit Namen und Typ.</p>
+    <div class="field"><input id="kFilter" autocomplete="off" placeholder="Suchen: Name oder Adresse"></div>
+    <div id="kList"></div>
+    <details id="kAddBox">
+      <summary>Gruppenadresse hinzufügen</summary>
+      <div class="keybox">
+        <div class="row">
+          <label for="kNewGa">Adresse
+            <div class="field"><input id="kNewGa" inputmode="text" autocomplete="off" placeholder="1/1/1"></div>
+          </label>
+          <label for="kNewTyp">Typ
+            <select id="kNewTyp">
+              <option value="1.001">Schalten Ein/Aus</option>
+              <option value="1.008">Jalousie Auf/Ab</option>
+              <option value="1.007">Jalousie Stopp/Lamelle</option>
+              <option value="5.001">Prozent 0–100</option>
+              <option value="9.001">Temperatur °C</option>
+              <option value="5.010">Wert 0–255</option>
+              <option value="17.001">Szene 1–64</option>
+            </select>
+          </label>
+        </div>
+        <label for="kNewName">Name
+          <div class="field"><input id="kNewName" autocomplete="off" placeholder="z. B. Küche Decke"></div>
+        </label>
+        <button type="button" class="copy" id="kAdd">Hinzufügen</button>
+      </div>
+    </details>
+    <details>
+      <summary>Weitere Möglichkeiten</summary>
+      <div class="keybox">
+        <p class="hint">Projekt mit Passwort: hier eingeben, bevor du die Datei lädst.</p>
+        <div class="field"><input id="kProjPw" type="password" autocomplete="off" placeholder="Projekt-Passwort (falls vergeben)"></div>
+        <p class="hint">Alternativ ein Gruppenadressen-Export der ETS als CSV.</p>
+        <label class="photo" for="kCsv"><input type="file" id="kCsv" accept=".csv,text/csv,text/plain"><span>Gruppenadressen-Export (CSV) laden</span></label>
+        <button type="button" class="mini del" id="kClear">Alle Gruppenadressen entfernen</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details id="kMonBox">
+      <summary>Busmonitor <span class="hint" id="kMonCount"></span></summary>
+      <div class="tbl"><table class="kmon">
+        <thead><tr><th>Zeit</th><th>Adresse</th><th>Art</th><th class="num">Wert</th></tr></thead>
+        <tbody id="kMon"></tbody>
+      </table></div>
+      <button type="button" class="copy" id="kMonClear">Leeren</button>
+    </details>
+  </section>
+</main>
+
 <!-- ============ TABELLE ============ -->
 <main class="wrap" id="v-tabelle" hidden>
   <h1>Belastbarkeit<small>Strombelastbarkeit I<sub>z</sub> in A, Kupfer, PVC-Isolierung 70 °C, Umgebung 30 °C</small></h1>
@@ -462,7 +569,7 @@ function copyText(btn, text, label) {
 }
 
 /* ---------- Reiter ---------- */
-const tabs = ['leitung', 'strom', 'tabelle', 'verteiler', 'lampen'];
+const tabs = ['leitung', 'strom', 'knx', 'tabelle', 'verteiler', 'lampen'];
 function showTab(t) {
   if (!tabs.includes(t)) t = 'leitung';
   tabs.forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); });
@@ -476,7 +583,7 @@ function showTab(t) {
   bar.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); setTimeout(upd, 400);
 })();
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); window.scrollTo(0, 0); }));
-showTab(store.get('tab2') || 'leitung');
+showTab(location.hash === '#knx' ? 'knx' : store.get('tab2') || 'leitung');
 
 /* ---------- Lampen ---------- */
 let mode = store.get('lampMode') || 'halb';
@@ -1063,10 +1170,345 @@ renderEntries();
   const sc = store.get('sCos'); if (sc) $('scos').value = sc;
   setDir(sdir);
 })();
+
+/* ---------- KNX ---------- */
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const viaBridge = location.protocol === 'http:' || location.protocol === 'https:' && /^(localhost|127\.)/.test(location.hostname);
+  const api = (p, body) => fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || 'Fehler'); return j; }));
+  let gas = []; try { gas = JSON.parse(store.get('knxGas') || '[]'); } catch (e) { gas = []; }
+  const vals = {}; let connected = false; let mon = [];
+  const saveGas = () => store.set('knxGas', JSON.stringify(gas));
+  const gaOk = s => { const p = s.trim().split('/'); return p.length === 3 && +p[0] <= 31 && +p[1] <= 7 && +p[2] <= 255 && p.every(x => /^\d+$/.test(x)); };
+  const gaKey = s => s.split('/').reduce((a, x, i) => a + (+x) * [65536, 256, 1][i], 0);
+  const main = d => String(d || '').split('.')[0];
+
+  /* Datenpunkte: Wert -> Bytes und zurück */
+  function f16enc(v) { let m = Math.round(v * 100), e = 0; while (m < -2048 || m > 2047) { m = Math.round(m / 2); e++; } return [((m < 0 ? 0x80 : 0) | (e << 3) | ((m >> 8) & 7)), m & 0xFF]; }
+  function f16dec(b) { const raw = (b[0] << 8) | b[1]; let m = raw & 0x7FF; if (raw & 0x8000) m -= 2048; return 0.01 * m * 2 ** ((raw >> 11) & 0xF); }
+  function encode(dpt, v) {
+    const m = main(dpt);
+    if (m === '1') return { data: (v ? 1 : 0).toString(16).padStart(2, '0'), small: true };
+    if (dpt === '5.001') { const b = Math.round(Math.min(100, Math.max(0, v)) * 255 / 100); return { data: b.toString(16).padStart(2, '0'), small: false }; }
+    if (m === '5') return { data: Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0'), small: false };
+    if (m === '17') return { data: (Math.min(64, Math.max(1, Math.round(v))) - 1).toString(16).padStart(2, '0'), small: false };
+    if (m === '9') return { data: f16enc(v).map(x => x.toString(16).padStart(2, '0')).join(''), small: false };
+    throw new Error('Typ wird nicht unterstützt');
+  }
+  function decode(dpt, hex, small) {
+    const b = (hex.match(/../g) || []).map(x => parseInt(x, 16)); const m = main(dpt);
+    if (small && (m === '1' || !dpt)) {
+      const v = b[0] & 1;
+      if (dpt === '1.008') return v ? 'Ab' : 'Auf';
+      if (dpt === '1.007') return v ? 'Stopp ▼' : 'Stopp ▲';
+      return v ? 'Ein' : 'Aus';
+    }
+    if (small && m === '3') return `${b[0] & 8 ? 'heller' : 'dunkler'} ${b[0] & 7}`;
+    if (dpt === '5.001' && b.length === 1) return fmt(b[0] * 100 / 255, 0) + ' %';
+    if (m === '5' && b.length === 1) return String(b[0]);
+    if (m === '17' && b.length === 1) return 'Szene ' + ((b[0] & 0x3F) + 1);
+    if (m === '9' && b.length === 2) return fmt(f16dec(b), 2) + (dpt === '9.001' ? ' °C' : '');
+    if (m === '14' && b.length === 4) return fmt(new DataView(new Uint8Array(b).buffer).getFloat32(0), 2);
+    if (!dpt && b.length === 2) return fmt(f16dec(b), 2) + ' (?)';
+    return small ? String(b[0]) : (hex.toUpperCase().match(/../g) || []).join(' ');
+  }
+
+  /* Liste */
+  function buttons(g) {
+    const m = main(g.dpt), a = esc(g.ga);
+    const rd = `<button type="button" data-act="read" data-ga="${a}">Lesen</button>`;
+    if (g.dpt === '1.008') return `<button type="button" data-act="w" data-v="0" data-ga="${a}">▲ Auf</button><button type="button" data-act="w" data-v="1" data-ga="${a}">▼ Ab</button>${rd}`;
+    if (g.dpt === '1.007') return `<button type="button" data-act="w" data-v="0" data-ga="${a}">Stopp ▲</button><button type="button" data-act="w" data-v="1" data-ga="${a}">Stopp ▼</button>${rd}`;
+    if (m === '1' || !g.dpt) return `<button type="button" data-act="w" data-v="1" data-ga="${a}">Ein</button><button type="button" data-act="w" data-v="0" data-ga="${a}">Aus</button>${rd}`;
+    if (['5', '9', '17'].includes(m)) {
+      const ph = g.dpt === '5.001' ? '%' : m === '9' ? (g.dpt === '9.001' ? '°C' : 'Wert') : m === '17' ? 'Szene' : '0–255';
+      return `<input inputmode="decimal" placeholder="${ph}" data-in="${a}" aria-label="Wert für ${a}"><button type="button" data-act="wv" data-ga="${a}">Senden</button>${rd}`;
+    }
+    return `<span class="hint" style="grid-column: span 2">Typ ${esc(g.dpt)}: nur lesen</span>${rd}`;
+  }
+  function render() {
+    const f = $('kFilter').value.trim().toLowerCase();
+    const list = gas.filter(g => !f || g.ga.includes(f) || (g.name || '').toLowerCase().includes(f)).sort((x, y) => gaKey(x.ga) - gaKey(y.ga));
+    $('kCount').textContent = gas.length ? `${list.length} von ${gas.length}` : '';
+    if (!gas.length) { $('kList').innerHTML = `<p class="hint">Noch keine Gruppenadressen. Oben das KNX-Projekt laden oder unten einzeln hinzufügen.</p>`; return; }
+    const shown = list.slice(0, 150);
+    $('kList').innerHTML = shown.map(g => `<div class="kga" data-row="${esc(g.ga)}">
+      <div class="kga-head"><span class="kga-name">${esc(g.name || 'ohne Namen')}</span><span class="kga-addr">${esc(g.ga)}</span></div>
+      <div class="kga-val" data-val="${esc(g.ga)}">${vals[g.ga] ? 'Zuletzt: ' + esc(vals[g.ga]) : '–'}</div>
+      <div class="kga-btns">${buttons(g)}</div>
+      <div class="kga-foot"><button type="button" class="kga-x" data-del="${esc(g.ga)}">entfernen</button></div>
+    </div>`).join('') + (list.length > shown.length ? `<p class="hint">Weitere ${list.length - shown.length} Adressen: bitte oben suchen.</p>` : '');
+  }
+  function flash(btn, ok, msg) {
+    btn.classList.toggle('sent', ok);
+    setTimeout(() => btn.classList.remove('sent'), 700);
+    if (!ok) { const row = btn.closest('.kga'); const v = row && row.querySelector('.kga-val'); if (v) { v.textContent = msg; v.className = 'kga-val kmsg'; } }
+  }
+  $('kList').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.del) { gas = gas.filter(g => g.ga !== b.dataset.del); saveGas(); render(); return; }
+    const ga = b.dataset.ga; const g = gas.find(x => x.ga === ga); if (!g) return;
+    if (!viaBridge) { flash(b, false, 'Nur über die KNX-Brücke möglich, siehe oben.'); return; }
+    if (!connected) { flash(b, false, 'Erst oben mit der Schnittstelle verbinden.'); return; }
+    let req;
+    try {
+      if (b.dataset.act === 'read') req = { ga, svc: 'read' };
+      else if (b.dataset.act === 'w') req = { ga, svc: 'write', ...encode(g.dpt || '1.001', +b.dataset.v) };
+      else {
+        const inp = b.parentElement.querySelector('input'); const v = num(inp.value);
+        if (!isFinite(v)) { flash(b, false, 'Bitte einen Wert eingeben.'); inp.focus(); return; }
+        req = { ga, svc: 'write', ...encode(g.dpt, v) };
+      }
+    } catch (err) { flash(b, false, err.message); return; }
+    api('/api/send', req).then(() => flash(b, true)).catch(err => flash(b, false, err.message));
+  });
+  $('kList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.in) e.target.parentElement.querySelector('[data-act="wv"]').click(); });
+  $('kFilter').addEventListener('input', render);
+
+  /* Einzeln hinzufügen */
+  $('kAdd').addEventListener('click', () => {
+    const ga = $('kNewGa').value.trim();
+    if (!gaOk(ga)) { $('kNewGa').focus(); $('kNewGa').parentElement.style.borderColor = 'var(--accent)'; return; }
+    $('kNewGa').parentElement.style.borderColor = '';
+    gas = gas.filter(g => g.ga !== ga); gas.push({ ga, name: $('kNewName').value.trim(), dpt: $('kNewTyp').value });
+    saveGas(); $('kNewGa').value = ''; $('kNewName').value = ''; render();
+  });
+
+  /* ETS-CSV */
+  function parseCsv(txt) {
+    const lines = txt.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
+    const sep = [';', '\t', ','].sort((a, b) => (lines[0].split(b).length) - (lines[0].split(a).length))[0];
+    const cells = l => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(c => c.trim()); };
+    const res = [];
+    lines.forEach(l => {
+      const c = cells(l); const i = c.findIndex(x => /^\d{1,2}\/\d\/\d{1,3}$/.test(x));
+      if (i < 0) return;
+      let name = ''; for (let k = i - 1; k >= 0; k--) if (c[k]) { name = c[k]; break; }
+      if (!name) name = c[i + 1] && !/DP/.test(c[i + 1]) ? c[i + 1] : '';
+      const d = c.map(x => x.match(/^DPS?T-(\d+)(?:-(\d+))?$/)).find(Boolean);
+      const dpt = d ? d[1] + '.' + String(d[2] || 1).padStart(3, '0') : '';
+      res.push({ ga: c[i], name, dpt });
+    });
+    return res;
+  }
+  $('kCsv').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let txt = rd.result;
+      if (/\uFFFD/.test(txt)) { const r2 = new FileReader(); r2.onload = () => done(r2.result); r2.readAsText(f, 'windows-1252'); return; }
+      done(txt);
+    };
+    function done(txt) {
+      const list = parseCsv(txt);
+      if (!list.length) { $('kCsvMsg').textContent = 'In der Datei wurden keine Gruppenadressen gefunden. Bitte als CSV exportieren.'; return; }
+      const map = new Map(gas.map(g => [g.ga, g])); list.forEach(g => map.set(g.ga, { ...map.get(g.ga), ...g, dpt: g.dpt || (map.get(g.ga) || {}).dpt || '' }));
+      gas = [...map.values()]; saveGas(); render();
+      const ohne = list.filter(g => !g.dpt).length;
+      $('kCsvMsg').textContent = `${list.length} Gruppenadressen übernommen.` + (ohne ? ` ${ohne} ohne Datenpunkttyp, die bekommen Ein/Aus-Knöpfe.` : '');
+    }
+    rd.readAsText(f, 'utf-8'); e.target.value = '';
+  });
+  $('kClear').addEventListener('click', () => { if ($('kClear').dataset.sure) { gas = []; saveGas(); render(); $('kClear').textContent = 'Alle Gruppenadressen entfernen'; delete $('kClear').dataset.sure; } else { $('kClear').dataset.sure = 1; $('kClear').textContent = 'Wirklich alle entfernen? Nochmal tippen'; setTimeout(() => { delete $('kClear').dataset.sure; $('kClear').textContent = 'Alle Gruppenadressen entfernen'; }, 4000); } });
+
+  /* ETS-Projekt (.knxproj) lesen: ZIP, ggf. mit Passwort (WinZip-AES), darin P-xxxx/0.xml */
+  const u16 = (b, o) => b[o] | (b[o + 1] << 8), u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+  function zipEntries(b) {
+    let e = -1; for (let i = b.length - 22; i >= Math.max(0, b.length - 65600); i--) if (u32(b, i) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('Das ist keine gültige KNX-Projektdatei.');
+    let n = u16(b, e + 10), o = u32(b, e + 16); const out = [];
+    const td = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (u32(b, o) !== 0x02014b50) break;
+      const flags = u16(b, o + 8), method = u16(b, o + 10), csize = u32(b, o + 20), nl = u16(b, o + 28), xl = u16(b, o + 30), cl = u16(b, o + 32), lo = u32(b, o + 42);
+      const name = td.decode(b.subarray(o + 46, o + 46 + nl)); const extra = b.subarray(o + 46 + nl, o + 46 + nl + xl);
+      const start = lo + 30 + u16(b, lo + 26) + u16(b, lo + 28);
+      out.push({ name, flags, method, extra, data: b.subarray(start, start + csize) });
+      o += 46 + nl + xl + cl;
+    }
+    return out;
+  }
+  async function inflate(data, method) {
+    if (method === 0) return data;
+    if (method !== 8) throw new Error('Unbekannte Komprimierung im Projekt');
+    if (typeof DecompressionStream === 'undefined') throw new Error('Dieser Browser kann die Projektdatei nicht entpacken. Bitte Browser aktualisieren.');
+    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  /* AES-256 (nur Verschlüsseln, für den CTR-Modus von WinZip) */
+  const AES = { S: new Uint8Array(256), T: [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)] };
+  // S-Box und Tabellen aufbauen
+  (function () {
+    const S = AES.S; let p = 1, q = 1;
+    const rotl = (x, s) => ((x << s) | (x >> (8 - s))) & 255;
+    do { p = p ^ ((p << 1) & 255) ^ (p & 0x80 ? 0x1B : 0); q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 0x80) q ^= 0x09;
+      S[p] = q ^ rotl(q, 1) ^ rotl(q, 2) ^ rotl(q, 3) ^ rotl(q, 4) ^ 0x63; } while (p !== 1);
+    S[0] = 0x63;
+    const mul2 = x => ((x << 1) ^ (x & 0x80 ? 0x1B : 0)) & 255;
+    for (let i = 0; i < 256; i++) { const s = S[i], s2 = mul2(s), s3 = s2 ^ s; const t = ((s2 << 24) | (s << 16) | (s << 8) | s3) >>> 0;
+      AES.T[0][i] = t; AES.T[1][i] = ((t >>> 8) | (t << 24)) >>> 0; AES.T[2][i] = ((t >>> 16) | (t << 16)) >>> 0; AES.T[3][i] = ((t >>> 24) | (t << 8)) >>> 0; }
+  })();
+  function aesKey(key) {
+    const S = AES.S, nk = key.length / 4, nr = nk + 6, w = new Uint32Array(4 * (nr + 1));
+    for (let i = 0; i < nk; i++) w[i] = (key[4 * i] << 24 | key[4 * i + 1] << 16 | key[4 * i + 2] << 8 | key[4 * i + 3]) >>> 0;
+    let rc = 1;
+    for (let i = nk; i < w.length; i++) {
+      let t = w[i - 1];
+      if (i % nk === 0) { t = ((S[(t >>> 16) & 255] << 24) | (S[(t >>> 8) & 255] << 16) | (S[t & 255] << 8) | S[t >>> 24]) ^ (rc << 24); rc = (rc << 1) ^ (rc & 0x80 ? 0x11B : 0); }
+      else if (nk > 6 && i % nk === 4) t = (S[t >>> 24] << 24) | (S[(t >>> 16) & 255] << 16) | (S[(t >>> 8) & 255] << 8) | S[t & 255];
+      w[i] = (w[i - nk] ^ t) >>> 0;
+    }
+    return { w, nr };
+  }
+  function aesBlock(k, inp, out) {
+    const { w, nr } = k, [T0, T1, T2, T3] = AES.T, S = AES.S;
+    let a = (inp[0] << 24 | inp[1] << 16 | inp[2] << 8 | inp[3]) ^ w[0], b = (inp[4] << 24 | inp[5] << 16 | inp[6] << 8 | inp[7]) ^ w[1],
+        c = (inp[8] << 24 | inp[9] << 16 | inp[10] << 8 | inp[11]) ^ w[2], e = (inp[12] << 24 | inp[13] << 16 | inp[14] << 8 | inp[15]) ^ w[3], r = 4;
+    for (let i = 1; i < nr; i++) {
+      const a2 = T0[a >>> 24] ^ T1[(b >>> 16) & 255] ^ T2[(c >>> 8) & 255] ^ T3[e & 255] ^ w[r],
+            b2 = T0[b >>> 24] ^ T1[(c >>> 16) & 255] ^ T2[(e >>> 8) & 255] ^ T3[a & 255] ^ w[r + 1],
+            c2 = T0[c >>> 24] ^ T1[(e >>> 16) & 255] ^ T2[(a >>> 8) & 255] ^ T3[b & 255] ^ w[r + 2],
+            e2 = T0[e >>> 24] ^ T1[(a >>> 16) & 255] ^ T2[(b >>> 8) & 255] ^ T3[c & 255] ^ w[r + 3];
+      a = a2; b = b2; c = c2; e = e2; r += 4;
+    }
+    const col = [a, b, c, e];
+    for (let j = 0; j < 4; j++) {
+      const x = (S[col[j] >>> 24] << 24 | S[(col[(j + 1) & 3] >>> 16) & 255] << 16 | S[(col[(j + 2) & 3] >>> 8) & 255] << 8 | S[col[(j + 3) & 3] & 255]) ^ w[r + j];
+      out[4 * j] = x >>> 24; out[4 * j + 1] = (x >>> 16) & 255; out[4 * j + 2] = (x >>> 8) & 255; out[4 * j + 3] = x & 255;
+    }
+  }
+  async function pbkdf2(pw, salt, iter, bytes, hash) {
+    const k = await crypto.subtle.importKey('raw', pw, 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash }, k, bytes * 8));
+  }
+  async function aesUnzip(entry, pwBytes) {
+    // Extra-Feld 0x9901: Stärke und echte Komprimierung
+    let st = 3, real = 8;
+    for (let i = 0; i + 4 <= entry.extra.length;) { const id = u16(entry.extra, i), sz = u16(entry.extra, i + 2); if (id === 0x9901) { st = entry.extra[i + 8]; real = u16(entry.extra, i + 9); } i += 4 + sz; }
+    const kl = [0, 16, 24, 32][st], sl = kl / 2, d = entry.data;
+    const salt = d.subarray(0, sl), ver = d.subarray(sl, sl + 2), body = d.subarray(sl + 2, d.length - 10);
+    const km = await pbkdf2(pwBytes, salt, 1000, 2 * kl + 2, 'SHA-1');
+    if (km[2 * kl] !== ver[0] || km[2 * kl + 1] !== ver[1]) return null; // falsches Passwort
+    const key = aesKey(km.subarray(0, kl)), out = new Uint8Array(body.length), ctr = new Uint8Array(16), ks = new Uint8Array(16);
+    for (let o = 0, n = 1; o < body.length; o += 16, n++) {
+      let x = n; for (let j = 0; j < 8; j++) { ctr[j] = x & 255; x = Math.floor(x / 256); }
+      aesBlock(key, ctr, ks);
+      const m = Math.min(16, body.length - o); for (let j = 0; j < m; j++) out[o + j] = body[o + j] ^ ks[j];
+    }
+    return inflate(out, real);
+  }
+  async function readEntry(e, pw) {
+    if (!(e.flags & 1)) return inflate(e.data, e.method);
+    if (e.method !== 99) throw new Error('Diese Art der Verschlüsselung wird nicht unterstützt.');
+    if (!pw) throw new Error('Das Projekt hat ein Passwort. Bitte unter „Weitere Möglichkeiten“ eingeben und die Datei nochmal laden.');
+    const enc = new TextEncoder();
+    // ETS 6: aus dem Passwort abgeleiteter Schlüssel; ETS 5: Passwort direkt
+    const u16le = new Uint8Array(pw.length * 2); for (let i = 0; i < pw.length; i++) { const c = pw.charCodeAt(i); u16le[2 * i] = c & 255; u16le[2 * i + 1] = c >> 8; }
+    const ets6 = btoa(String.fromCharCode(...await pbkdf2(u16le, enc.encode('21.project.ets.knx.org'), 65536, 32, 'SHA-256')));
+    for (const p of [ets6, pw]) { const r = await aesUnzip(e, enc.encode(p)); if (r) return r; }
+    throw new Error('Das Passwort passt nicht zum Projekt.');
+  }
+  async function readKnxproj(buf, pw) {
+    const outer = zipEntries(new Uint8Array(buf));
+    const td = new TextDecoder();
+    let xmlE = outer.find(e => /^P-[0-9A-F]+\/0\.xml$/i.test(e.name));
+    let files = outer;
+    if (!xmlE) {
+      const inner = outer.find(e => /^P-[0-9A-F]+\.zip$/i.test(e.name));
+      if (!inner) throw new Error('In der Datei wurde kein ETS-Projekt gefunden.');
+      files = zipEntries(await inflate(inner.data, inner.method));
+      xmlE = files.find(e => /(^|\/)0\.xml$/i.test(e.name));
+      if (!xmlE) throw new Error('Projektdaten nicht gefunden.');
+    }
+    const xml = td.decode(await readEntry(xmlE, pw));
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const res = [];
+    const pName = (doc.querySelector('ProjectInformation') || {}).getAttribute?.('Name') || '';
+    doc.querySelectorAll('GroupAddress').forEach(g => {
+      let a = g.getAttribute('Address'); if (a == null) return;
+      if (/^\d+$/.test(a)) { const v = +a; a = `${v >> 11}/${(v >> 8) & 7}/${v & 255}`; }
+      const t = (g.getAttribute('DatapointType') || '').split(/\s+/)[0].match(/^DPS?T-(\d+)(?:-(\d+))?$/);
+      res.push({ ga: a, name: g.getAttribute('Name') || '', dpt: t ? t[1] + '.' + String(t[2] || 1).padStart(3, '0') : '' });
+    });
+    return { list: res, project: pName };
+  }
+  $('kProj').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    const msg = $('kCsvMsg'); msg.textContent = 'Projekt wird gelesen …';
+    try {
+      const { list, project } = await readKnxproj(await f.arrayBuffer(), $('kProjPw').value);
+      if (!list.length) { msg.textContent = 'Im Projekt sind keine Gruppenadressen angelegt.'; return; }
+      gas = list; saveGas(); store.set('knxProject', project || f.name); render();
+      const ohne = list.filter(g => !g.dpt).length;
+      msg.textContent = `${project ? 'Projekt „' + project + '“: ' : ''}${list.length} Gruppenadressen übernommen.` + (ohne ? ` ${ohne} ohne Datenpunkttyp, die bekommen Ein/Aus-Knöpfe.` : '');
+    } catch (err) { msg.textContent = err.message; }
+  });
+
+  /* Busmonitor */
+  function renderMon() {
+    $('kMonCount').textContent = mon.length ? `(${mon.length})` : '';
+    $('kMon').innerHTML = mon.slice(0, 100).map(t => {
+      const g = gas.find(x => x.ga === t.dst);
+      const art = { write: 'Schreiben', read: 'Lesen', response: 'Antwort' }[t.svc];
+      return `<tr><td>${new Date(t.t * 1000).toLocaleTimeString('de-DE')}</td><td>${esc(t.dst)}${g && g.name ? `<span class="kn">${esc(g.name)}</span>` : ''}<span class="kn">von ${esc(t.src)}</span></td><td>${art}</td><td class="num">${t.svc === 'read' ? '' : esc(decode(g && g.dpt, t.data, t.small))}</td></tr>`;
+    }).join('');
+  }
+  $('kMonClear').addEventListener('click', () => { mon = []; renderMon(); });
+
+  /* Verbindung */
+  function setStatus(s) {
+    connected = !!s.connected;
+    $('kDot').className = 'dot' + (connected ? ' on' : s.error ? ' err' : '');
+    $('kStatus').textContent = connected ? `Verbunden mit ${s.gateway[0]}${s.ia ? ' als ' + s.ia : ''}` : (s.error || 'Nicht verbunden');
+    $('kConnect').textContent = connected ? 'Trennen' : 'Verbinden';
+    $('kConnect').classList.toggle('go', !connected);
+  }
+  $('kGw').value = store.get('knxGw') || '';
+  $('kConnect').addEventListener('click', () => {
+    if (!viaBridge) return;
+    if (connected) { api('/api/disconnect', {}).then(setStatus); return; }
+    const gw = $('kGw').value.trim();
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(gw)) { $('kStatus').textContent = 'Bitte die IP-Adresse der KNX-Schnittstelle eingeben.'; $('kDot').className = 'dot err'; return; }
+    store.set('knxGw', gw); $('kStatus').textContent = 'Verbinde …'; $('kConnect').disabled = true;
+    api('/api/connect', { gateway: gw }).then(setStatus).catch(e => setStatus({ error: e.message })).finally(() => $('kConnect').disabled = false);
+  });
+  let es = null;
+  function startEvents() {
+    if (es) return;
+    es = new EventSource('/api/events');
+    es.onmessage = e => {
+      const ev = JSON.parse(e.data);
+      if (ev.kind === 'status') return setStatus(ev);
+      if (ev.kind !== 'tg') return;
+      if (mon.some(t => t.t === ev.t && t.dst === ev.dst && t.data === ev.data)) return;
+      mon.unshift(ev); mon.length = Math.min(mon.length, 300); renderMon();
+      if (ev.svc !== 'read') {
+        const g = gas.find(x => x.ga === ev.dst);
+        vals[ev.dst] = decode(g && g.dpt, ev.data, ev.small);
+        const el = document.querySelector(`[data-val="${CSS.escape(ev.dst)}"]`);
+        if (el) { el.textContent = 'Zuletzt: ' + vals[ev.dst]; el.className = 'kga-val fresh'; setTimeout(() => el.classList.remove('fresh'), 1500); }
+      }
+    };
+    es.onerror = () => { $('kDot').className = 'dot err'; $('kStatus').textContent = 'Keine Verbindung zur KNX-Brücke auf dem Mac'; connected = false; };
+  }
+
+  if (viaBridge) startEvents();
+  else {
+    $('kHttps').hidden = false; $('kConn').hidden = true;
+    $('kBridge').value = store.get('knxBridge') || '';
+    $('kOpen').addEventListener('click', () => {
+      const ip = $('kBridge').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      if (!ip) { $('kBridge').focus(); return; }
+      store.set('knxBridge', ip);
+      location.href = 'http://' + (ip.includes(':') ? ip : ip + ':8080') + '/#knx';
+    });
+  }
+  render(); renderMon();
+})();
 </script>
 
 <script>
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
