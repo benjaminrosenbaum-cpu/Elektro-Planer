@@ -164,6 +164,9 @@ select { min-height: 54px; }
 .kwip button.hold { background: var(--accent); color: var(--accent-ink); }
 .kwip button.hold small { color: var(--accent-ink); }
 .ksearch { font: 500 1.05rem var(--body) !important; }
+.kqr { background: #fff; border-radius: 14px; padding: 10px; width: min(300px, 100%); align-self: center; }
+.kqr svg { display: block; width: 100%; height: auto; }
+.kqr-url { text-align: center; font: 600 1rem var(--mono); overflow-wrap: anywhere; }
 
 /* Startseite und Kopfleiste */
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
@@ -500,6 +503,16 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
       <div class="field"><input id="kGw" class="ipin" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="z. B. 192.168.178.50"></div>
     </label>
     <button type="button" class="knxbig go" id="kConnect">Verbinden</button>
+  </section>
+
+  <section class="panel" id="kMac" hidden>
+    <h2>Handy verbinden</h2>
+    <p class="hint">Mit der Handy-Kamera scannen. Das Handy öffnet die App, verbindet sich mit dieser Brücke und übernimmt das hier geladene Projekt samt Tastern. Handy und Mac müssen im selben WLAN sein.</p>
+    <div class="kqr" id="kQr"></div>
+    <div class="kqr-url" id="kQrUrl"></div>
+    <label for="kIp" id="kIpWrap" hidden>Netzwerk
+      <select id="kIp"></select>
+    </label>
   </section>
 
   <section class="panel">
@@ -1265,7 +1278,7 @@ renderEntries();
     .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || 'Fehler'); return j; }));
   let gas = []; try { gas = JSON.parse(store.get('knxGas') || '[]'); } catch (e) { gas = []; }
   const vals = {}; let connected = false; let mon = [];
-  const saveGas = () => store.set('knxGas', JSON.stringify(gas));
+  const saveGas = () => { store.set('knxGas', JSON.stringify(gas)); schedulePush(); };
   const gaOk = s => { const p = s.trim().split('/'); return p.length === 3 && +p[0] <= 31 && +p[1] <= 7 && +p[2] <= 255 && p.every(x => /^\d+$/.test(x)); };
   const gaKey = s => s.split('/').reduce((a, x, i) => a + (+x) * [65536, 256, 1][i], 0);
   const main = d => String(d || '').split('.')[0];
@@ -1535,9 +1548,89 @@ renderEntries();
     } catch (err) { msg.textContent = err.message; }
   });
 
+  /* ---------- QR-Code (Byte-Modus, Fehlerkorrektur M, Version 1–10) ---------- */
+  const QR = (() => {
+    // je Version: [EC-Codewörter je Block, [Anzahl Blöcke, Datenwörter je Block], ...]
+    const T = [null, [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]],
+      [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]], [26, [4, 43], [1, 44]]];
+    const AL = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
+    function rsGen(n) { let g = [1]; for (let i = 0; i < n; i++) { const ng = new Array(g.length + 1).fill(0); g.forEach((c, j) => { ng[j] ^= c; ng[j + 1] ^= mul(c, EXP[i]); }); g = ng; } return g; }
+    function rsRem(data, n) { const g = rsGen(n), r = data.concat(new Array(n).fill(0)); for (let i = 0; i < data.length; i++) { const c = r[i]; if (c) for (let j = 0; j < g.length; j++) r[i + j] ^= mul(g[j], c); } return r.slice(data.length); }
+    function bch(v, poly, bits) { let x = v << bits; const pl = Math.floor(Math.log2(poly)); while (x >= 1 << bits) x ^= poly << (Math.floor(Math.log2(x)) - pl); return (v << bits) | x; }
+    return function make(text) {
+      const bytes = [...new TextEncoder().encode(text)];
+      let ver = 1, cap;
+      for (; ver <= 10; ver++) { cap = T[ver].slice(1).reduce((a, [n, d]) => a + n * d, 0); if (4 + (ver < 10 ? 8 : 16) + 8 * bytes.length <= cap * 8) break; }
+      if (ver > 10) throw new Error('Text zu lang für den QR-Code');
+      // Datenbits
+      const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+      put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+      put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+      const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+      for (let p = 0; data.length < cap; p++) data.push(p % 2 ? 0x11 : 0xEC);
+      // Blöcke + Fehlerkorrektur, verschachteln
+      const ec = T[ver][0], blocks = []; let o = 0;
+      T[ver].slice(1).forEach(([n, d]) => { for (let i = 0; i < n; i++) { const b = data.slice(o, o + d); o += d; blocks.push({ d: b, e: rsRem(b, ec) }); } });
+      const cw = []; const maxD = Math.max(...blocks.map(b => b.d.length));
+      for (let i = 0; i < maxD; i++) blocks.forEach(b => { if (i < b.d.length) cw.push(b.d[i]); });
+      for (let i = 0; i < ec; i++) blocks.forEach(b => cw.push(b.e[i]));
+      // Matrix
+      const N = 17 + 4 * ver, M = Array.from({ length: N }, () => new Array(N).fill(null)), F = Array.from({ length: N }, () => new Array(N).fill(false));
+      const set = (r, c, v) => { M[r][c] = v; F[r][c] = true; };
+      const finder = (r, c) => { for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) { const rr = r + i, cc = c + j; if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue;
+        const v = i >= 0 && i <= 6 && j >= 0 && j <= 6 && (i === 0 || i === 6 || j === 0 || j === 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4)); set(rr, cc, v); } };
+      finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+      for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+      const al = AL[ver];
+      const L = al.length - 1;
+      al.forEach((r, a) => al.forEach((c, b) => { if ((a === 0 && b === 0) || (a === 0 && b === L) || (a === L && b === 0)) return; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) set(r + i, c + j, Math.max(Math.abs(i), Math.abs(j)) !== 1); }));
+      for (let i = 0; i < 9; i++) { if (!F[8][i]) set(8, i, false); if (!F[i][8]) set(i, 8, false); }
+      for (let i = 0; i < 8; i++) { set(8, N - 1 - i, false); set(N - 1 - i, 8, false); }
+      set(N - 8, 8, true); // dunkles Modul
+      if (ver >= 7) { const v = bch(ver, 0x1F25, 12); for (let i = 0; i < 18; i++) { const b = (v >> i) & 1; set(Math.floor(i / 3), N - 11 + i % 3, !!b); set(N - 11 + i % 3, Math.floor(i / 3), !!b); } }
+      // Daten einsetzen (Zickzack)
+      const db = []; cw.forEach(c => { for (let i = 7; i >= 0; i--) db.push((c >> i) & 1); });
+      let k = 0;
+      for (let c = N - 1; c > 0; c -= 2) { if (c === 6) c--; for (let t = 0; t < N; t++) { const up = ((c + 1) & 2) === 0; const r = up ? N - 1 - t : t;
+        for (let j = 0; j < 2; j++) { const cc = c - j; if (F[r][cc]) continue; M[r][cc] = k < db.length ? !!db[k] : false; k++; } } }
+      // Maske wählen
+      const masks = [(r, c) => (r + c) % 2 === 0, r => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0, (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+        (r, c) => (r * c) % 2 + (r * c) % 3 === 0, (r, c) => ((r * c) % 2 + (r * c) % 3) % 2 === 0, (r, c) => ((r + c) % 2 + (r * c) % 3) % 2 === 0];
+      function build(m) {
+        const X = M.map((row, r) => row.map((v, c) => F[r][c] ? v : v !== masks[m](r, c)));
+        const fmt = bch((0 << 3) | m, 0x537, 10) ^ 0x5412; // Stufe M = 00
+        for (let i = 0; i < 15; i++) { const b = !!((fmt >> i) & 1);
+          if (i < 6) X[i][8] = b; else if (i < 8) X[i + 1][8] = b; else X[N - 15 + i][8] = b;
+          if (i < 8) X[8][N - 1 - i] = b; else if (i < 9) X[8][15 - i] = b; else X[8][14 - i] = b; }
+        return X;
+      }
+      function penalty(X) {
+        let p = 0;
+        for (let pass = 0; pass < 2; pass++) for (let r = 0; r < N; r++) { let run = 1; for (let c = 1; c <= N; c++) { const a = pass ? X[c - 1] && X[c - 1][r] : X[r][c - 1], b = c < N ? (pass ? X[c][r] : X[r][c]) : null; if (b === a) run++; else { if (run >= 5) p += run - 2; run = 1; } } }
+        for (let r = 0; r < N - 1; r++) for (let c = 0; c < N - 1; c++) { const v = X[r][c]; if (v === X[r][c + 1] && v === X[r + 1][c] && v === X[r + 1][c + 1]) p += 3; }
+        const pat = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], pat2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+        for (let r = 0; r < N; r++) for (let c = 0; c + 11 <= N; c++) for (const pt of [pat, pat2]) { if (pt.every((v, i) => !!v === X[r][c + i])) p += 40; if (pt.every((v, i) => !!v === X[c + i][r])) p += 40; }
+        const dark = X.flat().filter(Boolean).length; p += Math.floor(Math.abs(dark * 20 - N * N * 10) / (N * N)) * 10;
+        return p;
+      }
+      let best = null, bp = Infinity;
+      for (let m = 0; m < 8; m++) { const X = build(m), p = penalty(X); if (p < bp) { bp = p; best = X; } }
+      return best;
+    };
+  })();
+  function qrSvg(text) {
+    const X = QR(text), N = X.length, q = 4; let d = '';
+    X.forEach((row, r) => row.forEach((v, c) => { if (v) d += `M${c + q} ${r + q}h1v1h-1z`; }));
+    return `<svg viewBox="0 0 ${N + 2 * q} ${N + 2 * q}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+
   /* ---------- Taster wie im Haus ---------- */
   let tasters = []; try { tasters = JSON.parse(store.get('knxTaster') || '[]'); } catch (e) { tasters = []; }
-  const saveT = () => store.set('knxTaster', JSON.stringify(tasters));
+  const saveT = () => { store.set('knxTaster', JSON.stringify(tasters)); schedulePush(); };
   const tstate = {}; // je Taster: on, pct, pos
   let sendChain = Promise.resolve();
   const sendQ = req => (sendChain = sendChain.catch(() => {}).then(() => api('/api/send', req)));
@@ -1730,6 +1823,40 @@ renderEntries();
   }));
   updList(); renderT();
 
+  /* ---------- Projekt über die Brücke teilen (Mac -> Handy) ---------- */
+  let adopting = false, pushT = null;
+  function schedulePush() {
+    if (adopting || !viaBridge) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(() => {
+      const id = Date.now().toString(36); store.set('knxProjId', id);
+      api('/api/project', { id, name: store.get('knxProject') || '', gas, tasters }).catch(() => {});
+    }, 500);
+  }
+  async function pullProject() {
+    try {
+      const pj = await api('/api/project');
+      if (!pj || !pj.id || pj.id === store.get('knxProjId') || !Array.isArray(pj.gas)) return;
+      adopting = true;
+      gas = pj.gas; tasters = Array.isArray(pj.tasters) ? pj.tasters : buildTaster();
+      store.set('knxGas', JSON.stringify(gas)); store.set('knxTaster', JSON.stringify(tasters));
+      store.set('knxProjId', pj.id); store.set('knxProject', pj.name || '');
+      render(); renderT(); updList();
+      $('kCsvMsg').textContent = `${pj.name ? 'Projekt „' + pj.name + '“' : 'Projekt'} von der Brücke übernommen: ${gas.length} Gruppenadressen, ${tasters.length} Taster.`;
+    } catch (e) { /* ältere Brücke ohne Projektablage */ } finally { adopting = false; }
+  }
+  const onMac = viaBridge && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  async function showQr() {
+    let info; try { info = await api('/api/info'); } catch (e) { return; }
+    const ips = (info.ips || []).filter(ip => !/^127\./.test(ip));
+    if (!ips.length) return;
+    $('kMac').hidden = false;
+    const draw = ip => { const url = `http://${ip}:${info.port}/#knx`; $('kQr').innerHTML = qrSvg(url); $('kQrUrl').textContent = url; store.set('knxQrIp', ip); };
+    if (ips.length > 1) { $('kIpWrap').hidden = false; $('kIp').innerHTML = ips.map(ip => `<option>${esc(ip)}</option>`).join(''); const pre = store.get('knxQrIp'); if (ips.includes(pre)) $('kIp').value = pre; $('kIp').onchange = () => draw($('kIp').value); }
+    draw(ips.includes(store.get('knxQrIp')) ? store.get('knxQrIp') : ips[0]);
+  }
+  if (viaBridge) { pullProject(); if (onMac) showQr(); }
+
   /* Busmonitor */
   function renderMon() {
     $('kMonCount').textContent = mon.length ? `(${mon.length})` : '';
@@ -1745,6 +1872,7 @@ renderEntries();
   function setStatus(s) {
     const was = connected;
     connected = !!s.connected;
+    if (s.last && !$('kGw').value) $('kGw').value = s.last;
     if (connected && !was) setTimeout(readStates, 300);
     $('kDot').className = 'dot' + (connected ? ' on' : s.error ? ' err' : '');
     $('kStatus').textContent = connected ? `Verbunden mit ${s.gateway[0]}${s.ia ? ' als ' + s.ia : ''}` : (s.error || 'Nicht verbunden');
@@ -1767,6 +1895,7 @@ renderEntries();
     es.onmessage = e => {
       const ev = JSON.parse(e.data);
       if (ev.kind === 'status') return setStatus(ev);
+      if (ev.kind === 'project') { if (ev.id !== store.get('knxProjId')) pullProject(); return; }
       if (ev.kind !== 'tg') return;
       onTasterTg(ev);
       if (mon.some(t => t.t === ev.t && t.dst === ev.dst && t.data === ev.data)) return;
