@@ -513,6 +513,17 @@ label.inline select { width: auto; min-height: 44px; padding: 6px 8px; }
     <label for="kIp" id="kIpWrap" hidden>Netzwerk
       <select id="kIp"></select>
     </label>
+    <button type="button" class="mini del" id="kQuit">Brücke beenden</button>
+  </section>
+
+  <section class="panel" id="kDirs" hidden>
+    <h2>Projekt-Ordner</h2>
+    <p class="hint">Hier sucht die Brücke nach dem neuesten ETS-Projekt (.knxproj) und übernimmt es automatisch. Ein Ordner pro Zeile, als Mac-Pfad oder als Windows-Pfad aus Parallels. Leer lassen heißt Standard: Downloads, Schreibtisch und Dokumente/KNX-Projekte.</p>
+    <textarea id="kDirIn" rows="3" spellcheck="false" autocapitalize="off" placeholder="z. B. \\Mac\Home\Documents\ETS-Export&#10;oder /Users/benjamin/Documents/ETS-Export"></textarea>
+    <div class="seg"><button type="button" id="kDirSave">Speichern</button><button type="button" id="kDirStd">Standard</button></div>
+    <p class="hint" id="kDirMsg"></p>
+    <div><div class="lbl">Wird gerade beobachtet</div><ul class="notes" id="kDirList"></ul></div>
+    <p class="hint">Tipp am Mac: Ordner im Finder markieren, Wahltaste gedrückt halten und Rechtsklick, dann „… als Pfadname kopieren“. In Windows: Pfad oben aus der Explorer-Adresszeile kopieren.</p>
   </section>
 
   <section class="panel">
@@ -1849,13 +1860,36 @@ renderEntries();
   async function showQr() {
     let info; try { info = await api('/api/info'); } catch (e) { return; }
     const ips = (info.ips || []).filter(ip => !/^127\./.test(ip));
+    if (!gas.length || !store.get('knxProjId')) $('kCsvMsg').textContent = 'Das neueste ETS-Projekt aus Downloads oder vom Schreibtisch wird automatisch übernommen. In der ETS unter Parallels einfach dorthin exportieren (ohne Passwort).';
+    if (info.auto && info.auto.msg) $('kCsvMsg').textContent = info.auto.msg;
     if (!ips.length) return;
     $('kMac').hidden = false;
     const draw = ip => { const url = `http://${ip}:${info.port}/#knx`; $('kQr').innerHTML = qrSvg(url); $('kQrUrl').textContent = url; store.set('knxQrIp', ip); };
     if (ips.length > 1) { $('kIpWrap').hidden = false; $('kIp').innerHTML = ips.map(ip => `<option>${esc(ip)}</option>`).join(''); const pre = store.get('knxQrIp'); if (ips.includes(pre)) $('kIp').value = pre; $('kIp').onchange = () => draw($('kIp').value); }
     draw(ips.includes(store.get('knxQrIp')) ? store.get('knxQrIp') : ips[0]);
   }
-  if (viaBridge) { pullProject(); if (onMac) showQr(); }
+  /* Projekt-Ordner einstellen (nur am Mac) */
+  async function loadDirs() {
+    let st; try { st = await api('/api/settings'); } catch (e) { return; }
+    $('kDirs').hidden = false;
+    if (document.activeElement !== $('kDirIn')) $('kDirIn').value = (st.ordner || []).join('\n');
+    $('kDirList').innerHTML = (st.aktiv || []).map(o => `<li>${esc(o.pfad)} ${o.da ? '' : '<span class="bad">(nicht vorhanden)</span>'}</li>`).join('');
+  }
+  async function saveDirs(list) {
+    $('kDirMsg').textContent = 'Speichere …';
+    try { await api('/api/settings', { ordner: list }); $('kDirMsg').textContent = list.length ? 'Gespeichert. Das neueste Projekt aus diesem Ordner wird gleich übernommen.' : 'Standard-Ordner wieder aktiv.'; loadDirs(); }
+    catch (e) { $('kDirMsg').textContent = e.message; }
+  }
+  $('kQuit').addEventListener('click', async () => {
+    const b = $('kQuit');
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich beenden? Nochmal tippen'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Brücke beenden'; }, 4000); return; }
+    try { await api('/api/quit', {}); } catch (e) {}
+    if (es) es.close();
+    document.body.innerHTML = '<main class="wrap"><h1>KNX-Brücke beendet<small>Du kannst dieses Fenster schließen. Zum Starten die App KNX-Brücke wieder öffnen.</small></h1></main>';
+  });
+  $('kDirSave').addEventListener('click', () => saveDirs($('kDirIn').value.split(/\n/).map(x => x.trim()).filter(Boolean)));
+  $('kDirStd').addEventListener('click', () => { $('kDirIn').value = ''; saveDirs([]); });
+  if (viaBridge) { pullProject(); if (onMac) { showQr(); loadDirs(); } }
 
   /* Busmonitor */
   function renderMon() {
@@ -1895,6 +1929,7 @@ renderEntries();
     es.onmessage = e => {
       const ev = JSON.parse(e.data);
       if (ev.kind === 'status') return setStatus(ev);
+      if (ev.kind === 'autoinfo') { $('kCsvMsg').textContent = ev.msg; return; }
       if (ev.kind === 'project') { if (ev.id !== store.get('knxProjId')) pullProject(); return; }
       if (ev.kind !== 'tg') return;
       onTasterTg(ev);
