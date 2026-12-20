@@ -766,8 +766,13 @@ summary.sl-cat span { margin-left: auto; font-weight: 500; text-transform: none;
 .sl-q input:focus { outline: 2px solid var(--accent-2); outline-offset: -2px; }
 .sl-q.on { border-color: color-mix(in srgb, var(--ok) 70%, transparent); }
 .sl-ps { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
-.sl-p { display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 0; border-radius: 10px; background: var(--bg); color: var(--muted); padding: 9px 10px; font: 500 .86rem/1.3 var(--body); cursor: pointer; }
-.sl-p span { min-width: 0; overflow-wrap: anywhere; } .sl-p span + span { text-align: right; max-width: 48%; }
+.sl-c { min-width: 0; }
+.sl-p { display: flex; align-items: center; gap: 4px; border-radius: 10px; background: var(--bg); color: var(--muted); font: 500 .86rem/1.3 var(--body); }
+.sl-p > [data-part] { flex: 1; min-width: 0; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.sl-p > [data-part] span + span { text-align: right; max-width: 48%; }
+.sl-cp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; border: 0; background: none; color: var(--fg); font: 500 .92rem var(--mono); padding: 4px 10px; cursor: pointer; text-align: left; }
+.sl-cp span { min-width: 0; overflow-wrap: anywhere; } .sl-cp i { font-style: normal; color: var(--muted); } .sl-cp svg { flex: none; color: var(--muted); } .sl-cp.done svg { color: var(--ok); }
+.sl-c .sl-cp { padding-left: 0; min-height: 40px; } .sl-cp:active { opacity: .6; }
 .sl-find { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--well); color: var(--muted); font: 500 1.05rem var(--body); cursor: text; text-align: left; }
 .sl-hits { font: 600 .9rem var(--body); color: var(--muted); }
 .sl-hit { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--fg); padding: 12px; margin: 0 0 8px; font: 600 1rem/1.3 var(--body); cursor: pointer; overflow-wrap: anywhere; }
@@ -2004,10 +2009,10 @@ renderEntries();
    Alles bleibt auf diesem Gerät (localStorage); weitergeben und sichern nur als Datei. */
 (function () {
   const GRP = { roh: ['Rohbaumaterial', '#0e7490', ['dose', 'ltg', 'sonst']], kan: ['Kanäle (OBO WDK)', '#a16207', ['kanrw', 'kancw', 'kanlg', 'kangr', 'kanbr', 'kansw']], zs: ['Zählerschrank', '#7c3aed', ['zsg', 'zsv', 'zsa', 'zsz', 'zsl', 'zsf', 'zss', 'zsk', 'zsx']],
-    sw: ['Schalter / Steckdosen', '#be123c', ['swd', 'sws', 'swt', 'swm', 'swr']], knx: ['KNX', '#15803d', ['knx']],
+    sw: ['Schalter / Steckdosen', '#be123c', ['swd', 'sws', 'swt', 'swm', 'swr', 'swa']], knx: ['KNX', '#15803d', ['knx']],
     lic: ['Beleuchtung', '#b45309', ['lic']], spr: ['Sprechanlagen', '#0369a1', ['spr']], allg: ['Allgemeines', '#64748b', ['allg']] };
   const CAT = { dose: 'Schalter- und Hohlwanddosen', ltg: 'Leitungen', sonst: 'Sonstiges Rohbaumaterial', kanrw: 'WDK reinweiß (RAL 9010)', kancw: 'WDK cremeweiß (RAL 9001)', kanlg: 'WDK lichtgrau (RAL 7035)', kangr: 'WDK steingrau (RAL 7030)', kanbr: 'WDK sepiabraun (RAL 8014)', kansw: 'WDK tiefschwarz (RAL 9005)', zsg: 'Schränke und Verteiler', zsv: 'Verteilerfelder', zsa: 'APZ-Felder', zsz: 'Zählerfelder',
-    zss: 'SLS, Überspannungsschutz', zsl: 'Leitungsschutzschalter', zsf: 'FI, FI/LS, Brandschutzschalter', zsk: 'Schaltgeräte und Zähler', zsx: 'Klemmen, Phasenschienen, Sonstiges', swd: 'Steckdosen', sws: 'Schalter und Taster', swt: 'Dimmer, Regler, Melder', swm: 'Daten und Antenne', swr: 'Rahmen und Abdeckungen',
+    zss: 'SLS, Überspannungsschutz', zsl: 'Leitungsschutzschalter', zsf: 'FI, FI/LS, Brandschutzschalter', zsk: 'Schaltgeräte und Zähler', zsx: 'Klemmen, Phasenschienen, Sonstiges', swd: 'Steckdosen', sws: 'Schalter und Taster', swt: 'Dimmer, Regler, Melder', swm: 'Daten und Antenne', swr: 'Rahmen', swa: 'Wippen und Abdeckungen einzeln',
     knx: 'KNX-Geräte', lic: 'Leuchten und Zubehör', spr: 'Sprechanlage', allg: 'Allgemeines Material' };
   const grpOf = c => Object.keys(GRP).find(g => GRP[g][2].includes(c)) || 'allg';
   const UNITS = ['Stk', 'm', 'Ring', 'Rolle', 'Pack'];
@@ -2420,10 +2425,14 @@ renderEntries();
   const SWD = [['p1', 'swd', 'Steckdose', [['SCHUKO-Steckdose mit Zentralstück', 1]]], ['p2', 'swd', 'Steckdose mit Klappdeckel', [['SCHUKO-Steckdose mit Klappdeckel', 1]]], ['p3', 'swd', 'Steckdose mit USB', [['SCHUKO-Steckdose mit USB', 1]]],
     ['p10', 'sws', 'Aus-/Wechselschalter', [['Einsatz Aus-/Wechselschalter', 1], WI]], ['p11', 'sws', 'Kreuzschalter', [['Einsatz Kreuzschalter', 1], WI]], ['p12', 'sws', 'Serienschalter', [['Einsatz Serienschalter', 1], DW]], ['p13', 'sws', 'Ausschalter zweipolig', [['Einsatz Ausschalter 2-polig', 1], WI]],
     ['p14', 'sws', 'Kontrollschalter', [['Einsatz Kontrollschalter', 1], WK, LED]], ['p15', 'sws', 'Wechselschalter beleuchtet', [['Einsatz Wechselschalter beleuchtbar', 1], WK, LED]], ['p16', 'sws', 'Taster', [['Einsatz Taster Schließer', 1], WI]], ['p17', 'sws', 'Serientaster', [['Einsatz Serientaster 2 Schließer', 1], DW]],
-    ['p18', 'sws', 'Jalousieschalter', [['Einsatz Jalousieschalter', 1], DP]], ['p19', 'sws', 'Jalousietaster', [['Einsatz Jalousietaster', 1], DP]],
+    ['p18', 'sws', 'Rollladen-/Jalousieschalter', [['Einsatz Jalousieschalter', 1], DP]], ['p19', 'sws', 'Rollladen-/Jalousietaster', [['Einsatz Jalousietaster', 1], DP]],
+    ['p24', 'sws', 'Kreuzschalter beleuchtet', [['Einsatz Kreuzschalter beleuchtbar', 1], WK, LED]], ['p25', 'sws', 'Serienschalter beleuchtet', [['Einsatz Serienschalter beleuchtbar', 1], ['Doppelwippe mit Kontrollfenster', 1], ['LED-Beleuchtungseinsatz', 2]]], ['p26', 'sws', 'Taster beleuchtet', [['Einsatz Taster Schließer mit N-Klemme', 1], WK, LED]],
     ['p20', 'swt', 'Tastdimmer', [['Tastdimmer-Einsatz', 1], ['Abdeckung Tastdimmer', 1]]], ['p21', 'swt', 'Drehdimmer', [['Drehdimmer-Einsatz', 1], ['Abdeckung mit Drehknopf', 1]]], ['p22', 'swt', 'Raumtemperaturregler', [['Raumtemperaturregler-Einsatz', 1], ['Abdeckung Raumtemperaturregler', 1]]], ['p23', 'swt', 'Bewegungsmelder', [['Wächter-Einsatz', 1], ['Wächter-Aufsatz', 1]]],
     ['p30', 'swm', 'Datendose einfach', [['Datendose Cat.6 1-fach Einsatz', 1], ZD]], ['p31', 'swm', 'Datendose zweifach', [['Datendose Cat.6 2-fach Einsatz', 1], ZD]], ['p32', 'swm', 'Antennendose TV/Radio', [['Antennendose Einsatz TV/Radio', 1], ZA]], ['p33', 'swm', 'Antennendose TV/Radio/SAT', [['Antennendose Einsatz TV/Radio/SAT', 1], ZA]], ['p34', 'swm', 'Antennendose 2× SAT', [['Antennendose Einsatz 2× SAT', 1], ZA]],
-    ...[1, 2, 3, 4, 5].map(n => ['r' + n, 'swr', `Rahmen ${n}-fach`, [[`Rahmen ${n}-fach`, 1]]]), ['r9', 'swr', 'Blindabdeckung', [['Blindabdeckung', 1]]]];
+    ...[1, 2, 3, 4, 5].map(n => ['r' + n, 'swr', `Rahmen ${n}-fach`, [[`Rahmen ${n}-fach`, 1]]]), ['r9', 'swa', 'Blindabdeckung', [['Blindabdeckung', 1]]],
+    /* einzeln bestellbar, gleiche Teile und Nummern wie oben */
+    ...[['Wippe', 'Wippe für Schalter und Taster'], ['Wippe mit Kontrollfenster', 'Wippe mit Kontrollfenster (Kontrollschalter, beleuchtet)'], ['Doppelwippe', 'Doppelwippe für Serienschalter und Serientaster'], ['Doppelwippe mit Kontrollfenster', 'Doppelwippe mit Kontrollfenster'], ['Doppelwippe mit Pfeilsymbolen', 'Doppelwippe mit Pfeilen für Jalousie und Rollladen'],
+      ['Abdeckung Tastdimmer', 'Abdeckung Tastdimmer'], ['Abdeckung mit Drehknopf', 'Abdeckung Drehdimmer mit Knopf'], ['Abdeckung Raumtemperaturregler', 'Abdeckung Raumtemperaturregler'], ['Wächter-Aufsatz', 'Aufsatz Bewegungsmelder'], ['Zentralplatte Datendose', 'Zentralplatte Datendose'], ['Zentralplatte Antennendose', 'Zentralplatte Antennendose'], ['LED-Beleuchtungseinsatz', 'LED-Beleuchtungseinsatz']].map(([p, n], i) => ['w' + (i + 1), 'swa', n, [[p, 1]]])];
   const SERIES = [['berker-q1-weiss', 'Berker Q.1 polarweiß samt'], ['berker-q1-anthrazit', 'Berker Q.1 anthrazit samt'], ['berker-q3-weiss', 'Berker Q.3 polarweiß samt'], ['berker-q3-anthrazit', 'Berker Q.3 anthrazit samt'], ['berker-s1-weiss', 'Berker S.1 polarweiß glänzend'], ['berker-s1-anthrazit', 'Berker S.1 anthrazit matt'],
     ['bj-balance-weiss', 'Busch-Jaeger balance SI alpinweiß'], ['gira-st55-weiss', 'Gira Standard 55 reinweiß glänzend'], ['gira-e2-weiss', 'Gira E2 reinweiß glänzend'], ['gira-e2-anthrazit', 'Gira E2 anthrazit'], ['jung-as500-weiss', 'Jung AS 500 alpinweiß'], ['jung-ls990-weiss', 'Jung LS 990 alpinweiß'], ['merten-msmart-weiss', 'Merten M-Smart polarweiß glänzend']];
 
@@ -2480,12 +2489,21 @@ renderEntries();
   }
 
   /* ---------- Anzeige ---------- */
-  const nrHtml = a => a.nr ? `<span class="ok">${esc([a.h, a.nr].filter(Boolean).join(' '))}</span>${a.ki ? ' <span class="ki">KI – prüfen</span>' : ''}` : 'Artikelnummer fehlt';
+const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>', OKI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  /* Artikelnummer mit Kopier-Symbol; kopiert wird nur die Nummer */
+  const nrHtml = a => `<button type="button" class="sl-cp" data-copy="${esc(a.nr)}" aria-label="Artikelnummer ${esc(a.nr)} kopieren"><span>${a.h ? `<i>${esc(a.h)}</i> ` : ''}${esc(a.nr)}</span>${CPI}</button>`;
+  async function copyNr(b) {
+    const v = b.dataset.copy; let ok = false;
+    try { await navigator.clipboard.writeText(v); ok = true; } catch (e) {
+      const x = document.createElement('textarea'); x.value = v; x.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; b.parentNode.appendChild(x); x.select(); x.setSelectionRange(0, v.length); try { ok = document.execCommand('copy'); } catch (z) {} x.remove(); }   /* über http (Brücke) gibt es navigator.clipboard nicht */
+    const s = b.querySelector('svg'); if (!s) return; s.outerHTML = ok ? OKI : CPI; b.classList.toggle('done', ok); if (ok) setTimeout(() => { const y = b.querySelector('svg'); if (y) y.outerHTML = CPI; b.classList.remove('done'); }, 1500);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-copy]'); if (b) copyNr(b); });
   const stepper = (id, q, t) => `<div class="sl-q${q ? ' on' : ''}" data-q="${esc(id)}"><button type="button" data-d="-1" aria-label="${esc(t)}: weniger">&minus;</button><input inputmode="decimal" autocomplete="off" aria-label="${esc(t)}: Menge" value="${qStr(q)}"><button type="button" data-d="1" aria-label="${esc(t)}: mehr">+</button></div>`;
   function rowHtml(m, l, ser, full) {
-    const sub = m.p ? (full ? '' : m.p.map(p => esc(p[0])).join(' + ')) : nrHtml(m);
-    return `<div class="sl-r"><button type="button" class="sl-nm" data-ed="${esc(m.id)}">${esc(m.t)}${m.u && m.u !== 'Stk' ? ` <small style="display:inline">(${esc(m.u)})</small>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>${stepper(m.id, l.q[m.id] || 0, m.t)}
-      ${m.p && full ? `<div class="sl-ps">${m.p.map(([t, n]) => `<button type="button" class="sl-p" data-part="${esc(t)}"><span>${n > 1 ? n + '× ' : ''}${esc(t)}</span><span>${ser ? nrHtml(partArt(ser, t)) : 'Programm wählen'}</span></button>`).join('')}</div>` : ''}</div>`;
+    const one = !m.p ? m : !full && m.p.length === 1 ? partArt(ser, m.p[0][0]) : null, sub = one ? (one.nr ? '' : 'Artikelnummer fehlt') : full ? '' : 'mit ' + m.p.map(p => (p[1] > 1 ? p[1] + '× ' : '') + esc(p[0])).join(' + ');
+    return `<div class="sl-r"><div class="sl-c"><button type="button" class="sl-nm" data-ed="${esc(m.id)}">${esc(m.t)}${m.u && m.u !== 'Stk' ? ` <small style="display:inline">(${esc(m.u)})</small>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>${one && one.nr ? nrHtml(one) : ''}</div>${stepper(m.id, l.q[m.id] || 0, m.t)}
+      ${m.p && full ? `<div class="sl-ps">${m.p.map(([t, n]) => { const a = partArt(ser, t); return `<div class="sl-p"><button type="button" data-part="${esc(t)}"><span>${n > 1 ? n + '× ' : ''}${esc(t)}</span>${a.nr ? '' : `<span>${ser ? 'Artikelnummer fehlt' : 'Programm wählen'}</span>`}</button>${a.nr ? nrHtml(a) : ''}</div>`; }).join('')}</div>` : ''}</div>`;
   }
   /* Projektübersicht (pv) oder ein geöffnetes Projekt */
   let pv = true;
@@ -2611,7 +2629,7 @@ renderEntries();
       chips.hidden = !!(w.length || find && !picked); S.el.querySelector('[data-new]').hidden = !!w.length;
       if (find && !picked && !w.length) { box.innerHTML = '<p class="hint">Bezeichnung, Hersteller oder Artikelnummer eingeben, z. B. „B16 3-polig“, „Hohlwanddose“ oder „EPN510“.</p><button type="button" class="knxbig" data-all="1">Alle Gruppen zeigen</button>'; return; }
       box.innerHTML = (w.length ? `<div class="sl-hits" role="status">${R.length === 1 ? '1 Treffer' : R.length + ' Treffer'}</div>` : '') + (cs.map(c => { const C = R.filter(m => m.c === c), n = C.filter(m => l.q[m.id] > 0).length, zu = !w.length && R.length > 40;
-        return `<details class="sl-d" data-c="${c}"${!zu || catOpen.has(c) ? ' open' : ''}><summary class="sl-cat">${esc(CAT[c])}<span>${n ? n + ' gewählt · ' : ''}${C.length}</span></summary>${C.map(m => rowHtml(m, l, ser, false)).join('')}</details>`; }).join('') || '<p class="hint">Nicht in der Materialliste. Du kannst im Internet suchen oder es selbst anlegen.</p>')
+        return `<details class="sl-d" data-c="${c}"${!zu || catOpen.has(c) ? ' open' : ''}><summary class="sl-cat">${esc(CAT[c])}<span>${n ? n + ' gewählt · ' : ''}${C.length}</span></summary>${c === 'swa' ? '<p class="hint">Nur für Einzelbedarf oder Ersatz. Bei Schaltern, Tastern und Dosen sind sie schon dabei.</p>' : ''}${C.map(m => rowHtml(m, l, ser, false)).join('')}</details>`; }).join('') || '<p class="hint">Nicht in der Materialliste. Du kannst im Internet suchen oder es selbst anlegen.</p>')
         + (del ? `<button type="button" class="copy" data-undel="1">${del} gelöschte Vorgabe${del > 1 ? 'n' : ''} zurückholen</button>` : '')
         + (near.length ? `<div class="sl-hits" style="margin-top:14px">Ähnliche Artikel</div>${near.map(m => rowHtml(m, l, ser, false)).join('')}` : '')
         + (w.length ? `<button type="button" class="knxbig" data-web="1">🌐 „${esc(q)}“ im Internet suchen (KI)</button><button type="button" class="knxbig" data-own="1">+ Selbst anlegen</button>` : '');
