@@ -767,8 +767,13 @@ summary.sl-cat span { margin-left: auto; font-weight: 500; text-transform: none;
 .sl-q.on { border-color: color-mix(in srgb, var(--ok) 70%, transparent); }
 .sl-ps { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
 .sl-c { min-width: 0; }
+.sl-tg { display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: center; column-gap: 8px; width: 100%; min-height: 44px; }
+.sl-tg > span + span { min-width: 0; }
+.sl-chev { width: 8px; height: 8px; flex: none; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; margin-right: 2px; }
+.sl-tg[aria-expanded="true"] .sl-chev { transform: rotate(45deg); }
+.sl-edb { align-self: flex-start; margin-top: 2px; }
 .sl-p { display: flex; align-items: center; gap: 4px; border-radius: 10px; background: var(--bg); color: var(--muted); font: 500 .86rem/1.3 var(--body); }
-.sl-p > [data-part] { flex: 1; min-width: 0; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.sl-p > [data-ed], .sl-p > [data-part] { flex: 1; min-width: 0; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: inherit; font: inherit; padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
 .sl-p > [data-part] span + span { text-align: right; max-width: 48%; }
 .sl-cp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; border: 0; background: none; color: var(--fg); font: 500 .92rem var(--mono); padding: 4px 10px; cursor: pointer; text-align: left; }
 .sl-cp span { min-width: 0; overflow-wrap: anywhere; } .sl-cp i { font-style: normal; color: var(--muted); } .sl-cp svg { flex: none; color: var(--muted); } .sl-cp.done svg { color: var(--ok); }
@@ -2508,10 +2513,19 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-copy]'); if (b) copyNr(b); });
   const stepper = (id, q, t) => `<div class="sl-q${q ? ' on' : ''}" data-q="${esc(id)}"><button type="button" data-d="-1" aria-label="${esc(t)}: weniger">&minus;</button><input inputmode="decimal" autocomplete="off" aria-label="${esc(t)}: Menge" value="${qStr(q)}"><button type="button" data-d="1" aria-label="${esc(t)}: mehr">+</button></div>`;
+  /* In der Projektliste zugeklappt nur Name und Menge; aufgeklappt Teile, Nummern (kopieren) und „Bearbeiten“ (Nutzerwunsch 21.12.) */
+  const rowOpen = new Set();
   function rowHtml(m, l, ser, full) {
-    const one = !m.p ? m : !full && m.p.length === 1 ? partArt(ser, m.p[0][0]) : null, sub = one ? (one.nr ? '' : 'Artikelnummer fehlt') : full ? '' : 'mit ' + m.p.map(p => (p[1] > 1 ? p[1] + '× ' : '') + esc(p[0])).join(' + ');
+    if (!full) return rowPick(m, l, ser);
+    const op = rowOpen.has(m.id), miss = m.p ? m.p.some(([t]) => { const a = inEins(ser, m.id, t) ? { inkl: 1 } : partArt(ser, t); return !a.nr && !a.inkl; }) : !m.nr;
+    return `<div class="sl-r"><div class="sl-c"><button type="button" class="sl-nm sl-tg" data-tg="${esc(m.id)}" aria-expanded="${op}"><span class="sl-chev" aria-hidden="true"></span><span>${esc(m.t)}${m.u && m.u !== 'Stk' ? ` <small style="display:inline">(${esc(m.u)})</small>` : ''}${miss && !op ? '<small>Artikelnummer fehlt</small>' : ''}</span></button></div>${stepper(m.id, l.q[m.id] || 0, m.t)}
+      ${op ? `<div class="sl-ps">${m.p ? m.p.map(([t, n]) => { const a = inEins(ser, m.id, t) ? { inkl: 1 } : partArt(ser, t); return `<div class="sl-p"><button type="button" data-part="${esc(t)}"><span>${n > 1 ? n + '× ' : ''}${esc(t)}</span>${a.nr ? '' : `<span>${!ser ? 'Programm wählen' : a.inkl ? 'im Einsatz enthalten' : 'Artikelnummer fehlt'}</span>`}</button>${a.nr ? nrHtml(a) : ''}</div>`; }).join('')
+        : `<div class="sl-p"><button type="button" data-ed="${esc(m.id)}"><span>${m.nr ? 'Artikelnummer' : 'Artikelnummer fehlt'}</span></button>${m.nr ? nrHtml(m) : ''}</div>`}<button type="button" class="mini sl-edb" data-ed="${esc(m.id)}">Bearbeiten</button></div>` : ''}</div>`;
+  }
+  function rowPick(m, l, ser) {     /* Auswahlfenster: wie bisher mit Nummer */
+    const one = !m.p ? m : m.p.length === 1 ? partArt(ser, m.p[0][0]) : null, sub = one ? (one.nr ? '' : 'Artikelnummer fehlt') : false ? '' : 'mit ' + m.p.map(p => (p[1] > 1 ? p[1] + '× ' : '') + esc(p[0])).join(' + ');
     return `<div class="sl-r"><div class="sl-c"><button type="button" class="sl-nm" data-ed="${esc(m.id)}">${esc(m.t)}${m.u && m.u !== 'Stk' ? ` <small style="display:inline">(${esc(m.u)})</small>` : ''}${sub ? `<small>${sub}</small>` : ''}</button>${one && one.nr ? nrHtml(one) : ''}</div>${stepper(m.id, l.q[m.id] || 0, m.t)}
-      ${m.p && full ? `<div class="sl-ps">${m.p.map(([t, n]) => { const a = inEins(ser, m.id, t) ? { inkl: 1 } : partArt(ser, t); return `<div class="sl-p"><button type="button" data-part="${esc(t)}"><span>${n > 1 ? n + '× ' : ''}${esc(t)}</span>${a.nr ? '' : `<span>${!ser ? 'Programm wählen' : a.inkl ? 'im Einsatz enthalten' : 'Artikelnummer fehlt'}</span>`}</button>${a.nr ? nrHtml(a) : ''}</div>`; }).join('')}</div>` : ''}</div>`;
+      ${false ? `<div class="sl-ps">${m.p.map(([t, n]) => { const a = inEins(ser, m.id, t) ? { inkl: 1 } : partArt(ser, t); return `<div class="sl-p"><button type="button" data-part="${esc(t)}"><span>${n > 1 ? n + '× ' : ''}${esc(t)}</span>${a.nr ? '' : `<span>${!ser ? 'Programm wählen' : a.inkl ? 'im Einsatz enthalten' : 'Artikelnummer fehlt'}</span>`}</button>${a.nr ? nrHtml(a) : ''}</div>`; }).join('')}</div>` : ''}</div>`;
   }
   /* Projektübersicht (pv) oder ein geöffnetes Projekt */
   let pv = true;
@@ -2699,7 +2713,8 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   $('slAdd').addEventListener('click', () => picker());
   $('slFind').addEventListener('click', () => picker('', true));
   wireQ($('slBody'), v => { if (v) foot(); else render(); });
-  $('slBody').addEventListener('click', e => { const g = e.target.closest('[data-addg]'), d = e.target.closest('[data-ed]'), p = e.target.closest('[data-part]'); if (g) picker(g.dataset.addg); else if (d) editMat(d.dataset.ed); else if (p) editPart(p.dataset.part); });
+  $('slBody').addEventListener('click', e => { const tg = e.target.closest('[data-tg]'); if (tg) { const id = tg.dataset.tg; if (rowOpen.has(id)) rowOpen.delete(id); else rowOpen.add(id); render(); return; }
+    const g = e.target.closest('[data-addg]'), d = e.target.closest('[data-ed]'), p = e.target.closest('[data-part]'); if (g) picker(g.dataset.addg); else if (d) editMat(d.dataset.ed); else if (p) editPart(p.dataset.part); });
   $('slNew').addEventListener('click', () => editP(''));
   $('slBak').addEventListener('click', () => { outFile('sicherung', DB, 'Stückliste Sicherung ' + new Date().toISOString().slice(0, 10)); $('slBkMsg').textContent = 'Sicherung erstellt. Lege die Datei an einem sicheren Ort ab, z. B. in iCloud.'; });
   $('slRd').addEventListener('click', () => $('slFile').click());
