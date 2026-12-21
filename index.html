@@ -819,6 +819,9 @@ body.sl-lock { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden
 .pp-sk b { font-family: var(--mono); } .pp-sk span { min-width: 0; overflow-wrap: anywhere; } .pp-sk small { display: block; font: 500 .82rem/1.35 var(--body); color: var(--muted); margin-top: 2px; }
 .pp-sk em { font: 700 .78rem var(--body); padding: 5px 9px; border-radius: 999px; background: #5b6470; color: #fff; white-space: nowrap; } .pp-sk.s-ok em { background: #1f7a44; } .pp-sk.s-fehler em { background: #b3261e; } .pp-sk.s-hinweis em { background: #a65b00; }
 .pp-bew { border-radius: 14px; padding: 12px; background: var(--bg); border: 2px solid #5b6470; display: flex; flex-direction: column; gap: 4px; font: 500 .95rem/1.35 var(--body); } .pp-bew.s-ok { border-color: #1f7a44; } .pp-bew.s-fehler { border-color: #b3261e; } .pp-bew.s-hinweis { border-color: #a65b00; }
+.pp-gelb { color: #ffb84d; } :root:not([data-theme="dark"]) .pp-gelb { color: #8a4b00; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pp-gelb { color: #ffb84d; } }
+.pp-fi { display: grid; grid-template-columns: 4.6rem minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: center; } .pp-fi b, .pp-xl b { font-family: var(--mono); }
+.pp-xl { display: grid; grid-template-columns: auto minmax(0,1fr) 6.4rem; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font: 600 1rem/1.3 var(--body); } .pp-xl span { min-width: 0; overflow-wrap: anywhere; } .pp-xl small { display: block; font: 500 .82rem var(--body); color: var(--muted); } .pp-xl select { padding-left: 8px; padding-right: 4px; min-width: 0; } .pp-xl.unk select { border: 2px solid #d98200; }
 .pp-more summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font: 600 1rem var(--body); color: var(--muted); list-style: none; } .pp-more summary::-webkit-details-marker { display: none; } .pp-more summary::before { content: '›'; margin-right: 10px; font-size: 1.3rem; transition: transform .15s; } .pp-more[open] summary::before { transform: rotate(90deg); }
 .pp-kopf { font: 700 1.1rem var(--body); overflow-wrap: anywhere; } .pp-q { margin-top: -6px; } .pp-ik { margin-top: -6px; } .pp-ik:empty { display: none; }
 label.pp-res { flex-direction: row; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--fg); align-self: end; min-height: 54px; } .pp-res input { width: 24px; height: 24px; accent-color: var(--accent-2); }
@@ -3121,8 +3124,8 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     }
     if (it) t.push('IT-System: Abschaltbedingungen von Hand prüfen');
     if (tt) { if (!idn) t.push('TT-System ohne RCD: Fehlerschutz von Hand prüfen'); else if (ra && ra * idn / 1000 > 50) bad.push('TT: Schleifenwiderstand × Fehlerstrom über 50 V'); }
-    if (!idn && (c.rt || /FI\/LS/.test(c.sa || ''))) off.push('RCD mA');
-    else if (!idn || idn > 30) { if (/Steckdose|Licht|Bad|Dusche|Außen|Terrasse|Balkon|Garten/i.test(W)) t.push('Kein RCD bis 30 mA: zusätzlichen Schutz prüfen (Steckdosen, Licht in Wohnungen, Bad, außen)'); }
+    if (!idn && (c.rt || c.fi || /FI\/LS/.test(c.sa || ''))) off.push('RCD mA');
+    else if (!idn || idn > 30) { if (/Steckdose|Stkd|Std\b|\bSD\b|Licht|Beleucht|Leuchte|Bad|Dusche|Außen|Terrasse|Balkon|Garten/i.test(W)) t.push('Kein RCD bis 30 mA: zusätzlichen Schutz prüfen (Steckdosen, Licht in Wohnungen, Bad, außen)'); }
     if (idn) {
       const sel = / S/.test(c.rt || ''); if (c.rt === 'AC') t.push('RCD Typ AC: Zulässigkeit prüfen');
       if (ta == null) off.push('RCD-Auslösezeit'); else { max('ta', ta, sel ? 500 : 300, `RCD-Auslösezeit zu lang (${c.ta} ms)`); if (sel && ta < 130) t.push('Selektiver RCD löst schneller als 130 ms aus'); }
@@ -3163,7 +3166,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   function render() {
     const p = P(), B = $('ppBody');
     if (!p) { const L = Object.keys(DB.p).map(i => DB.p[i]).sort((a, b) => (b.z || 0) - (a.z || 0));
-      B.innerHTML = `<section class="panel"><h2>Protokolle</h2><button type="button" class="knxbig go" data-neu="1">+ Neues Protokoll</button>${L.map(x => `<button type="button" class="sl-pr" data-p="${esc(x.id)}">${esc(x.n || x.kunde || 'Ohne Namen')}<small>${esc([x.kunde !== x.n && x.kunde, x.ort].filter(Boolean).join(' · '))}</small><small>${[x.sk.length + ' Stromkreis' + (x.sk.length === 1 ? '' : 'e'), datum(x.datum), fehlt(x).length ? 'noch offen' : 'vollständig'].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('') || '<p class="hint">Noch kein Protokoll angelegt.</p>'}
+      B.innerHTML = `<section class="panel"><h2>Protokolle</h2><button type="button" class="knxbig go" data-neu="1">+ Neues Protokoll</button><button type="button" class="knxbig" data-xl="1">Neu aus Excel-Liste</button>${L.map(x => `<button type="button" class="sl-pr" data-p="${esc(x.id)}">${esc(x.n || x.kunde || 'Ohne Namen')}<small>${esc([x.kunde !== x.n && x.kunde, x.ort].filter(Boolean).join(' · '))}</small><small>${[x.sk.length + ' Stromkreis' + (x.sk.length === 1 ? '' : 'e'), datum(x.datum), fehlt(x).length ? 'noch offen' : 'vollständig'].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('') || '<p class="hint">Noch kein Protokoll angelegt.</p>'}
         <p class="hint">Die Protokolle liegen nur auf diesem Gerät. Sichern kannst du sie unter „Stückliste“ → „Sichern und empfangen“.</p></section>`; return; }
     const nav = `<section class="panel"><div class="sl-top"><button type="button" class="mini" data-zur="1">‹ Alle Protokolle</button><button type="button" class="mini" data-mehr="1">Kopieren / Löschen</button></div><div class="sl-pn">${esc(p.n || p.kunde || 'Neues Protokoll')}</div>
       <div class="pp-nav">${STEPS.map((s, i) => `<button type="button" data-step="${i}" aria-label="${s}" aria-pressed="${i === step}">${fertig(p, i) ? '<i>✓</i>' : `<i>${i + 1}</i>`}${KURZ[i]}</button>`).join('')}</div></section>`;
@@ -3176,8 +3179,8 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
         <p class="hint">Firma, Prüfer, Netzform und Messgerät sind beim nächsten Protokoll schon ausgefüllt.</p></section>`; }
     if (step === 1) h = `<section class="panel"><h2>Besichtigen</h2><p class="hint">Vor dem Messen, möglichst bei abgeschalteter Anlage.</p>${pruef('bes', BES, p.bes)}${alle('bes', BES, p.bes)}</section>`;
     if (step === 2) { const VN = (typeof vdata === 'object' && vdata && vdata.reihen || []).flat().filter(e => e && e.text && !/^Fehlerstromschutz/.test(e.text) && !/^Beispiel/.test(e.text)).length;
-      h = `<section class="panel"><h2>Stromkreise</h2><button type="button" class="knxbig go" data-sk="neu">+ Stromkreis</button>${VN && !p.sk.length ? `<button type="button" class="knxbig" data-imp="1">${VN} aus „Verteiler“ übernehmen</button>` : ''}
-        ${p.sk.map((c, i) => { const b = bew(c, p); return `<button type="button" class="pp-sk s-${b.s}" data-sk="${i}"><b>${esc(c.nr || '–')}</b><span>${esc(c.name || 'ohne Bezeichnung')}<small>${esc([[c.lt, c.ad].filter(Boolean).join(' '), [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' '), c.idn && 'RCD ' + c.idn + ' mA'].filter(Boolean).join(' · ') || 'noch keine Angaben')}</small></span><em>${BT[b.s]}</em></button>`; }).join('') || '<p class="hint">Noch kein Stromkreis.</p>'}</section>`; }
+      h = `<section class="panel"><h2>Stromkreise</h2><button type="button" class="knxbig go" data-sk="neu">+ Stromkreis</button><button type="button" class="knxbig" data-xl="1">Excel-Liste einlesen</button>${VN && !p.sk.length ? `<button type="button" class="knxbig" data-imp="1">${VN} aus „Verteiler“ übernehmen</button>` : ''}
+        ${p.sk.map((c, i) => { const b = bew(c, p); return `<button type="button" class="pp-sk s-${b.s}" data-sk="${i}"><b>${esc(c.nr || '–')}</b><span>${esc(c.name || 'ohne Bezeichnung')}<small>${esc([[c.lt, c.ad].filter(Boolean).join(' '), [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' '), (c.idn || c.fi) && ['RCD', c.fi, c.idn && c.idn + ' mA'].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'noch keine Angaben')}</small></span><em>${BT[b.s]}</em></button>`; }).join('') || '<p class="hint">Noch kein Stromkreis.</p>'}</section>`; }
     if (step === 3) h = `<section class="panel"><h2>Erproben</h2>${pruef('erp', ERP, p.erp)}${alle('erp', ERP, p.erp)}</section>
       <section class="panel"><h2>Erdung und Potentialausgleich</h2>${inp('ra', 'Erdungswiderstand', p.ra, { m: 'decimal', u: 'Ω' })}${inp('rpa', 'Durchgängigkeit Potentialausgleich', p.rpa, { m: 'decimal', u: 'Ω' })}<label>Bemerkung<textarea data-k="bemE" rows="2" maxlength="600">${esc(p.bemE || '')}</textarea></label></section>`;
     if (step === 4) { const F = fehlt(p), bad = p.sk.filter(c => bew(c, p).s === 'fehler').length, hin = p.sk.filter(c => bew(c, p).s === 'hinweis').length, nb = BES.filter(x => +p.bes[x[0]] === 2).length + ERP.filter(x => +p.erp[x[0]] === 2).length;
@@ -3194,7 +3197,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   const naechsteNr = p => { const l = p.sk[p.sk.length - 1]; if (!l || !l.nr) return p.sk.length ? '' : '1F1'; return l.nr.replace(/(\d+)(?!.*\d)/, m => String(+m + 1)); };
   function skName(c) { const a = c.raum.join(', '), b = c.bm.join(', '); return [a, b].filter(Boolean).join(' – ').slice(0, 200); }
   function stromkreis(i) {
-    const p = P(); let neu = i === 'neu'; if (neu) { if (Date.now() - neuZeit < 500) return; neuZeit = Date.now(); const v = p.sk[p.sk.length - 1]; p.sk.push({ id: nid('k'), nr: naechsteNr(p), raum: [], bm: [], name: '', ...(v ? { rt: v.rt, rin: v.rin, idn: v.idn } : {}) }); i = p.sk.length - 1; save(); }
+    const p = P(); let neu = i === 'neu'; if (neu) { if (Date.now() - neuZeit < 500) return; neuZeit = Date.now(); const v = p.sk[p.sk.length - 1]; p.sk.push({ id: nid('k'), nr: naechsteNr(p), raum: [], bm: [], name: '', ...(v ? { fi: v.fi, rt: v.rt, rin: v.rin, idn: v.idn } : {}) }); i = p.sk.length - 1; save(); }
     i = +i; const c = p.sk[i]; if (!c) return; c.raum = c.raum || []; c.bm = c.bm || []; let teil = neu ? 0 : 1, auto = !c.name || c.name === skName(c);
     const S = window.slSheet('Stromkreis', '<div class="seg"><button type="button" data-teil="0">Stromkreis</button><button type="button" data-teil="1">Messwerte</button></div><div class="sl-form"></div><div class="sl-top"><button type="button" class="knxbig" data-weiter="1" style="flex:1">+ Nächster</button><button type="button" class="knxbig go" data-x="1" style="flex:1">Fertig</button></div>'), F = S.el.querySelector('.sl-form');
     S.onclose = () => { if (!c.res && !c.raum.length && !c.bm.length && !['name', 'lt', 'ad', 'sa', 'in', 'rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'bem'].some(k => c[k]) && p.sk.includes(c)) { p.sk.splice(p.sk.indexOf(c), 1); save(); } render(); };
@@ -3206,7 +3209,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
       F.innerHTML = teil === 0 ? `<div class="row">${inp('nr', 'Nummer', c.nr, { p: '1F1' })}<label class="pp-res"><input type="checkbox" data-k="res"${c.res ? ' checked' : ''}> Reserve</label></div>
         <div class="lbl">Betriebsmittel${multi('bm', Object.keys(BM), DB.bm)}</div><div class="lbl">Raum${multi('raum', RAEUME, DB.raum)}</div>${inp('name', 'Bezeichnung', c.name)}
         <div class="row">${sel('lt', 'Leitung', c.lt, LTG)}${sel('ad', 'Adern × mm²', c.ad, ADQ)}</div><div class="row">${sel('sa', 'Schutzgerät', c.sa, SA)}${sel('in', 'Nennstrom A', c.in, INN)}</div>
-        <div class="row">${sel('rt', 'RCD-Typ', c.rt, RT, 'kein RCD')}${sel('idn', 'RCD mA', c.idn, RID)}</div>${c.rt ? sel('rin', 'RCD Nennstrom A', c.rin, RIN) : ''}`
+        <div class="row">${sel('rt', 'RCD-Typ', c.rt, RT, 'kein RCD')}${sel('idn', 'RCD mA', c.idn, RID)}</div>${c.rt || c.fi ? inp('fi', 'RCD Nummer', c.fi, { p: '1F0.1' }) + sel('rin', 'RCD Nennstrom A', c.rin, RIN) : ''}`
         : `<div class="pp-kopf">${esc(c.nr || '')} ${esc(c.name || '')}</div>
         ${inp('rpe', 'Schutzleiter-Durchgang', c.rpe, { m: 'decimal', u: 'Ω' })}${q('rpe', ['0,1', '0,2', '0,3', '0,5'])}${inp('riso', 'Isolationswiderstand', c.riso, { u: 'MΩ' })}${q('riso', ['>999', '>500', '>200', '>100'])}
         ${inp('zs', 'Schleifenwiderstand Zs', c.zs, { m: 'decimal', u: 'Ω' })}<p class="hint pp-ik"></p>
@@ -3216,7 +3219,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     }
     const MW = ['rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub'], frei = k => { if (c.urt && (MW.includes(k) || ['sa', 'in', 'rt', 'idn'].includes(k))) { c.urt = ''; F.querySelectorAll('[data-set="urt"]').forEach(b => b.setAttribute('aria-pressed', String(!b.dataset.v))); } };
     const setName = () => { if (auto) { c.name = skName(c); const e = F.querySelector('[data-k="name"]'); if (e) e.value = c.name; } };
-    F.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; c[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim(); frei(k); if (k === 'name') auto = !c.name; if (k === 'rt' && !c.rt) { c.idn = c.rin = ''; draw(); } if (k === 'rt' && c.rt && !c.idn) { c.idn = '30'; draw(); } save(); hin(); });
+    F.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; c[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim(); frei(k); if (k === 'name') auto = !c.name; if (k === 'rt' && !c.rt) { c.idn = c.rin = c.fi = ''; draw(); } if (k === 'rt' && c.rt && !c.idn) { c.idn = '30'; draw(); } save(); hin(); });
     S.el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.teil) { teil = +d.teil; draw(); F.scrollTop = 0; }
@@ -3253,7 +3256,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     const K = [['Verteiler', p.vt], ['Anlass', p.anlass], ['Netzform', p.netz && p.netz + ' 230/400 V'], ['Netzbetreiber', p.evu], ['Messgerät', p.geraet], ['Seriennummer', p.geraetNr], ['Kalibriert bis', datum(p.kal)]].filter(x => x[1]); if (K.length) D.table(K.map(x => x[0]), [K.map(x => x[1])], K.map(() => 1));
     const zwei = (L, o) => { const r = [], h = Math.ceil(L.length / 2), u = k => URT[o[k]] || 'offen'; for (let i = 0; i < h; i++) { const a = L[i], b = L[i + h]; r.push([a[1], u(a[0]), b ? b[1] : '', b ? u(b[0]) : '']); } return r; };
     D.h2('Besichtigen').table(['Prüfpunkt', 'Ergebnis', 'Prüfpunkt', 'Ergebnis'], zwei(BES, p.bes), [4, 1, 4, 1]); D.h2('Erproben').table(['Prüfpunkt', 'Ergebnis', 'Prüfpunkt', 'Ergebnis'], zwei(ERP, p.erp), [4, 1, 4, 1]);
-    D.h2('Stromkreise und Messwerte').table(['Nr.', 'Stromkreis', 'Leitung', 'Schutzgerät', 'RCD', 'RPE Ohm', 'Riso MOhm', 'Zs Ohm', 'Ik A', 'tA ms', 'Id mA', 'UB V', 'Ergebnis'], p.sk.map(c => { const b = bew(c, p), zs = num(c.zs); return [v(c.nr), v(c.name) + (c.bem ? '\n' + c.bem.replace(/\s*\n\s*/g, '; ') : ''), [c.lt, c.ad].filter(Boolean).join(' ') || '–', [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' ') || '–', c.idn ? [c.rt && 'Typ ' + c.rt, c.rin && c.rin + ' A', c.idn + ' mA'].filter(Boolean).join(' ') : '–', v(c.rpe), v(c.riso), v(c.zs), c.ik || (zs ? de(230 / zs, 0) + ' *' : '–'), v(c.ta), v(c.ida), v(c.ub), BT[b.s]]; }), [.8, 3.4, 1.8, 2, 1.8, 1.05, 1.25, .95, .9, .8, .85, .75, 1.3], i => ({ fehler: '1 0.88 0.87', offen: '1 0.96 0.82' })[bew(p.sk[i], p).s]);
+    D.h2('Stromkreise und Messwerte').table(['Nr.', 'Stromkreis', 'Leitung', 'Schutzgerät', 'RCD', 'RPE Ohm', 'Riso MOhm', 'Zs Ohm', 'Ik A', 'tA ms', 'Id mA', 'UB V', 'Ergebnis'], p.sk.map(c => { const b = bew(c, p), zs = num(c.zs); return [v(c.nr), v(c.name) + (c.bem ? '\n' + c.bem.replace(/\s*\n\s*/g, '; ') : ''), [c.lt, c.ad].filter(Boolean).join(' ') || '–', [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' ') || '–', c.idn || c.fi ? [c.fi, c.rt && 'Typ ' + c.rt, c.rin && c.rin + ' A', c.idn && c.idn + ' mA'].filter(Boolean).join(' ') : '–', v(c.rpe), v(c.riso), v(c.zs), c.ik || (zs ? de(230 / zs, 0) + ' *' : '–'), v(c.ta), v(c.ida), v(c.ub), BT[b.s]]; }), [.8, 3.4, 1.8, 2, 1.8, 1.05, 1.25, .95, .9, .8, .85, .75, 1.3], i => ({ fehler: '1 0.88 0.87', offen: '1 0.96 0.82' })[bew(p.sk[i], p).s]);
     if (p.sk.some(c => !c.ik && num(c.zs))) D.p('* aus Zs berechnet (230 V / Zs)', 8);
     const N = p.sk.map(c => [c, bew(c, p)]).filter(x => (x[1].t.length || x[1].hand) && x[1].s !== 'offen' && !c0(x[0])); if (N.length) D.h2('Hinweise zu den Stromkreisen').table(['Nr.', 'Hinweis', 'Bewertung'], N.map(([c, b]) => [v(c.nr), b.t.join('; ') || 'Bewertung', BT[b.s] + (b.hand ? ' (vom Prüfer festgelegt)' : '')]), [1, 8, 2.4]);
     if (p.ra || p.rpa || p.bemE) D.h2('Erdung und Potentialausgleich').table(['Erdungswiderstand', 'Durchgängigkeit Potentialausgleich', 'Bemerkung'], [[p.ra ? p.ra + ' Ohm' : '–', p.rpa ? p.rpa + ' Ohm' : '–', v(p.bemE)]], [1.4, 2, 5]);
@@ -3264,14 +3267,118 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   }
   const c0 = c => !!c.res;
 
+  /* ---------- Stromkreisliste aus Excel/CSV: 1F1 = Leitungsschutzschalter, 1F0.1 = FI ---------- */
+  const BMK = '\\d{0,2}F\\.?\\d{1,3}(?:\\.\\d{1,3})?', RX1 = new RegExp(`^[-=+]*(${BMK}(?:\\s*[-–/,+]\\s*(?:\\d{0,2}F)?\\d{1,3}(?:\\.\\d{1,3})?)*)$`, 'i'), RX2 = new RegExp(`^[-=+]*(${BMK})\\s*(?:[:\\-–|]\\s*|\\s)(\\S.*)$`, 'i'), RXFI = /^\d{0,2}F\.?0(?:\.\d+)?$/i;
+  const bmkOf = s => { s = String(s || '').trim(); let m = s.match(RX1); if (m) return { nr: m[1].toUpperCase().replace(/\s+/g, ''), rest: '' }; m = s.match(RX2); return m ? { nr: m[1].toUpperCase(), rest: m[2].trim() } : null; };
+  const LSX = /(?:^|[^A-Za-zÄÖÜäöü\d])(?:LS\s*|MCB\s*)?([BCDK])\s?-?\s?(\d{1,3})(?:\s*A)?(?![\d,.]*\s*(?:mm|x|×|mA))(?![A-Za-zÄÖÜäöü\d])/, LSY = /(?:^|\s)(\d{1,3})\s*A\s*[,/ ]?\s*([BCDK])(?![A-Za-zÄÖÜäöü])/, KAB = /\b(NYM-[JO]|NYM|NYY-[JO]|NYY|NAYY-J|NHXMH-J|NHXMH|H07V-[UKR]|H07RN-F|H05VV-F)\b/i, ADR = /(\d{1,2})\s*[x×*]\s*(\d{1,3}(?:[.,]\d+)?)(?:\s*mm(?:²|2)?)?/i;
+  function schutzOf(s) {
+    const o = {}, rcbo = /FI\s*\/?\s*LS|RCBO/i.test(s), x = s.match(LSX) || null, y = x ? null : s.match(LSY), k = x ? x[1] : y && y[2], a = x ? x[2] : y && y[1];
+    if (k) { o.sa = (rcbo ? 'FI/LS ' : 'LS ') + k + (!rcbo && /[BC]/.test(k) && /3\s*-?\s*(pol|p\b|~)/i.test(s) ? ' 3-pol.' : ''); o.in = String(+a); }
+    else if (/NEOZED|DIAZED|\bD0[123]\b|\bNH\b|\bgG\b|Schmelz/i.test(s)) { o.sa = 'gG (Schmelzsicherung)'; const m = s.match(/(\d{1,3})\s*A\b/); if (m) o.in = m[1]; }
+    if (rcbo) { const m = fiOf(s); if (m.idn) o.idn = m.idn; if (m.rt) o.rt = m.rt; } return o;
+  }
+  function fiOf(s) { const o = {}; let m = s.match(/(\d{2,3})\s*mA\b/i) || null; if (m) o.idn = m[1]; else if ((m = s.match(/(?:^|[^\d,.])0[,.](01|03|1|3|5)0?(?!\d)\s*A?/))) o.idn = { '01': '10', '03': '30', '1': '100', '3': '300', '5': '500' }[m[1]];
+    if ((m = s.match(/(?:^|[^\d,.])(16|25|40|63|80|100|125)\s*(?:A\b|\/|$)/))) o.rin = m[1]; if ((m = s.match(/Typ\s*(AC|B\+|A|F|B)(?![A-Za-z])/i))) o.rt = m[1].toUpperCase() + (/selektiv|\bS\b/.test(s) && /^[AB]$/i.test(m[1]) ? ' S (selektiv)' : ''); return o; }
+  const KOPF = [['weg', /riso|\bzs|\bzi\b|rlow|rpe|\bta\b|\buf|\bub\b|i\s*[∆Δ](?!\s*n)|\bik\b|fehlercode/i], ['idn', /i\s*[∆Δ]\s*n|\bidn\b|differenzstrom/i], ['rin', /(\bfi\b|rcd|fehlerstrom).*(\bin\b|\(a\))/i], ['fi', /^(fi|rcd|fehlerstrom)/i], ['sch', /leitungsschutz|^ls\b|sicherung|schutz(organ|ger|einr)|automat|charakter|^char/i], ['in', /^in\b|nennstrom/i], ['quer', /quers|mm²|mm2/i], ['ad', /ader|leiter.*anzahl|anzahl.*leiter/i], ['kab', /kabel|leitung|^typ\b/i], ['raum', /^(raum|zimmer|ort)\b/i], ['name', /bezeichnung|beschriftung|beschreibung|verbraucher|benennung|^(text|stromkreis|funktion|betriebsmittel)\b/i], ['bem', /^(bemerkung|hinweis|notiz)/i]];
+  function kopfAus(P4) { const probe = Z => { const s = {}, m = {}; Z.forEach(z => z.forEach(([v, i]) => { s[i] = ((s[i] || '') + ' ' + v).trim(); })); Object.keys(s).forEach(i => { m[i] = (KOPF.find(q => q[1].test(s[i])) || ['weg'])[0]; }); const A = Object.values(m).filter(x => x !== 'weg'); return A.includes('name') ? { m, n: new Set(A).size } : { m, n: 0 }; }; const a = probe(P4.slice(-1)), b = probe(P4.slice(-4)); return a.n >= 3 || a.n >= 2 && a.n >= b.n ? a.m : b.n >= 2 ? b.m : null; }
+  /* g = Zeilen mit Zellen (Text). Ergebnis: { fi: [{nr, …}], sk: [{nr, name, …, fi, unklar}], info } */
+  function liste(g) {
+    const R = { fi: [], sk: [], info: {} }, fin = {}, spur = {}; let kopf = null, puf = [];
+    const FI = (nr, s) => { let f = fin[nr]; if (!f) { f = fin[nr] = { nr }; R.fi.push(f); } const o = fiOf(s || ''); Object.keys(o).forEach(k => { f[k] = f[k] || o[k]; }); return f; };
+    const nimm = (b, cells, ref, sp) => { const q = spur[sp] = spur[sp] || { akt: [], folge: false };      /* cells: [[Text, Kopfart]] */
+      const alles = cells.map(c => c[0]).join(' | ') + (b.rest ? ' | ' + b.rest : '');
+      if (RXFI.test(b.nr)) { FI(b.nr, alles); q.akt = q.folge ? [...q.akt, b.nr] : [b.nr]; q.folge = true; return; }
+      const akt = q.akt; q.folge = false; const c = { nr: b.nr }, art = k => cells.filter(x => x[1] === k).map(x => x[0]), sch = [...art('sch'), ...art('in')].join(' '), frei = cells.filter(x => !x[1]).map(x => x[0]);
+      Object.assign(c, schutzOf(sch || '')); if (!c.sa) { const o = schutzOf([b.rest, ...frei, ...art('name')].join(' | ')); Object.keys(o).forEach(k => { c[k] = c[k] || o[k]; }); }
+      if (!c.sa && sch) { const k = sch.match(/(?:^|\s)([BCDK])(?:\s|$)/), a = sch.match(/(?:^|\s)(\d{1,3})(?:\s*A)?(?:\s|$)/); if (k && a) { c.sa = 'LS ' + k[1]; c.in = String(+a[1]); } else if (a) c.in = String(+a[1]); }
+      const kt = [...art('kab'), ...art('ad'), ...art('quer'), ...frei, b.rest].join(' | '), l = kt.match(KAB), a = kt.match(ADR); if (l) { const u = l[1].toUpperCase(); c.lt = u === 'NYM' || u === 'NYY' || u === 'NHXMH' ? u + '-J' : u; } if (a) c.ad = a[1] + '×' + a[2].replace('.', ','); else { const n = art('ad').map(num).find(Boolean), qs = art('quer').map(num).find(Boolean); if (n && qs) c.ad = n + '×' + String(qs).replace('.', ','); }
+      ['idn', 'rin'].forEach(k => { const v = (art(k)[0] || '').match(/\d+(?:[.,]\d+)?/); if (v) { let x = +v[0].replace(',', '.'); if (k === 'idn' && x < 1) x *= 1000; c[k] = String(Math.round(x)); } });
+      const sauber = s => s.replace(/\bFI\s*\/?\s*LS\b|\bRCBO\b/g, ' LS ').replace(/\b[1-4]\s*-?\s*pol(ig)?\b\.?/gi, ' ').replace(LSX, ' ').replace(LSY, ' ').replace(KAB, ' ').replace(ADR, ' ').replace(/\b(FI\s*\/?\s*LS|RCBO|LS)\b/g, ' ').replace(/\b\d{2,3}\s*mA\b/gi, ' ').replace(/\s*\|\s*/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,;:\-–]+|[\s,;:\-–]+$/g, ''), wort = s => /[A-Za-zÄÖÜäöü]{2}/.test(s) && !/^(L[123N,/ ]+|X\d.*|ok|ja|nein|mm²?|ampere)$/i.test(s);
+      const nm = art('name'), T = nm.length || art('raum').length ? [b.rest, ...nm] : [b.rest, ...frei]; const n = T.map(sch ? s => s.replace(/\s+/g, ' ').trim() : sauber).filter(wort), r = art('raum').map(sauber).filter(Boolean).filter(x => !n.join(' ').toLowerCase().includes(x.toLowerCase()));
+      c.name = [r.join(', '), [...new Set(n)].join(' ')].filter(Boolean).join(' – ').slice(0, 200); if (art('bem').length) c.bem = art('bem').join('; ').slice(0, 300); if (/^(reserve|frei|leer)\b/i.test(c.name)) c.res = true;
+      const ff = ref || (art('fi').map(x => bmkOf(x)).find(x => x && RXFI.test(x.nr)) || {}).nr, pre = x => (x.match(/^\d*/) || [''])[0];
+      if (/^FI/.test(c.sa || '')) c.fi = ''; else if (ff) { FI(ff, art('fi').join(' ')); c.fi = ff; } else if (akt.length === 1 && pre(akt[0]) === pre(b.nr)) c.fi = akt[0]; else { c.fi = ''; c.unklar = 1; }
+      if (c.fi && !/^FI/.test(c.sa || '')) ['idn', 'rin'].forEach(k => { if (c[k] && !fin[c.fi][k]) fin[c.fi][k] = c[k]; });
+      if (!R.sk.some(x => x.nr === c.nr && x.name === c.name)) R.sk.push(c); };
+    const streifen = new Set();
+    g.forEach((z, zi) => {
+      if (streifen.has(zi)) return; const voll = z.map((v, i) => [String(v ?? '').trim(), i]).filter(x => x[0]); if (!voll.length) return;
+      const B = voll.map(([v, i]) => ({ i, b: bmkOf(v) })).filter(x => x.b), L = B.filter(x => !RXFI.test(x.b.nr));
+      if (!B.length) {
+        puf.push(voll); if (puf.length > 6) puf.shift(); const n0 = voll.findIndex(([v]) => /^BV\s+\S/.test(v)); if (n0 >= 0) R.info.n = R.info.n || voll[n0][0].replace(/\s+/g, ' ').slice(0, 200);
+        const haken = (A, k) => { const an = voll.filter(([v], n) => A.includes(v) && voll[n + 1] && /^[SRxX☒☑✓✔]$/.test(voll[n + 1][0])), da = voll.filter(([v]) => A.includes(v)); if (da.length > 1 && an.length === 1) R.info[k] = R.info[k] || an[0][0]; }; haken(NETZ, 'netz'); haken(ANLASS, 'anlass');
+        voll.forEach(([v, sp], n) => { const m = v.match(/^(kunde|auftraggeber|bauherr|bauvorhaben|objekt|projekt|adresse|anschrift|baustelle|verteiler|verteilung)\b\s*:?\s*(.*)$/i); if (!m) return; const w = (/:/.test(v) ? m[2] : '') || (!m[2] && voll[n + 1] && voll[n + 1][0]) || ''; if (!w || /:$/.test(w)) return; const key = /kunde|auftrag|bauherr/i.test(m[1]) ? 'kunde' : /adresse|anschrift|baustelle/i.test(m[1]) ? 'ort' : /verteil/i.test(m[1]) ? 'vt' : 'n'; R.info[key] = R.info[key] || w.replace(/\s+/g, ' ').slice(0, 200); const u = String((g[zi + 1] || [])[sp] || '').trim(); if (key === 'kunde' && !R.info.ort && /\b\d{5}\s+\S/.test(u) && !bmkOf(u)) R.info.ort = u.replace(/\s*\n\s*/g, ', ').slice(0, 200); }); return; }
+      if (puf.length) { kopf = kopfAus(puf) || kopf; puf = []; }
+      const wert = (i, bis) => voll.filter(x => x[1] > i && x[1] < bis && !bmkOf(x[0])).map(x => [x[0], kopf && kopf[x[1]] || '']);
+      const eigen = x => { const n = B.indexOf(x); return x.b.rest || wert(x.i, n + 1 < B.length ? B[n + 1].i : 1e9).filter(w => w[1] !== 'weg').length; }, ref = L.length === 1 && B.length === 2 && B.find(x => RXFI.test(x.b.nr) && (!eigen(x) || x.i > L[0].i && !eigen(L[0]) && x.b.nr.match(/^\d*/)[0] === L[0].b.nr.match(/^\d*/)[0]));
+      if (B.length >= 2 && !ref) {
+        const leer = B.filter((x, n) => !x.b.rest && !wert(x.i, n + 1 < B.length ? B[n + 1].i : 1e9).length).length;
+        if (leer > B.length / 2) {       /* Beschriftungsstreifen: Text steht unter dem Kennzeichen */
+          const unter = B.map(() => []); for (let y = zi + 1; y < g.length && y <= zi + 6; y++) { const q = g[y] || []; if (!q.some(v => String(v ?? '').trim()) || q.some(v => { const b = bmkOf(v); return b && !b.rest; })) break; streifen.add(y); B.forEach((x, n) => { const v = String(q[x.i] ?? '').trim(); if (v) unter[n].push([v, '']); }); }
+          B.forEach((x, n) => nimm(x.b, unter[n], '', 'z')); return; }
+        B.forEach((x, n) => nimm(x.b, wert(x.i, n + 1 < B.length ? B[n + 1].i : 1e9), '', x.i)); return; }
+      const alle = voll.filter(x => !bmkOf(x[0]) || x[1] !== B[0].i && !bmkOf(x[0])).map(x => [x[0], kopf && kopf[x[1]] || '']);
+      if (L.length === 1) nimm(L[0].b, alle, ref ? ref.b.nr : '', L[0].i); else nimm(B[0].b, alle, '', B[0].i);
+    });
+    return R;
+  }
+  async function lies(file) {
+    const d = new Uint8Array(await file.arrayBuffer()); if (d.length > 2e7) throw new Error('Die Datei ist zu groß.');
+    if (d[0] === 0xD0 && d[1] === 0xCF) throw new Error('Das ist das alte Excel-Format oder die Datei hat ein Passwort. Bitte in Excel ohne Passwort als .xlsx speichern.');
+    if (d[0] === 0x50 && d[1] === 0x4B) {
+      const E = window.APP_ZIP.zipEntries(d), get = async n => { const e = E.find(x => x.name.toLowerCase() === n.toLowerCase()); return e ? new DOMParser().parseFromString(new TextDecoder().decode(await window.APP_ZIP.inflate(e.data, e.method)), 'application/xml') : null; }, el = (x, n) => x ? [...x.getElementsByTagNameNS('*', n)] : [];
+      const wb = await get('xl/workbook.xml'); if (!wb) throw new Error('Das ist keine Excel-Datei (.xlsx).'); const rel = {}; el(await get('xl/_rels/workbook.xml.rels'), 'Relationship').forEach(r => { rel[r.getAttribute('Id')] = r.getAttribute('Target'); });
+      const tx = n => el(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''), ss = el(await get('xl/sharedStrings.xml'), 'si').map(tx), out = [];
+      for (const s of el(wb, 'sheet')) { if (/hidden/i.test(s.getAttribute('state') || '')) continue; const id = [...s.attributes].find(a => a.localName === 'id' && a.name !== 'sheetId'), t = id && rel[id.value]; if (!t) continue; const x = await get(t[0] === '/' ? t.slice(1) : 'xl/' + t); if (!x) continue; const g = []; let ly = -1;
+        el(x, 'row').forEach(r => { const y = (+r.getAttribute('r') || ly + 2) - 1; ly = y; if (y > 5000) return; const z = g[y] = []; let lx = -1; el(r, 'c').forEach(c => { const m = (c.getAttribute('r') || '').match(/^[A-Z]+/); let i = lx + 1; if (m) { i = 0; for (const q of m[0]) i = i * 26 + q.charCodeAt(0) - 64; i--; } lx = i; if (i > 300) return; const v = el(c, 'v')[0], ty = c.getAttribute('t'); z[i] = ty === 's' ? ss[+(v && v.textContent)] || '' : ty === 'inlineStr' ? tx(c) : ty === 'e' ? '' : v ? v.textContent : ''; }); });
+        out.push({ n: s.getAttribute('name') || '', g: Array.from(g, z => Array.from(z || [], v => v || '')) }); }
+      return out; }
+    let s; try { s = new TextDecoder('utf-8', { fatal: true }).decode(d); } catch (e) { s = new TextDecoder('windows-1252').decode(d); } s = s.replace(/^\uFEFF/, '');
+    const k = s.split('\n').slice(0, 20).join('\n'), T = [';', '\t', ','].sort((a, b) => k.split(b).length - k.split(a).length)[0], g = [[]]; let f = '', q = false; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === '"') { if (s[i + 1] === '"') { f += c; i++; } else q = false; } else f += c; } else if (c === '"' && !f) q = true; else if (c === T) { g[g.length - 1].push(f); f = ''; } else if (c === '\n') { g[g.length - 1].push(f.replace(/\r$/, '')); f = ''; g.push([]); } else f += c; } g[g.length - 1].push(f);
+    return [{ n: '', g }];
+  }
+  /* Blätter desselben Verteilers zusammenführen (gleiche Nummern, gleiche Namen); andere Verteiler bleiben einzeln wählbar */
+  const gutXl = x => x.r.sk.reduce((n, c) => n + 1 + (c.name ? 2 : 0) + (c.ad ? 1 : 0) + (c.sa ? 1 : 0), 0), klein = s => String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+  const ordnen = (a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true });
+  function verbinden(L) {
+    L = L.slice().sort((a, b) => gutXl(b) - gutXl(a)); const info = Object.assign({}, ...L.map(x => x.r.info).reverse()), out = [];
+    L.forEach(x => { const z = out.find(o => { const m = new Map(o.r.sk.map(c => [c.nr, c])), g = x.r.sk.filter(c => m.has(c.nr)); return g.length && g.length >= x.r.sk.length / 2 && g.every(c => !c.name || !m.get(c.nr).name || klein(c.name) === klein(m.get(c.nr).name)); });
+      if (!z) { out.push({ n: x.n, r: x.r, plus: [] }); return; }
+      const m = new Map(z.r.sk.map(c => [c.nr, c])), neu = [];
+      x.r.sk.forEach(c => { const a = m.get(c.nr); if (a) { Object.keys(c).forEach(k => { if (c[k] && !a[k] && k !== 'unklar' && !(k === 'fi' && /^FI/.test(a.sa || ''))) { a[k] = c[k]; if (k === 'fi') delete a.unklar; } }); } else if (c.name || c.sa) { z.r.sk.push(c); neu.push(c.nr); } });
+      x.r.fi.forEach(f => { const a = z.r.fi.find(y => y.nr === f.nr); if (a) Object.keys(f).forEach(k => { a[k] = a[k] || f[k]; }); else if (x.r.sk.some(c => c.fi === f.nr)) z.r.fi.push(f); });
+      if (neu.length) z.plus.push(`${neu.length} Stromkreis${neu.length > 1 ? 'e standen' : ' stand'} nur auf dem Blatt „${x.n}“: ${neu.sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).join(', ')}`); z.r.sk.sort(ordnen); z.r.fi.sort(ordnen); });
+    out.info = info; return out;
+  }
+  const xlIn = document.createElement('input'); xlIn.type = 'file'; xlIn.accept = '.xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'; xlIn.hidden = true; document.body.append(xlIn);
+  xlIn.addEventListener('change', async () => { const f = xlIn.files[0]; xlIn.value = ''; if (!f) return; try { let L = (await lies(f)).map(s => ({ n: s.n, r: liste(s.g) })).filter(x => x.r.sk.length); L = verbinden(L); if (!L.length) { alert('In der Datei habe ich keine Stromkreise gefunden. Erwartet werden Kennzeichen wie 1F1 (LS-Schalter) und 1F0.1 (FI).'); return; } vorschau(L, f.name); } catch (e) { alert('Die Datei konnte nicht gelesen werden. ' + (e && e.message || '')); } });
+  function vorschau(L, datei) {
+    let w = 0; const info = L.info || {}, p0 = P();
+    const S = window.slSheet('Aus Excel übernehmen', '<div class="sl-form"></div><button type="button" class="knxbig go" data-ueb="1"></button>'), F = S.el.querySelector('.sl-form'), go = S.el.querySelector('[data-ueb]');
+    const neu = () => { const h = new Set(p0 ? p0.sk.map(c => String(c.nr || '').toUpperCase()) : []); return L[w].r.sk.filter(c => !h.has(c.nr)); };
+    function draw() { const r = L[w].r, N = neu(), alt = r.sk.length - N.length, O = (v, A) => A.map(a => `<option${a === v ? ' selected' : ''}>${esc(a)}</option>`).join('');
+      F.innerHTML = `${L.length > 1 ? `<label>Tabellenblatt<select data-bl="1">${L.map((x, i) => `<option value="${i}"${i === w ? ' selected' : ''}>${esc(x.n)} (${x.r.sk.length})</option>`).join('')}</select></label>` : ''}${!p0 && (info.kunde || info.n) ? `<div class="pp-kopf">${esc(info.n || info.kunde)}</div><p class="hint">${esc([info.kunde !== info.n && info.kunde, info.ort, info.netz].filter(Boolean).join(' · '))}</p>` : ''}${alt ? `<p class="hint">${alt} schon im Protokoll, ${alt > 1 ? 'sie bleiben' : 'er bleibt'} unverändert.</p>` : ''}${(L[w].plus || []).map(x => `<p class="hint pp-gelb">${esc(x)}. Bitte prüfen.</p>`).join('')}
+        ${r.fi.length ? `<div class="lbl">FI-Schalter</div>${r.fi.length > 1 ? `<div class="pp-fi"><b>Alle</b><select data-alle="rt" aria-label="Typ für alle"><option value="">Typ?</option>${O('', RT)}</select><select data-alle="idn" aria-label="mA für alle"><option value="">mA?</option>${RID.map(a => `<option value="${a}">${a} mA</option>`).join('')}</select></div>` : ''}${r.fi.map((f, i) => `<div class="pp-fi"><b>${esc(f.nr)}</b><select data-f="${i}" data-fk="rt" aria-label="Typ"><option value="">Typ?</option>${O(f.rt, RT)}</select><select data-f="${i}" data-fk="idn" aria-label="mA"><option value="">mA?</option>${[...new Set([f.idn, ...RID].filter(Boolean))].map(a => `<option value="${esc(a)}"${a === f.idn ? ' selected' : ''}>${esc(a)} mA</option>`).join('')}</select></div>`).join('')}` : '<p class="hint">Kein FI (1F0.1) in der Liste gefunden.</p>'}
+        <div class="lbl">Stromkreise</div>${N.map(c => `<div class="pp-xl${c.unklar && !c.fi && r.fi.length ? ' unk' : ''}"><b>${esc(c.nr)}</b><span>${esc(c.name || 'ohne Bezeichnung')}<small>${esc([[c.lt, c.ad].filter(Boolean).join(' '), [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'keine Angaben zu Leitung und LS')}</small></span>${r.fi.length && !/^FI/.test(c.sa || '') ? `<select data-s="${esc(r.sk.indexOf(c))}" aria-label="FI für ${esc(c.nr)}"><option value="">${c.unklar ? 'FI?' : 'ohne FI'}</option>${O(c.fi, r.fi.map(f => f.nr))}</select>` : ''}</div>`).join('')}`;
+      go.textContent = N.length ? `${N.length} Stromkreis${N.length > 1 ? 'e' : ''} übernehmen` : 'Nichts Neues in der Datei'; go.disabled = !N.length; }
+    F.addEventListener('change', e => { const d = e.target.dataset, r = L[w].r; if (d.bl) { w = +e.target.value; draw(); } else if (d.alle) { if (e.target.value) r.fi.forEach(f => { f[d.alle] = e.target.value; }); draw(); } else if (d.fk) r.fi[+d.f][d.fk] = e.target.value; else if (d.s) { const c = r.sk[+d.s]; c.fi = e.target.value; e.target.closest('.pp-xl').classList.remove('unk'); } });
+    go.addEventListener('click', () => { const r = L[w].r, N = neu(); if (!N.length) return; let p = p0; if (!p) { anlegen(); p = P(); }
+      ['kunde', 'ort', 'vt', 'n'].forEach(k => { if (!p[k] && info[k]) p[k] = info[k]; }); if (!p0) ['netz', 'anlass'].forEach(k => { if (info[k]) p[k] = info[k]; }); if (!p.vt && L[w].n && !/^(tabelle|sheet|blatt)\s*\d*$|protokoll|beschriftung/i.test(L[w].n)) p.vt = L[w].n; if (!p.n && !p.kunde) p.n = datei.replace(/\.[^.]+$/, '').slice(0, 200);
+      N.forEach(c => { const f = r.fi.find(x => x.nr === c.fi), o = { id: nid('k'), raum: [], bm: [] }; ['nr', 'name', 'lt', 'ad', 'sa', 'in', 'bem', 'rt', 'idn', 'rin', 'res'].forEach(k => { if (c[k]) o[k] = c[k]; }); if (f) { o.fi = f.nr; ['rt', 'idn'].forEach(k => { o[k] = f[k] || ''; }); o.rin = o.rin || f.rin || ''; } p.sk.push(o); });
+      step = p0 ? 2 : 0; save(); S.close(); render(); window.scrollTo(0, 0); });
+    draw();
+  }
+
   /* ---------- Bedienung ---------- */
+  function anlegen() { const id = nid('p'); DB.p[id] = { id, n: '', kunde: '', ort: '', datum: heute(), anlass: 'Neuanlage', ...DB.std, bes: {}, erp: {}, sk: [], z: Date.now() }; cur = id; step = 0; save(); }
   const B = $('ppBody'), STD = ['firma', 'pruefer', 'geraet', 'geraetNr', 'kal', 'evu', 'netz'];
   function setK(k, v) { const p = P(); if (!p) return; p[k] = v; if (STD.includes(k)) DB.std[k] = v; save(); }
   B.addEventListener('input', e => { const k = e.target.dataset.k; if (k) setK(k, e.target.value.trim()); });
   B.addEventListener('change', e => { if (!e.target.dataset.proj || e.target.value === '') return; const x = projekte()[+e.target.value], p = P(); if (!x) return; p.n = p.n || x.n; p.kunde = x.kunde || p.kunde; p.ort = x.ort || p.ort; save(); render(); });
   B.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = P();
-    if (d.neu) { const id = nid('p'); DB.p[id] = { id, n: '', kunde: '', ort: '', datum: heute(), anlass: 'Neuanlage', ...DB.std, bes: {}, erp: {}, sk: [], z: Date.now() }; cur = id; step = 0; save(); render(); window.scrollTo(0, 0); }
+    if (d.xl) xlIn.click();
+    else if (d.neu) { anlegen(); render(); window.scrollTo(0, 0); }
     else if (d.p) { cur = d.p; step = 0; render(); window.scrollTo(0, 0); }
     else if (d.zur) { cur = ''; render(); window.scrollTo(0, 0); }
     else if (d.step) { step = +d.step; render(); window.scrollTo(0, 0); }
@@ -3290,12 +3397,12 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
 
   /* Sicherung (in der Datei der Stückliste) */
   const T = (x, n = 200) => x == null ? '' : String(x).slice(0, n);
-  window.PP = { bew, dump: () => ({ p: DB.p, std: DB.std, raum: DB.raum, bm: DB.bm }), load(d) {
+  window.PP = { bew, liste, lies, verbinden, vorschau, dump: () => ({ p: DB.p, std: DB.std, raum: DB.raum, bm: DB.bm }), load(d) {
     if (!d || typeof d !== 'object' || !d.p || typeof d.p !== 'object') return 0; let n = 0;
     Object.keys(d.p).forEach(i => { const x = d.p[i]; if (!x || typeof x !== 'object' || !/^[a-z0-9]{3,40}$/.test(i)) return; if (DB.p[i] && (DB.p[i].z || 0) > (+x.z || 0)) return;   /* neuere Fassung auf dem Gerät behalten */ const o = { id: i, z: +x.z || Date.now(), bes: {}, erp: {}, sk: [] };
       ['n', 'kunde', 'ort', 'vt', 'anlass', 'netz', 'evu', 'firma', 'pruefer', 'datum', 'geraet', 'geraetNr', 'kal', 'ra', 'rpa', 'erg', 'naechste'].forEach(k => { if (k in x) o[k] = T(x[k]); }); ['bem', 'bemE'].forEach(k => { if (k in x) o[k] = T(x[k], 1500); });
       BES.forEach(([k]) => { if ([1, 2, 3].includes(x.bes && x.bes[k])) o.bes[k] = x.bes[k]; }); ERP.forEach(([k]) => { if ([1, 2, 3].includes(x.erp && x.erp[k])) o.erp[k] = x.erp[k]; });
-      (Array.isArray(x.sk) ? x.sk : []).slice(0, 500).forEach(c => { if (!c || typeof c !== 'object') return; const k = {}; Object.keys(c).forEach(y => { if (['id', 'nr', 'name', 'lt', 'ad', 'sa', 'in', 'rt', 'idn', 'rin', 'rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'urt', 'bem'].includes(y)) k[y] = T(c[y], 300); else if (y === 'res') k.res = !!c.res; else if (y === 'raum' || y === 'bm') k[y] = Array.isArray(c[y]) ? c[y].map(z => T(z, 40)) : []; }); k.raum = k.raum || []; k.bm = k.bm || []; o.sk.push(k); });
+      (Array.isArray(x.sk) ? x.sk : []).slice(0, 500).forEach(c => { if (!c || typeof c !== 'object') return; const k = {}; Object.keys(c).forEach(y => { if (['id', 'nr', 'name', 'lt', 'ad', 'sa', 'in', 'rt', 'idn', 'rin', 'fi', 'rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'urt', 'bem'].includes(y)) k[y] = T(c[y], 300); else if (y === 'res') k.res = !!c.res; else if (y === 'raum' || y === 'bm') k[y] = Array.isArray(c[y]) ? c[y].map(z => T(z, 40)) : []; }); k.raum = k.raum || []; k.bm = k.bm || []; o.sk.push(k); });
       ['p', 'a'].forEach(w => { const s = x.sig && x.sig[w]; if (!s || !Array.isArray(s.s)) return; o.sig = o.sig || {}; o.sig[w] = { name: T(s.name, 80), t: +s.t || 0, w: +s.w || 1, hh: +s.hh || 1, h: T(s.h, 40), s: s.s.slice(0, 400).map(l => (Array.isArray(l) ? l : []).slice(0, 4000).map(q => [+q[0] || 0, +q[1] || 0])) }; });
       DB.p[i] = o; n++; });
     if (d.std && typeof d.std === 'object') STD.forEach(k => { if (d.std[k] && !DB.std[k]) DB.std[k] = T(d.std[k]); });
@@ -5280,6 +5387,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     const url = URL.createObjectURL(file), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+  window.APP_ZIP = { zipEntries, inflate };
   window.APP_PDF = { pdfDoc, savePdf };   /* auch für die Stückliste */
   const fileSafe = t => String(t || 'Projekt').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
   /* Druck / PDF: Inhalt in #kPrint, Rest der Seite wird beim Drucken ausgeblendet (iPhone: Teilen → „In Dateien sichern“) */
