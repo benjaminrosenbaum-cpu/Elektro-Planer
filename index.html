@@ -744,6 +744,14 @@ body.kdoc-r .kdoc { border-left: 1px solid var(--line); }
 /* Online-Fassung: KNX nur als Weg zur Brücke */
 body.online #v-knx > :not(h1):not(#kHttps) { display: none !important; }
 .sl-pr:active { transform: scale(.99); }
+.sl-plan { display: flex; flex-direction: column; gap: 14px; }
+.sl-ck { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; } h2 + .sl-ck { border-top: 0; }
+.sl-ckt { display: flex; gap: 10px; font: 600 1rem/1.3 var(--body); overflow-wrap: anywhere; } .sl-ckt b { flex: none; font-family: var(--mono); } .sl-ckt span { min-width: 0; hyphens: auto; -webkit-hyphens: auto; }
+.sl-ck.fertig .sl-ckt { color: var(--muted); text-decoration: line-through; }
+.sl-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sl-st button { min-height: 44px; min-width: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--muted); font: 600 .88rem var(--body); cursor: pointer; touch-action: manipulation; }
+.sl-st button[aria-pressed="true"] { color: #fff; border-color: transparent; } .sl-st [data-st="1"][aria-pressed="true"] { background: #a65b00; } .sl-st [data-st="2"][aria-pressed="true"] { background: #1d63b8; } .sl-st [data-st="3"][aria-pressed="true"] { background: #1f7a44; }
+.sl-bar { display: flex; gap: 2px; height: 10px; border-radius: 6px; overflow: hidden; } .sl-bar i { background: var(--line); } .sl-bar .s1 { background: #a65b00; } .sl-bar .s2 { background: #1d63b8; } .sl-bar .s3 { background: #1f7a44; }
 .sl-g { gap: 6px; border-left: 5px solid var(--gc); }
 .sl-gh { display: flex; align-items: center; gap: 10px; }
 .sl-gh h2 { flex: 1; margin: 0; }
@@ -800,6 +808,25 @@ body.sl-lock { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden
 .sl-chk input { width: 24px; height: 24px; accent-color: var(--ok); }
 .sl-sum { display: flex; justify-content: space-between; font: 700 1.1rem var(--body); }
 #slWarn { color: var(--fg); }
+/* ---------- Prüfprotokoll ---------- */
+.pp-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pp-nav button { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); min-height: 58px; padding: 6px 2px; font: 600 .68rem/1.2 var(--body); cursor: pointer; overflow: hidden; hyphens: manual; }
+.pp-nav i { display: block; font: 700 1rem var(--body); margin-bottom: 3px; } .pp-nav button[aria-pressed="true"] { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (min-width: 560px) { .pp-nav button { font-size: .85rem; } }
+.pp-pt { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; font: 600 1rem/1.3 var(--body); }
+.pp-pt .sl-st [data-v][aria-pressed="true"] { background: #1f7a44; } .pp-pt .sl-st [data-v="2"][aria-pressed="true"] { background: #b3261e; } .pp-pt .sl-st [data-v="3"][aria-pressed="true"] { background: #5b6470; }
+.pp-sk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--fg); padding: 12px; font: 600 1rem/1.3 var(--body); cursor: pointer; }
+.pp-sk b { font-family: var(--mono); } .pp-sk span { min-width: 0; overflow-wrap: anywhere; } .pp-sk small { display: block; font: 500 .82rem/1.35 var(--body); color: var(--muted); margin-top: 2px; }
+.pp-sk em { font: 700 .78rem var(--body); padding: 5px 9px; border-radius: 999px; background: #5b6470; color: #fff; white-space: nowrap; } .pp-sk.s-ok em { background: #1f7a44; } .pp-sk.s-fehler em { background: #b3261e; } .pp-sk.s-hinweis em { background: #a65b00; }
+.pp-bew { border-radius: 14px; padding: 12px; background: var(--bg); border: 2px solid #5b6470; display: flex; flex-direction: column; gap: 4px; font: 500 .95rem/1.35 var(--body); } .pp-bew.s-ok { border-color: #1f7a44; } .pp-bew.s-fehler { border-color: #b3261e; } .pp-bew.s-hinweis { border-color: #a65b00; }
+.pp-more summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font: 600 1rem var(--body); color: var(--muted); list-style: none; } .pp-more summary::-webkit-details-marker { display: none; } .pp-more summary::before { content: '›'; margin-right: 10px; font-size: 1.3rem; transition: transform .15s; } .pp-more[open] summary::before { transform: rotate(90deg); }
+.pp-kopf { font: 700 1.1rem var(--body); overflow-wrap: anywhere; } .pp-q { margin-top: -6px; } .pp-ik { margin-top: -6px; } .pp-ik:empty { display: none; }
+label.pp-res { flex-direction: row; align-items: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--fg); align-self: end; min-height: 54px; } .pp-res input { width: 24px; height: 24px; accent-color: var(--accent-2); }
+.pp-sig { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .pp-sig small { display: block; color: var(--muted); font-size: .85rem; } .pp-svg { width: 100%; max-height: 110px; color: var(--fg); }
+.pp-cv { width: 100%; height: 210px; background: #fff; border-radius: 14px; touch-action: none; display: block; flex: none; } .pp-rot { color: #ff7a72; font-weight: 700; }
+:root:not([data-theme="dark"]) .pp-rot { color: #b3261e; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pp-rot { color: #ff7a72; } }
+#v-protokoll .field input, .sl-in .field input { font-family: var(--body); font-size: 1.05rem; } #v-protokoll textarea { width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--well); color: var(--fg); font: 500 1.05rem/1.35 var(--body); padding: 12px; text-transform: none; letter-spacing: 0; }
+.sl-in:not(.sl-ed) > .sl-form { flex: 1; min-height: 0; } .sl-form > * { flex-shrink: 0; }
 /* Aufklappbereiche */
 details > summary { border-radius: 12px; }
 /* weniger Bewegung, wenn gewünscht */
@@ -824,13 +851,20 @@ details > summary { border-radius: 12px; }
     <button type="button" class="tile" data-open="verteiler"><span class="ti"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>Verteiler</b><small>Beschriftung aus Foto</small></button>
     <button type="button" class="tile" data-open="lampen"><span class="ti"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><b>Lampenabstand</b><small>Abstände sofort ablesen</small></button>
     <button type="button" class="tile" data-open="liste"><span class="ti"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10l1 1 1.8-2M8.5 15.5l1 1 1.8-2M14 10.5h2.5M14 16h2.5"/></svg></span><b>Stückliste</b><small>Projekte und Material</small></button>
+    <button type="button" class="tile" data-open="protokoll"><span class="ti"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 14.5l2.2 2.2 4.6-4.6"/></svg></span><b>Prüfprotokoll</b><small>Erstprüfung nach VDE 0100-600</small></button>
   </div>
   <details class="sl-bk"><summary>Datenschutz</summary>
-    <p class="hint"><b>Auf deinem Gerät:</b> Projekte, Stücklisten, Eingaben und dein Claude-Zugang liegen nur im Speicher deines Browsers. Es gibt kein Konto, keine Werbung, keine Auswertung deines Verhaltens und keine Cookies der App.</p>
+    <p class="hint"><b>Auf deinem Gerät:</b> Projekte, Stücklisten, Prüfprotokolle mit Unterschriften, Eingaben und dein Claude-Zugang liegen nur im Speicher deines Browsers. Es gibt kein Konto, keine Werbung, keine Auswertung deines Verhaltens und keine Cookies der App.</p>
     <p class="hint"><b>KI (nur wenn du sie startest):</b> Bei der Artikelsuche gehen Bezeichnung, Schalterprogramm und Hersteller-Wunsch an Anthropic (USA), bei „Verteiler“ das Foto. Projektname, Kunde und Adresse werden nicht gesendet. Es gelten deine eigenen Vertragsbedingungen mit Anthropic.</p>
     <p class="hint"><b>Aufruf der Seite:</b> Wird die App über GitHub geöffnet, speichert GitHub Inc. (USA) zur Sicherheit deine IP-Adresse.</p>
     <p class="hint"><b>Löschen:</b> Projekte löschst du in der App, alles zusammen über die Websitedaten im Browser.</p>
   </details>
+</main>
+
+<!-- ============ PRÜFPROTOKOLL ============ -->
+<main class="wrap" id="v-protokoll" hidden>
+  <h1>Prüfprotokoll<small>Erstprüfung nach DIN VDE 0100-600, am Ende als PDF in DIN A4</small></h1>
+  <div id="ppBody" style="display:contents"></div>
 </main>
 
 <!-- ============ STÜCKLISTE ============ -->
@@ -850,10 +884,14 @@ details > summary { border-radius: 12px; }
   <section class="panel" id="slHead">
     <div class="sl-top"><button type="button" class="mini" id="slBack">‹ Alle Projekte</button><button type="button" class="mini" id="slEdit">Projekt bearbeiten</button></div>
     <div class="sl-pn" id="slName"></div>
+    <div class="seg" role="group" aria-label="Ansicht"><button type="button" data-mode2="0" aria-pressed="true">Planen</button><button type="button" data-mode2="1" aria-pressed="false">Abhaken</button></div>
+    <div id="slPlan" class="sl-plan">
     <label for="slSer">Schalterprogramm<select id="slSer"></select></label>
     <button type="button" class="mini del" id="slSerDel" hidden>Dieses eigene Schalterprogramm löschen</button>
     <button type="button" class="sl-find" id="slFind"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Artikel suchen …</button>
     <button type="button" class="knxbig go" id="slAdd">+ Material hinzufügen</button>
+    </div>
+    <div id="slChk" class="sl-plan" hidden></div>
   </section>
   <div id="slBody" style="display:contents"></div>
   <section class="panel" id="slAi">
@@ -1408,8 +1446,8 @@ function copyText(btn, text, label) {
 }
 
 /* ---------- Startseite / Navigation ---------- */
-const tabs = ['home', 'leitung', 'strom', 'knx', 'tabelle', 'verteiler', 'lampen', 'liste'];
-const tabTitle = {"leitung": "Leitungsberechnung", "strom": "Leistungsumrechnung", "knx": "KNX", "tabelle": "Belastbarkeit", "verteiler": "Verteiler", "lampen": "Lampenabstand", "liste": "Stückliste"};
+const tabs = ['home', 'leitung', 'strom', 'knx', 'tabelle', 'verteiler', 'lampen', 'liste', 'protokoll'];
+const tabTitle = {"leitung": "Leitungsberechnung", "strom": "Leistungsumrechnung", "knx": "KNX", "tabelle": "Belastbarkeit", "verteiler": "Verteiler", "lampen": "Lampenabstand", "liste": "Stückliste", "protokoll": "Prüfprotokoll"};
 function showTab(t) {
   if (!tabs.includes(t)) t = 'home';
   tabs.forEach(x => { const v = $('v-' + x); if (v) v.hidden = x !== t; });
@@ -2421,6 +2459,111 @@ renderEntries();
     ['o6025638', 'kansw', 'WDK40060SW Kanal 40×60 mm tiefschwarz', '6025638', '4012197005146', 'm', 'OBO'],
     ['o6022018', 'kansw', 'WDK60110SW Kanal 60×110 mm tiefschwarz', '6022018', '4012196998395', 'm', 'OBO'],
     ['o6027374', 'kansw', 'WDK10020SSW Kanal 10×20 mm tiefschwarz selbstklebend', '6027374', '4012197005207', 'm', 'OBO'],
+    /* OBO WDK Endstücke, Nr./EAN von obo.de (21.12.2026) */
+    ['o6154514', 'kanrw', 'WDK HE10020RW Endstück 10×20 mm reinweiß', '6154514', '4012196491834', '', 'OBO'],
+    ['o6154522', 'kanrw', 'WDK HE10030RW Endstück 10×30 mm reinweiß', '6154522', '4012196491353', '', 'OBO'],
+    ['o6193099', 'kanrw', 'WDK HE15015RW Endstück 15×15 mm reinweiß', '6193099', '4012196797172', '', 'OBO'],
+    ['o6193102', 'kanrw', 'WDK HE15030RW Endstück 15×30 mm reinweiß', '6193102', '4012196797233', '', 'OBO'],
+    ['o6193129', 'kanrw', 'WDK HE20020RW Endstück 20×20 mm reinweiß', '6193129', '4012196797295', '', 'OBO'],
+    ['o6193137', 'kanrw', 'WDK HE20035RW Endstück 20×35 mm reinweiß', '6193137', '4012196976768', '', 'OBO'],
+    ['o6154557', 'kanrw', 'WDK HE20050RW Endstück 20×50 mm reinweiß', '6154557', '4012196493395', '', 'OBO'],
+    ['o6193145', 'kanrw', 'WDK HE25025RW Endstück 25×25 mm reinweiß', '6193145', '4012196504794', '', 'OBO'],
+    ['o6193153', 'kanrw', 'WDK 25040 Endstück 25×40 mm reinweiß', '6193153', '', '', 'OBO'],
+    ['o6193188', 'kanrw', 'WDK 30030 Endstück 30×30 mm reinweiß', '6193188', '', '', 'OBO'],
+    ['o6193196', 'kanrw', 'WDK 30045 Endstück 30×45 mm reinweiß', '6193196', '', '', 'OBO'],
+    ['o6193218', 'kanrw', 'WDK 40040 Endstück 40×40 mm reinweiß', '6193218', '', '', 'OBO'],
+    ['o6193226', 'kanrw', 'WDK 40060 Endstück 40×60 mm reinweiß', '6193226', '', '', 'OBO'],
+    ['o6193234', 'kanrw', 'WDK 40090 Endstück 40×90 mm reinweiß', '6193234', '', '', 'OBO'],
+    ['o6193242', 'kanrw', 'WDK 40110 Endstück 40×110 mm reinweiß', '6193242', '', '', 'OBO'],
+    ['o6193285', 'kanrw', 'WDK 60060 Endstück 60×60 mm reinweiß', '6193285', '', '', 'OBO'],
+    ['o6193293', 'kanrw', 'WDK 60090 Endstück 60×90 mm reinweiß', '6193293', '', '', 'OBO'],
+    ['o6193307', 'kanrw', 'WDK 60110 Endstück 60×110 mm reinweiß', '6193307', '', '', 'OBO'],
+    ['o6193315', 'kanrw', 'WDK 60130 Endstück 60×130 mm reinweiß', '6193315', '', '', 'OBO'],
+    ['o6193323', 'kanrw', 'WDK 60150 Endstück 60×150 mm reinweiß', '6193323', '', '', 'OBO'],
+    ['o6193331', 'kanrw', 'WDK 60170 Endstück 60×170 mm reinweiß', '6193331', '', '', 'OBO'],
+    ['o6193358', 'kanrw', 'WDK 60210 Endstück 60×210 mm reinweiß', '6193358', '', '', 'OBO'],
+    ['o6193366', 'kanrw', 'WDK 60230 Endstück 60×230 mm reinweiß', '6193366', '', '', 'OBO'],
+    ['o6193387', 'kanrw', 'WDK 80170 Endstück 80×170 mm reinweiß', '6193387', '', '', 'OBO'],
+    ['o6193391', 'kanrw', 'WDK 80210 Endstück 80×210 mm reinweiß', '6193391', '', '', 'OBO'],
+    ['o6193395', 'kanrw', 'WDK HE100130RW Endstück 100×130 mm reinweiß', '6193395', '4012195042655', '', 'OBO'],
+    ['o6193399', 'kanrw', 'WDK HE100230RW Endstück 100×230 mm reinweiß', '6193399', '4012195042723', '', 'OBO'],
+    ['o6153593', 'kancw', 'WDK HE10020CW Endstück 10×20 mm cremeweiß', '6153593', '4012196100392', '', 'OBO'],
+    ['o6153607', 'kancw', 'WDK HE10030CW Endstück 10×30 mm cremeweiß', '6153607', '4012196100453', '', 'OBO'],
+    ['o6162495', 'kancw', 'WDK HE15015CW Endstück 15×15 mm cremeweiß', '6162495', '4012196642670', '', 'OBO'],
+    ['o6162517', 'kancw', 'WDK HE15030CW Endstück 15×30 mm cremeweiß', '6162517', '4012196583577', '', 'OBO'],
+    ['o6162509', 'kancw', 'WDK HE20020CW Endstück 20×20 mm cremeweiß', '6162509', '4012196583454', '', 'OBO'],
+    ['o6162487', 'kancw', 'WDK HE20035CW Endstück 20×35 mm cremeweiß', '6162487', '4012196643219', '', 'OBO'],
+    ['o6153674', 'kancw', 'WDK HE20050CW Endstück 20×50 mm cremeweiß', '6153674', '4012196507672', '', 'OBO'],
+    ['o6162533', 'kancw', 'WDK HE25025CW Endstück 25×25 mm cremeweiß', '6162533', '4012196583812', '', 'OBO'],
+    ['o6162541', 'kancw', 'WDK 25040 Endstück 25×40 mm cremeweiß', '6162541', '', '', 'OBO'],
+    ['o6162576', 'kancw', 'WDK 30030 Endstück 30×30 mm cremeweiß', '6162576', '', '', 'OBO'],
+    ['o6162584', 'kancw', 'WDK 30045 Endstück 30×45 mm cremeweiß', '6162584', '', '', 'OBO'],
+    ['o6162592', 'kancw', 'WDK 40040 Endstück 40×40 mm cremeweiß', '6162592', '', '', 'OBO'],
+    ['o6162606', 'kancw', 'WDK 40060 Endstück 40×60 mm cremeweiß', '6162606', '', '', 'OBO'],
+    ['o6162614', 'kancw', 'WDK 40090 Endstück 40×90 mm cremeweiß', '6162614', '', '', 'OBO'],
+    ['o6162622', 'kancw', 'WDK 40110 Endstück 40×110 mm cremeweiß', '6162622', '', '', 'OBO'],
+    ['o6162800', 'kancw', 'WDK 60060 Endstück 60×60 mm cremeweiß', '6162800', '', '', 'OBO'],
+    ['o6162819', 'kancw', 'WDK 60090 Endstück 60×90 mm cremeweiß', '6162819', '', '', 'OBO'],
+    ['o6162827', 'kancw', 'WDK 60110 Endstück 60×110 mm cremeweiß', '6162827', '', '', 'OBO'],
+    ['o6162835', 'kancw', 'WDK 60130 Endstück 60×130 mm cremeweiß', '6162835', '', '', 'OBO'],
+    ['o6162878', 'kancw', 'WDK 60150 Endstück 60×150 mm cremeweiß', '6162878', '', '', 'OBO'],
+    ['o6162843', 'kancw', 'WDK 60170 Endstück 60×170 mm cremeweiß', '6162843', '', '', 'OBO'],
+    ['o6162851', 'kancw', 'WDK 60210 Endstück 60×210 mm cremeweiß', '6162851', '', '', 'OBO'],
+    ['o6162886', 'kancw', 'WDK 60230 Endstück 60×230 mm cremeweiß', '6162886', '', '', 'OBO'],
+    ['o6163009', 'kancw', 'WDK 80170 Endstück 80×170 mm cremeweiß', '6163009', '', '', 'OBO'],
+    ['o6163017', 'kancw', 'WDK 80210 Endstück 80×210 mm cremeweiß', '6163017', '', '', 'OBO'],
+    ['o6163041', 'kancw', 'WDK HE100130CW Endstück 100×130 mm cremeweiß', '6163041', '4012196110353', '', 'OBO'],
+    ['o6163076', 'kancw', 'WDK HE100230CW Endstück 100×230 mm cremeweiß', '6163076', '4012196651436', '', 'OBO'],
+    ['o6183603', 'kanlg', 'WDK HE15015LGR Endstück 15×15 mm lichtgrau', '6183603', '4012196673933', '', 'OBO'],
+    ['o6183611', 'kanlg', 'WDK HE20020LGR Endstück 20×20 mm lichtgrau', '6183611', '4012196673995', '', 'OBO'],
+    ['o6183654', 'kanlg', 'WDK HE20035LGR Endstück 20×35 mm lichtgrau', '6183654', '4012196674053', '', 'OBO'],
+    ['o6183662', 'kanlg', 'WDK HE25025LGR Endstück 25×25 mm lichtgrau', '6183662', '4012196674114', '', 'OBO'],
+    ['o6183697', 'kanlg', 'WDK 30030 Endstück 30×30 mm lichtgrau', '6183697', '', '', 'OBO'],
+    ['o6183700', 'kanlg', 'WDK 30045 Endstück 30×45 mm lichtgrau', '6183700', '', '', 'OBO'],
+    ['o6183727', 'kanlg', 'WDK 40040 Endstück 40×40 mm lichtgrau', '6183727', '', '', 'OBO'],
+    ['o6183735', 'kanlg', 'WDK 40060 Endstück 40×60 mm lichtgrau', '6183735', '', '', 'OBO'],
+    ['o6183743', 'kanlg', 'WDK 40090 Endstück 40×90 mm lichtgrau', '6183743', '', '', 'OBO'],
+    ['o6183751', 'kanlg', 'WDK 40110 Endstück 40×110 mm lichtgrau', '6183751', '', '', 'OBO'],
+    ['o6183808', 'kanlg', 'WDK 60060 Endstück 60×60 mm lichtgrau', '6183808', '', '', 'OBO'],
+    ['o6183816', 'kanlg', 'WDK 60090 Endstück 60×90 mm lichtgrau', '6183816', '', '', 'OBO'],
+    ['o6183824', 'kanlg', 'WDK 60110 Endstück 60×110 mm lichtgrau', '6183824', '', '', 'OBO'],
+    ['o6183832', 'kanlg', 'WDK 60130 Endstück 60×130 mm lichtgrau', '6183832', '', '', 'OBO'],
+    ['o6183840', 'kanlg', 'WDK 60150 Endstück 60×150 mm lichtgrau', '6183840', '', '', 'OBO'],
+    ['o6183859', 'kanlg', 'WDK 60170 Endstück 60×170 mm lichtgrau', '6183859', '', '', 'OBO'],
+    ['o6183867', 'kanlg', 'WDK 60210 Endstück 60×210 mm lichtgrau', '6183867', '', '', 'OBO'],
+    ['o6183875', 'kanlg', 'WDK 60230 Endstück 60×230 mm lichtgrau', '6183875', '', '', 'OBO'],
+    ['o6183913', 'kanlg', 'WDK 80170 Endstück 80×170 mm lichtgrau', '6183913', '', '', 'OBO'],
+    ['o6183921', 'kanlg', 'WDK 80210 Endstück 80×210 mm lichtgrau', '6183921', '', '', 'OBO'],
+    ['o6183956', 'kanlg', 'WDK HE100130LGR Endstück 100×130 mm lichtgrau', '6183956', '4012196678976', '', 'OBO'],
+    ['o6183980', 'kanlg', 'WDK HE100230LGR Endstück 100×230 mm lichtgrau', '6183980', '4012196679034', '', 'OBO'],
+    ['o6158692', 'kangr', 'WDK HE15015GR Endstück 15×15 mm steingrau', '6158692', '4012196642618', '', 'OBO'],
+    ['o6158714', 'kangr', 'WDK HE15030GR Endstück 15×30 mm steingrau', '6158714', '4012196434534', '', 'OBO'],
+    ['o6158706', 'kangr', 'WDK HE20020GR Endstück 20×20 mm steingrau', '6158706', '4012196434473', '', 'OBO'],
+    ['o6158781', 'kangr', 'WDK HE20035GR Endstück 20×35 mm steingrau', '6158781', '4012196643158', '', 'OBO'],
+    ['o6158730', 'kangr', 'WDK 25025 Endstück 25×25 mm steingrau', '6158730', '', '', 'OBO'],
+    ['o6158749', 'kangr', 'WDK 25040 Endstück 25×40 mm steingrau', '6158749', '', '', 'OBO'],
+    ['o6158765', 'kangr', 'WDK 30030 Endstück 30×30 mm steingrau', '6158765', '', '', 'OBO'],
+    ['o6158803', 'kangr', 'WDK 30045 Endstück 30×45 mm steingrau', '6158803', '', '', 'OBO'],
+    ['o6158773', 'kangr', 'WDK 40040 Endstück 40×40 mm steingrau', '6158773', '', '', 'OBO'],
+    ['o6021492', 'kangr', 'WDK 40060 Endstück 40×60 mm steingrau', '6021492', '', '', 'OBO'],
+    ['o6021506', 'kangr', 'WDK 40090 Endstück 40×90 mm steingrau', '6021506', '', '', 'OBO'],
+    ['o6021514', 'kangr', 'WDK 40110 Endstück 40×110 mm steingrau', '6021514', '', '', 'OBO'],
+    ['o6022499', 'kangr', 'WDK 60060 Endstück 60×60 mm steingrau', '6022499', '', '', 'OBO'],
+    ['o6022502', 'kangr', 'WDK 60090 Endstück 60×90 mm steingrau', '6022502', '', '', 'OBO'],
+    ['o6022588', 'kangr', 'WDK 60110 Endstück 60×110 mm steingrau', '6022588', '', '', 'OBO'],
+    ['o6022529', 'kangr', 'WDK 60130 Endstück 60×130 mm steingrau', '6022529', '', '', 'OBO'],
+    ['o6024823', 'kangr', 'WDK 60150 Endstück 60×150 mm steingrau', '6024823', '', '', 'OBO'],
+    ['o6022545', 'kangr', 'WDK 60170 Endstück 60×170 mm steingrau', '6022545', '', '', 'OBO'],
+    ['o6022561', 'kangr', 'WDK 60210 Endstück 60×210 mm steingrau', '6022561', '', '', 'OBO'],
+    ['o6024831', 'kangr', 'WDK 60230 Endstück 60×230 mm steingrau', '6024831', '', '', 'OBO'],
+    ['o6024858', 'kangr', 'WDK 80170 Endstück 80×170 mm steingrau', '6024858', '', '', 'OBO'],
+    ['o6024874', 'kangr', 'WDK 80210 Endstück 80×210 mm steingrau', '6024874', '', '', 'OBO'],
+    ['o6024882', 'kangr', 'WDK HE100130GR Endstück 100×130 mm steingrau', '6024882', '4012196028337', '', 'OBO'],
+    ['o6024904', 'kangr', 'WDK HE100230GR Endstück 100×230 mm steingrau', '6024904', '4012196651375', '', 'OBO'],
+    ['o6191806', 'kansw', 'WDK HE15015SW Endstück 15×15 mm tiefschwarz', '6191806', '4012197373764', '', 'OBO'],
+    ['o6191808', 'kansw', 'WDK 25040 Endstück 25×40 mm tiefschwarz', '6191808', '', '', 'OBO'],
+    ['o6191810', 'kansw', 'WDK 40060 Endstück 40×60 mm tiefschwarz', '6191810', '', '', 'OBO'],
+    ['o6191812', 'kansw', 'WDK 60110 Endstück 60×110 mm tiefschwarz', '6191812', '', '', 'OBO'],
     ['s10', 'sonst', 'Abzweigdose Aufputz IP54'], ['s11', 'sonst', 'Abzweigdose Unterputz'], ['s12', 'sonst', 'Installationsrohr flexibel M20', '', '', 'm'], ['s13', 'sonst', 'Installationsrohr flexibel M25', '', '', 'm'], ['s14', 'sonst', 'Erdungsleitung NYM-J 1×16 mm²', '', '', 'm'],
     ['k1', 'knx', 'KNX-Tastsensor 2-fach'], ['k2', 'knx', 'KNX-Tastsensor 4-fach'], ['k3', 'knx', 'KNX-Raumtemperaturregler / Glastaster mit Display'], ['k4', 'knx', 'KNX-Präsenzmelder Decke'], ['k5', 'knx', 'KNX-Schaltaktor 8-fach 16 A'], ['k6', 'knx', 'KNX-Dimmaktor 4-fach'], ['k7', 'knx', 'KNX-Jalousieaktor 8-fach'], ['k8', 'knx', 'KNX-Heizungsaktor 8-fach'],
     ['k9', 'knx', 'KNX-Spannungsversorgung 640 mA'], ['k10', 'knx', 'KNX-IP-Interface'], ['k11', 'knx', 'KNX-Binäreingang 4-fach (Tasterschnittstelle)'], ['k12', 'knx', 'KNX-Wetterstation'], ['k13', 'knx', 'KNX-Busanschlussklemme rot/schwarz'],
@@ -2492,7 +2635,7 @@ renderEntries();
   const eur = x => x.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
   const num4 = x => x == null ? '' : x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false });
   const gtinOk = v => { if (!/^(\d{8}|\d{12,14})$/.test(v)) return false; const d = v.split('').map(Number), c = d.pop(); return (10 - d.reverse().reduce((s, x, i) => s + x * (i % 2 ? 1 : 3), 0) % 10) % 10 === c; };
-  function setQ(id, v) { const l = list(), q = { ...l.q }; if (v > 0) q[id] = v; else delete q[id]; put('lists', l.id, { q }); save(); }
+  function setQ(id, v) { const l = list(), q = { ...l.q }; if (v > 0) q[id] = v; else delete q[id]; const st = { ...l.st }; if (!(v > 0)) delete st[id]; put('lists', l.id, { q, st }); save(); }
   /* Bestellzeilen: gleiche Teile (z. B. Wippen) zusammengezählt */
   function order() {
     const l = list(), ser = serOf(l), out = [], P = new Map();
@@ -2536,8 +2679,8 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   const info = l => [l.kunde, l.ort].filter(Boolean).join(' · ');
   function projects() {
     const P = lists().filter(l => l.z !== 1 || Object.keys(l.q || {}).length).sort((a, b) => (b.z || 0) - (a.z || 0)), M = mats();
-    $('slProjs').innerHTML = P.map(l => { const n = M.filter(m => (l.q || {})[m.id] > 0).length, s = serOf(l);
-      return `<button type="button" class="sl-pr" data-p="${esc(l.id)}">${esc(l.n)}${info(l) ? `<small>${esc(info(l))}</small>` : ''}<small>${[n === 1 ? '1 Material' : n + ' Materialien', s && s.n, dat(l.z) && 'geändert ' + dat(l.z)].filter(Boolean).map(esc).join(' · ')}</small></button>`; }).join('') || '<p class="hint">Noch kein Projekt. Lege für jede Baustelle eines an.</p>';
+    $('slProjs').innerHTML = P.map(l => { const n = M.filter(m => (l.q || {})[m.id] > 0).length, s = serOf(l), da = M.filter(m => (l.q || {})[m.id] > 0 && stOf(l, m.id) > 1).length, stand = Object.keys(l.st || {}).length ? `${da} von ${n} geliefert` : '';
+      return `<button type="button" class="sl-pr" data-p="${esc(l.id)}">${esc(l.n)}${info(l) ? `<small>${esc(info(l))}</small>` : ''}<small>${[n === 1 ? '1 Material' : n + ' Materialien', stand, s && s.n, dat(l.z) && 'geändert ' + dat(l.z)].filter(Boolean).map(esc).join(' · ')}</small></button>`; }).join('') || '<p class="hint">Noch kein Projekt. Lege für jede Baustelle eines an.</p>';
   }
   function openP(id) { cur = id; store.set('slCur', id); pv = false; msg(''); render(); window.scrollTo(0, 0); }
   function editP(id) {
@@ -2571,7 +2714,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     Object.keys(c.mat).filter(okId).forEach(i => { const x = c.mat[i], y = o.mat[i] = {}; if (x.del) y.del = 1; if (x.t) y.t = s(x.t, 160); if (CAT[x.c]) y.c = x.c; if ('nr' in x || x.zj) Object.assign(y, nums(x), { h: s(x.h, 40) }); if (UNITS.includes(x.u)) y.u = x.u; });
     Object.keys(c.ser).filter(okId).forEach(i => { if (c.ser[i].n || c.ser[i].del) o.ser[i] = { n: s(c.ser[i].n, 80), ...(c.ser[i].del ? { del: 1 } : {}) }; });
     Object.keys(c.art).filter(okId).forEach(i => { o.art[i] = nums(c.art[i]); });
-    Object.keys(c.lists).filter(okId).forEach(i => { const x = c.lists[i]; if (x.del || !x.n || x.z === 1 && !Object.keys(x.q || {}).length) return; const q = {}; Object.keys(x.q && typeof x.q === 'object' ? x.q : {}).forEach(k => { const v = qNum(x.q[k]); if (v && okId(k)) q[k] = v; }); o.lists[i] = { n: s(x.n, 80), kunde: s(x.kunde, 80), ort: s(x.ort, 120), note: s(x.note, 1000), ser: s(x.ser, 80), q }; });
+    Object.keys(c.lists).filter(okId).forEach(i => { const x = c.lists[i]; if (x.del || !x.n || x.z === 1 && !Object.keys(x.q || {}).length) return; const q = {}; Object.keys(x.q && typeof x.q === 'object' ? x.q : {}).forEach(k => { const v = qNum(x.q[k]); if (v && okId(k)) q[k] = v; }); o.lists[i] = { n: s(x.n, 80), kunde: s(x.kunde, 80), ort: s(x.ort, 120), note: s(x.note, 1000), ser: s(x.ser, 80), q, st: Object.fromEntries(Object.keys(x.st && typeof x.st === 'object' ? x.st : {}).filter(k => q[k] && [1, 2, 3].includes(x.st[k])).map(k => [k, x.st[k]])) }; });
     return o;
   }
   async function readFile(f) {
@@ -2585,16 +2728,39 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
       ['mat', 'ser', 'art'].forEach(k => Object.keys(d[k]).forEach(i => { const a = DB[k][i]; if (!a || a.del || k !== 'ser' && !a.nr && d[k][i].nr) put(k, i, { ...d[k][i], del: d[k][i].del || 0 }); }));
       const id = nid('l'), p = d.lists[L[0]]; put('lists', id, { ...p, n: lists().some(x => x.n === p.n) ? p.n + ' (empfangen)' : p.n }); save(); say(`Projekt „${p.n}“ eingelesen.`); openP(id); return;
     }
-    if (!confirm(`Sicherung vom ${dat(Date.parse(j.stand)) || '?'} mit ${L.length} Projekt${L.length === 1 ? '' : 'en'} einlesen?\n\nGleiche Projekte und Materialien werden durch den Stand der Sicherung ersetzt, alles andere bleibt.`)) return;
-    PARTS.forEach(k => Object.keys(d[k]).forEach(i => { DB[k][i] = { ...d[k][i], z: Date.now() }; })); save(); render(); say(`${L.length} Projekt${L.length === 1 ? '' : 'e'} eingelesen.`);
+    if (!confirm(`Sicherung vom ${dat(Date.parse(j.stand)) || '?'} mit ${L.length} Projekt${L.length === 1 ? '' : 'en'} ${j.daten && j.daten.pp && j.daten.pp.p ? ` und ${Object.keys(j.daten.pp.p).length} Prüfprotokoll(en)` : ''} einlesen?\n\nNeuere Prüfprotokolle auf dem Gerät bleiben. Gleiche Projekte und Materialien werden durch den Stand der Sicherung ersetzt, alles andere bleibt.`)) return;
+    PARTS.forEach(k => Object.keys(d[k]).forEach(i => { DB[k][i] = { ...d[k][i], z: Date.now() }; })); const pn = window.PP && j.daten.pp ? window.PP.load(j.daten.pp) : 0; save(); render(); say(`${L.length} Projekt${L.length === 1 ? '' : 'e'}${pn ? ` und ${pn} Prüfprotokoll${pn === 1 ? '' : 'e'}` : ''} eingelesen.`);
   }
+  /* ---------- Abhaken: je Zeile bestellt (1) → geliefert (2) → verbaut (3), gespeichert im Projekt (l.st) ---------- */
+  const STN = ['offen', 'bestellt', 'geliefert', 'verbaut']; let chk = false, chkF = -1;
+  const setSt = ids => { const l = list(), st = { ...l.st }; Object.keys(ids).forEach(i => { if (ids[i]) st[i] = ids[i]; else delete st[i]; }); put('lists', l.id, { st }); save(); };
+  const stOf = (l, id) => (l.st || {})[id] || 0;
+  function chkRow(m, l) {
+    const s = stOf(l, m.id);
+    return `<div class="sl-ck${s === 3 ? ' fertig' : ''}"><div class="sl-ckt"><b>${qStr(l.q[m.id])}${m.u && m.u !== 'Stk' ? ' ' + esc(m.u) : '×'}</b><span>${esc(m.t)}</span></div>
+      <div class="sl-st" role="group" aria-label="${esc(m.t)}: Stand">${[1, 2, 3].map(k => `<button type="button" data-st="${k}" data-id="${esc(m.id)}" aria-pressed="${s >= k}">${STN[k]}</button>`).join('')}</div></div>`;
+  }
+  function chkHead(M, l) {
+    const n = [0, 1, 2, 3].map(k => M.filter(m => stOf(l, m.id) === k).length), all = M.length, nx = chkF >= 0 && chkF < 3 && n[chkF] ? STN[chkF + 1] : '';
+    $('slChk').innerHTML = !all ? '<p class="hint">Noch kein Material in diesem Projekt. Trage es unter „Planen“ ein.</p>' : `<div class="sl-bar" role="img" aria-label="${n[1]} bestellt, ${n[2]} geliefert, ${n[3]} verbaut von ${all}">${[3, 2, 1].map(k => n[k] ? `<i class="s${k}" style="flex:${n[k]}"></i>` : '').join('')}${n[0] ? `<i style="flex:${n[0]}"></i>` : ''}</div>
+      <div class="sl-chips" style="--gc:var(--accent)">${[[-1, 'Alle', all], [0, 'Noch bestellen', n[0]], [1, 'Unterwegs', n[1]], [2, 'Geliefert', n[2]], [3, 'Verbaut', n[3]]].map(([k, x, c]) => `<button type="button" data-cf="${k}" aria-pressed="${chkF === k}">${x} ${c}</button>`).join('')}</div>
+      ${nx ? `<button type="button" class="knxbig" data-all="1">Alle ${n[chkF]} auf „${nx}“ setzen</button>` : ''}`;
+  }
+  $('slHead').addEventListener('click', e => {
+    const m = e.target.closest('[data-mode2]'), f = e.target.closest('[data-cf]');
+    if (m) { chk = m.dataset.mode2 === '1'; chkF = -1; render(); }
+    else if (f) { chkF = +f.dataset.cf; render(); }
+    else if (e.target.closest('[data-all]')) { const l = list(), o = {}; mats().forEach(x => { if (l.q[x.id] > 0 && stOf(l, x.id) === chkF) o[x.id] = chkF + 1; }); const z = chkF + 1; if (confirm(`${Object.keys(o).length} Artikel auf „${STN[z]}“ setzen?`)) { setSt(o); chkF = z; render(); } } });
   function render() {
     $('slHome').hidden = !pv; ['slHead', 'slBody', 'slAi', 'slOut'].forEach(i => { $(i).hidden = pv; });
-    if (pv) return projects();
+    if (pv) { chk = false; return projects(); }
+    document.querySelectorAll('[data-mode2]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode2 === '1') === chk)));
+    $('slPlan').hidden = chk; $('slChk').hidden = !chk; if (chk) { $('slAi').hidden = $('slOut').hidden = true; }
     const l = list(), ser = serOf(l), M = sortM(mats()).filter(m => l.q[m.id] > 0);
     $('slName').innerHTML = esc(l.n) + (info(l) ? `<small>${esc(info(l))}</small>` : '') + (l.note ? `<small>${esc(l.note)}</small>` : '');
     $('slSer').innerHTML = `<option value="">– bitte wählen –</option>${series().map(s => `<option value="${esc(s.id)}"${ser && s.id === ser.id ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="+">+ Anderes Programm eingeben …</option>`;
     $('slSerDel').hidden = !(ser && ser.own);
+    if (chk) { chkHead(M, l); $('slBody').innerHTML = Object.keys(GRP).map(g => { const R = M.filter(m => grpOf(m.c) === g && (chkF < 0 || stOf(l, m.id) === chkF)); return R.length ? `<section class="panel sl-g" style="--gc:${GRP[g][1]}"><h2>${esc(GRP[g][0])}</h2>${R.map(m => chkRow(m, l)).join('')}</section>` : ''; }).join('') || (M.length ? '<p class="hint">Hier steht gerade nichts.</p>' : ''); return; }
     $('slBody').innerHTML = Object.keys(GRP).map(g => { const R = M.filter(m => grpOf(m.c) === g); if (!R.length) return '';
       return `<section class="panel sl-g" style="--gc:${GRP[g][1]}"><div class="sl-gh"><h2>${esc(GRP[g][0])}</h2><button type="button" class="mini" data-addg="${g}" aria-label="${esc(GRP[g][0])} hinzufügen">+ Hinzufügen</button></div>${R.map(m => rowHtml(m, l, ser, true)).join('')}</section>`; }).join('')
       || '<p class="hint">Noch kein Material in diesem Projekt. Tippe oben auf „Material hinzufügen“.</p>';
@@ -2631,6 +2797,7 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     bg.addEventListener('click', e => { if (e.target === bg && !cls || e.target.closest('[data-x]')) S.close(); });
     sheets.push(S); return S;
   }
+  window.slSheet = sheet;   /* auch fürs Prüfprotokoll */
   const closeAll = () => { while (sheets.length) sheets[sheets.length - 1].close(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheets.length) sheets[sheets.length - 1].close(); });
   window.addEventListener('popstate', closeAll);
@@ -2688,8 +2855,8 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
     const v = n => F.querySelector(`[name="${n}"]`).value.trim(), ean = v('ean').replace(/\s/g, ''), pr = price(v('pr')), err = t => { F.querySelector('.sl-err').textContent = t; return null; };
     if (ean && !gtinOk(ean)) return err('Die EAN stimmt nicht (Prüfziffer). Bitte prüfen oder leer lassen.');
     if (Number.isNaN(pr)) return err('Der Preis ist keine Zahl, z. B. 12,50.');
-    const nr = v('nr').slice(0, 40), chk = F.querySelector('[name="chk"]'), same = !(chk && chk.checked) && nr === (alt.nr || '') && ean === (alt.ean || '');
-    const zj = v('zj').slice(0, 40); return { nr, ean, pr, zj, zk: zj && zj === (alt.zj || '') && !(chk && chk.checked) ? alt.zk || 0 : 0, ki: same ? alt.ki || 0 : 0, src: same ? alt.src || '' : '' };
+    const nr = v('nr').slice(0, 40), ck = F.querySelector('[name="chk"]'), same = !(ck && ck.checked) && nr === (alt.nr || '') && ean === (alt.ean || '');
+    const zj = v('zj').slice(0, 40); return { nr, ean, pr, zj, zk: zj && zj === (alt.zj || '') && !(ck && ck.checked) ? alt.zk || 0 : 0, ki: same ? alt.ki || 0 : 0, src: same ? alt.src || '' : '' };
   }
   function editMat(id, after, pre) {
     const m = id ? { ...mats().find(x => x.id === id) } : { t: '', u: 'Stk', nr: '', ean: '', h: '', ...pre }; if (!m.c) return;
@@ -2723,10 +2890,11 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   $('slAdd').addEventListener('click', () => picker());
   $('slFind').addEventListener('click', () => picker('', true));
   wireQ($('slBody'), v => { if (v) foot(); else render(); });
-  $('slBody').addEventListener('click', e => { const tg = e.target.closest('[data-tg]'); if (tg) { const id = tg.dataset.tg; if (rowOpen.has(id)) rowOpen.delete(id); else rowOpen.add(id); render(); return; }
+  $('slBody').addEventListener('click', e => { const sb = e.target.closest('[data-st]'); if (sb) { const k = +sb.dataset.st, s = stOf(list(), sb.dataset.id); setSt({ [sb.dataset.id]: s === k ? k - 1 : k }); render(); return; }
+    const tg = e.target.closest('[data-tg]'); if (tg) { const id = tg.dataset.tg; if (rowOpen.has(id)) rowOpen.delete(id); else rowOpen.add(id); render(); return; }
     const g = e.target.closest('[data-addg]'), d = e.target.closest('[data-ed]'), p = e.target.closest('[data-part]'); if (g) picker(g.dataset.addg); else if (d) editMat(d.dataset.ed); else if (p) editPart(p.dataset.part); });
   $('slNew').addEventListener('click', () => editP(''));
-  $('slBak').addEventListener('click', () => { outFile('sicherung', DB, 'Stückliste Sicherung ' + new Date().toISOString().slice(0, 10)); $('slBkMsg').textContent = 'Sicherung erstellt. Lege die Datei an einem sicheren Ort ab, z. B. in iCloud.'; });
+  $('slBak').addEventListener('click', () => { outFile('sicherung', { ...DB, pp: window.PP ? window.PP.dump() : null }, 'Stückliste Sicherung ' + new Date().toISOString().slice(0, 10)); $('slBkMsg').textContent = 'Sicherung erstellt. Lege die Datei an einem sicheren Ort ab, z. B. in iCloud.'; });
   $('slRd').addEventListener('click', () => $('slFile').click());
   $('slFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readFile(f); });
   $('slEdit').addEventListener('click', () => editP(cur));
@@ -2900,6 +3068,239 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   $('slCopy').addEventListener('click', () => { const l = list(), ser = serOf(l), O = order(); copyText($('slCopy'), [`Stückliste ${l.n}`, ...(info(l) ? [info(l)] : []), ...(ser && O.some(r => r.part) ? [ser.n] : []), ...gOf(O).flatMap(([g, R]) => ['', GRP[g][0], ...R.map(r => `${qStr(r.q)} ${r.u}  ${r.t}${r.nr ? '  (' + [r.h, r.nr].filter(Boolean).join(' ') + ')' : ''}`)])].join('\n'), 'Als Text kopieren'); });
 
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   /* Browser bitten, die Daten nicht aufzuräumen */
+  render();
+})();
+
+/* ---------- Prüfprotokoll (Erstprüfung nach DIN VDE 0100-600) ----------
+   Schritte: Anlage, Besichtigen, Stromkreise, Erproben/Messen, Abschluss. Alles wird sofort gespeichert (ppDB1, nur dieses Gerät).
+   Hinweise zu Messwerten (bew) sind Hilfen: was nicht eindeutig ist, bleibt „von Hand bewerten“. Das Ergebnis legt immer der Prüfer fest. */
+(function () {
+  const KEY = 'ppDB1', esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const ANLASS = ['Neuanlage', 'Erweiterung', 'Änderung', 'Instandsetzung'], NETZ = ['TN-C-S', 'TN-S', 'TN-C', 'TT', 'IT'];
+  const BES = [['schutz', 'Schutz gegen direktes Berühren (Abdeckungen, Gehäuse)'], ['ausw', 'Betriebsmittel richtig ausgewählt und unbeschädigt'], ['umg', 'Schutzart passt zur Umgebung (Feuchte, Staub, außen)'], ['ltg', 'Leitungen: Querschnitt, Verlegung, Belastbarkeit, Spannungsfall'], ['org', 'Schutzgeräte richtig ausgewählt und eingestellt'], ['spd', 'Überspannungsschutz'], ['trenn', 'Trenn- und Schaltgeräte richtig angeordnet'], ['npe', 'Neutral- und Schutzleiter gekennzeichnet'], ['kenn', 'Stromkreise und Schutzgeräte beschriftet'], ['klem', 'Klemmen und Verbindungen fest und richtig'], ['pe', 'Schutzleiter vorhanden und angeschlossen'], ['pa', 'Hauptpotentialausgleich und zusätzlicher Potentialausgleich'], ['brand', 'Brandschutz: Durchführungen verschlossen, Wärmequellen'], ['zug', 'Gut zugänglich für Bedienung und Wartung'], ['bad', 'Räume mit Badewanne oder Dusche: Schutzbereiche'], ['doku', 'Schaltpläne, Hinweise und Anleitungen vorhanden']];
+  const ERP = [['rcdt', 'RCD löst über die Prüftaste aus'], ['funk', 'Funktion der Schalter, Geräte und Steuerungen'], ['dreh', 'Drehfeld an Drehstrom-Anschlüssen rechts'], ['pol', 'Außenleiter und Neutralleiter richtig angeschlossen (Schalter im Außenleiter)'], ['not', 'Schutz-, Melde- und Not-Aus-Einrichtungen']];
+  const URT = { 1: 'i. O.', 2: 'nicht i. O.', 3: 'entfällt' };
+  const RAEUME = ['Küche', 'Wohnzimmer', 'Esszimmer', 'Schlafzimmer', 'Kinderzimmer', 'Kind 1', 'Kind 2', 'Gästezimmer', 'Arbeitszimmer', 'Ankleide', 'Bad', 'Dusche', 'WC', 'Gäste-WC', 'Flur', 'Diele', 'Treppenhaus', 'HWR', 'Abstellraum', 'Speisekammer', 'Keller', 'Heizraum', 'Waschküche', 'Technikraum', 'Dachboden', 'Garage', 'Carport', 'Werkstatt', 'Büro', 'Terrasse', 'Balkon', 'Garten', 'Außen', 'UG', 'EG', 'OG', 'DG'];
+  /* Betriebsmittel mit Vorschlag [Leitung, Adern × Querschnitt, Schutzgerät, In] – nur eingetragen, solange dort noch nichts steht */
+  const S3 = ['NYM-J', '3×1,5', 'LS B', '16'], S4 = ['NYM-J', '3×2,5', 'LS B', '16'], S5 = ['NYM-J', '5×2,5', 'LS B 3-pol.', '16'];
+  const BM = { 'Steckdosen': S4, 'Licht': S3, 'Licht + Steckdosen': S4, 'Herd': S5, 'Kochfeld': S5, 'Backofen': S4, 'Dunstabzug': S4, 'Geschirrspüler': S4, 'Kühlschrank': S4, 'Gefrierschrank': S4, 'Mikrowelle': S4, 'Waschmaschine': S4, 'Trockner': S4, 'Rollladen': S3, 'Markise': S3, 'Heizung': S3, 'Fußbodenheizung': S3, 'Handtuchheizkörper': S3, 'Lüftung': S3, 'Rauchmelder': S3, 'Sprechanlage': S3, 'KNX': S3, 'Netzwerkschrank': S4, 'SAT-Anlage': S3, 'Garagentor': S4,
+    'Wallbox': null, 'Wärmepumpe': null, 'PV-Anlage': null, 'Speicher': null, 'Durchlauferhitzer': null, 'Warmwasserspeicher': null, 'Klimaanlage': null, 'CEE-Steckdose': null, 'Pumpe': null, 'Hebeanlage': null, 'Unterverteilung': null, 'Reserve': null };
+  const LTG = ['NYM-J', 'NYM-O', 'NYY-J', 'H07V-U', 'H07V-K', 'H07RN-F', 'NHXMH-J', 'NAYY-J'], ADQ = ['3×1,5', '3×2,5', '5×1,5', '5×2,5', '3×4', '3×6', '5×4', '5×6', '5×10', '5×16', '4×10', '4×16', '4×25', '5×25', '7×1,5'];
+  const SA = ['LS B', 'LS C', 'LS D', 'LS K', 'LS B 3-pol.', 'LS C 3-pol.', 'FI/LS B', 'FI/LS C', 'gG (Schmelzsicherung)', 'SLS', 'Motorschutz'], INN = ['6', '10', '13', '16', '20', '25', '32', '35', '40', '50', '63'];
+  const RT = ['A', 'F', 'B', 'B+', 'AC', 'A S (selektiv)', 'B S (selektiv)'], RID = ['10', '30', '100', '300', '500'], RIN = ['16', '25', '40', '63', '80'];
+
+  let DB; try { DB = JSON.parse(store.get(KEY) || '{}'); } catch (e) { DB = {}; }
+  if (!DB || typeof DB !== 'object') DB = {}; DB.p = DB.p && typeof DB.p === 'object' ? DB.p : {}; DB.std = DB.std || {}; DB.raum = Array.isArray(DB.raum) ? DB.raum : []; DB.bm = Array.isArray(DB.bm) ? DB.bm : [];
+  let cur = '', step = 0, warn = 0, neuZeit = 0;
+  const P = () => DB.p[cur];
+  function save(touch) { const p = P(); if (p && touch !== false) p.z = Date.now(); const s = JSON.stringify(DB); store.set(KEY, s); if (store.get(KEY) !== s && Date.now() - warn > 20000) { warn = Date.now(); setTimeout(() => alert('Achtung: Speichern hat nicht geklappt (Speicher voll oder gesperrt). Bitte jetzt das PDF erstellen oder Platz schaffen.'), 50); } }
+  const num = v => { const m = String(v ?? '').replace(/\s/g, '').replace(',', '.').match(/^[<>≤≥]?=?(\d+(?:\.\d+)?)$/); return m ? +m[1] : null; }, ueber = v => /^\s*[>≥]/.test(v || ''), unter = v => /^\s*[<≤]/.test(v || '');
+  const de = (x, d = 2) => x.toLocaleString('de-DE', { maximumFractionDigits: d });
+  const datum = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? d.split('-').reverse().join('.') : '';
+  const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  /* ---------- Bewertung eines Stromkreises: { s: 'offen' | 'ok' | 'hinweis' | 'fehler', t: [Gründe] } ---------- */
+  function bew(c, p) {
+    const t = [], bad = [], off = [], tt = p.netz === 'TT', it = p.netz === 'IT', pos = v => num(v) || null, riso = num(c.riso), rpe = num(c.rpe), zs = pos(c.zs), ikM = pos(c.ik), ta = pos(c.ta), ida = pos(c.ida), ub = num(c.ub), idn = pos(c.idn), inn = pos(c.in), W = [...(c.bm || []), ...(c.raum || []), c.name || ''].join(' ');
+    if (c.res && !(c.bm || []).some(x => x !== 'Reserve') && !['rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub'].some(k => c[k])) return { s: c.urt === '2' ? 'fehler' : 'ok', t: ['Reserve, nicht belegt'] };
+    /* „>“ heißt: Messbereich überschritten. Bei Werten, die klein sein müssen, nie i. O. */
+    const max = (k, v, g, x) => { if (v == null) return; if (v > g || ueber(c[k]) && v >= g) bad.push(x); else if (ueber(c[k])) t.push(`${x.split(' ')[0]}: Messbereich überschritten, bitte bewerten`); };
+    if (rpe == null) off.push('Schutzleiter'); else if (rpe > 1 || ueber(c.rpe)) t.push('Schutzleiter über 1 Ω oder über dem Messbereich: Länge und Klemmen prüfen');
+    if (riso == null) off.push('Isolation'); else if (riso < 1 || unter(c.riso) && riso <= 1) bad.push('Isolationswiderstand unter 1 MΩ'); else if (unter(c.riso)) t.push('Isolationswiderstand nur als Obergrenze angegeben, bitte bewerten');
+    const ikZ = zs ? 230 / zs : null, ik = ikM && ikZ ? Math.min(ikM, ikZ) : ikM || ikZ, f = /LS B/.test(c.sa || '') ? 5 : /LS C/.test(c.sa || '') ? 10 : /LS D/.test(c.sa || '') ? 20 : 0;
+    if (ikM && ikZ && Math.abs(ikM - ikZ) > .3 * ikZ) t.push('Schleifenwiderstand und Kurzschlussstrom passen nicht zusammen');
+    const ra = tt ? zs || (ikM ? 230 / ikM : null) || pos(p.ra) : null;
+    if (tt && idn ? !ra : !ik) off.push(tt ? 'Schleifen- oder Erdungswiderstand' : 'Schleifenwiderstand');
+    if (!c.sa || !inn) off.push('Schutzgerät');
+    if (ueber(c.zs) || unter(c.ik)) t.push('Schleifenwiderstand über dem Messbereich, bitte bewerten');
+    if (!tt && !it && ik && inn && c.sa) {
+      if (!f) t.push('Abschaltbedingung bei diesem Schutzgerät von Hand prüfen');
+      else if (ik < f * inn * 1.5) { const x = `Kurzschlussstrom ${de(ik, 0)} A, nötig sind ${de(f * inn, 0)} A, mit Sicherheitszuschlag ${de(f * inn * 1.5, 0)} A`;
+        if (idn) t.push(x + '. Fehlerschutz über den RCD, Kurzschlussschutz L–N prüfen'); else if (ik < f * inn) bad.push(x); else t.push(x); }
+    }
+    if (it) t.push('IT-System: Abschaltbedingungen von Hand prüfen');
+    if (tt) { if (!idn) t.push('TT-System ohne RCD: Fehlerschutz von Hand prüfen'); else if (ra && ra * idn / 1000 > 50) bad.push('TT: Schleifenwiderstand × Fehlerstrom über 50 V'); }
+    if (!idn && (c.rt || /FI\/LS/.test(c.sa || ''))) off.push('RCD mA');
+    else if (!idn || idn > 30) { if (/Steckdose|Licht|Bad|Dusche|Außen|Terrasse|Balkon|Garten/i.test(W)) t.push('Kein RCD bis 30 mA: zusätzlichen Schutz prüfen (Steckdosen, Licht in Wohnungen, Bad, außen)'); }
+    if (idn) {
+      const sel = / S/.test(c.rt || ''); if (c.rt === 'AC') t.push('RCD Typ AC: Zulässigkeit prüfen');
+      if (ta == null) off.push('RCD-Auslösezeit'); else { max('ta', ta, sel ? 500 : 300, `RCD-Auslösezeit zu lang (${c.ta} ms)`); if (sel && ta < 130) t.push('Selektiver RCD löst schneller als 130 ms aus'); }
+      if (ida != null) { if (ida > idn || ueber(c.ida)) t.push(`Auslösestrom über ${de(idn)} mA: Messart und RCD-Typ prüfen`); else if (ida < idn / 2) t.push('Auslösestrom unter der Hälfte: Ableitströme prüfen'); }
+    }
+    max('ub', ub, 50, 'Berührungsspannung über 50 V');
+    const nm = off.length ? ['Fehlt: ' + off.join(', ')] : [];
+    if (c.urt === '1' || c.urt === '2') return { s: c.urt === '1' ? 'ok' : 'fehler', t: [...bad, ...nm, ...t], hand: 1, leer: off.length > 0 };
+    if (bad.length) return { s: 'fehler', t: [...bad, ...nm, ...t] }; if (off.length) return { s: 'offen', t: [...nm, ...t] };
+    return { s: t.length ? 'hinweis' : 'ok', t };
+  }
+  const BT = { ok: 'i. O.', hinweis: 'prüfen', fehler: 'nicht i. O.', offen: 'offen' };
+  function fehlt(p) {
+    const a = []; if (!p.kunde && !p.ort) a.push('Kunde oder Adresse'); if (!p.pruefer) a.push('Name des Prüfers'); if (!p.datum) a.push('Datum'); if (!p.netz) a.push('Netzform'); if (!p.geraet) a.push('Messgerät');
+    const b = BES.filter(x => !p.bes[x[0]]).length, e = ERP.filter(x => !p.erp[x[0]]).length; if (b) a.push(`${b} Punkt${b > 1 ? 'e' : ''} beim Besichtigen`); if (e) a.push(`${e} Punkt${e > 1 ? 'e' : ''} beim Erproben`);
+    if (!p.sk.length) a.push('Stromkreise'); const o = p.sk.filter(c => bew(c, p).s === 'offen').length; if (o) a.push(`Messwerte bei ${o} Stromkreis${o > 1 ? 'en' : ''}`);
+    const B2 = p.sk.map(c => [c, bew(c, p)]), hn = B2.filter(x => x[1].s === 'hinweis').length, ob = B2.filter(([c, b]) => b.hand && b.leer && !c.bem).length, ng = B2.filter(x => x[1].s === 'fehler').length + BES.filter(x => +p.bes[x[0]] === 2).length + ERP.filter(x => +p.erp[x[0]] === 2).length;
+    if (hn) a.push(`Bewertung von ${hn} Stromkreis${hn > 1 ? 'en' : ''} mit Hinweis`); if (ob) a.push(`Bemerkung bei ${ob} von Hand bewerteten Stromkreis${ob > 1 ? 'en' : ''} ohne alle Messwerte`); if (ng && /^Keine/.test(p.erg || '')) a.push('Widerspruch: „Keine Mängel“ gewählt, aber es gibt Punkte „nicht i. O.“');
+    if (!p.erg) a.push('Prüfergebnis'); if (!sigOk(p, 'p')) a.push('Unterschrift des Prüfers'); return a;
+  }
+  /* Unterschrift gilt nur für den Stand, der unterschrieben wurde */
+  function stand(p) { const { sig, z, ...r } = p, fest = x => Array.isArray(x) ? x.map(fest) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { const v = fest(x[k]); if (v !== '' && v != null && v !== false) o[k] = v; return o; }, {}) : x, s = JSON.stringify(fest(r)); let h = 5381, g = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h = (h * 33 ^ c) >>> 0; g = (g * 31 + c) >>> 0; } return h.toString(36) + g.toString(36); }
+  const sigOk = (p, w) => !!(p.sig && p.sig[w] && p.sig[w].h === stand(p));
+
+  /* ---------- Bausteine ---------- */
+  const inp = (k, l, v, o = {}) => `<label>${l}<div class="field"><input data-k="${k}" autocomplete="off" maxlength="200" ${o.t ? `type="${o.t}"` : ''} ${o.m ? `inputmode="${o.m}"` : ''} placeholder="${esc(o.p || '')}" value="${esc(v || '')}">${o.u ? `<span>${o.u}</span>` : ''}</div></label>`;
+  const sel = (k, l, v, L, leer = '–') => `<label>${l}<select data-k="${k}"><option value="">${leer}</option>${(v && !L.includes(v) ? [v, ...L] : L).map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+  const chips = (k, L, v) => `<div class="sl-chips" style="--gc:var(--accent)">${L.map(x => `<button type="button" data-set="${k}" data-v="${esc(x)}" aria-pressed="${v === x}">${esc(x)}</button>`).join('')}</div>`;
+  const pruef = (grp, L, o) => L.map(([k, t]) => `<div class="pp-pt"><span>${t}</span><div class="sl-st">${[1, 2, 3].map(u => `<button type="button" data-u="${grp}" data-k2="${k}" data-v="${u}" aria-pressed="${+o[k] === u}">${URT[u]}</button>`).join('')}</div></div>`).join('');
+  const alle = (grp, L, o) => { const n = L.filter(x => !o[x[0]]).length; return n ? `<button type="button" class="knxbig" data-allok="${grp}">Übrige ${n} auf „i. O.“ setzen</button>` : ''; };
+
+  let mehrAuf = false; const mehr = (l, h) => `<details class="pp-more"${mehrAuf ? ' open' : ''}><summary>${l}</summary><div class="sl-form">${h}</div></details>`;
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('pp-more')) mehrAuf = e.target.open; }, true);
+  const STEPS = ['Anlage', 'Besichtigen', 'Stromkreise', 'Erproben', 'Abschluss'], KURZ = ['Anlage', 'Besich&shy;tigen', 'Strom&shy;kreise', 'Erpro&shy;ben', 'Ab&shy;schluss'];
+  function fertig(p, i) { return i === 0 ? !!((p.kunde || p.ort) && p.pruefer && p.datum && p.netz && p.geraet) : i === 1 ? BES.every(x => p.bes[x[0]]) : i === 2 ? p.sk.length > 0 && p.sk.every(c => bew(c, p).s !== 'offen') : i === 3 ? ERP.every(x => p.erp[x[0]]) : !!p.erg && sigOk(p, 'p'); }
+  function projekte() { try { const d = JSON.parse(store.get('slDB1') || '{}').lists || {}; return Object.keys(d).map(i => d[i]).filter(l => l && !l.del && l.n && (l.kunde || l.ort || l.z !== 1)); } catch (e) { return []; } }
+
+  function render() {
+    const p = P(), B = $('ppBody');
+    if (!p) { const L = Object.keys(DB.p).map(i => DB.p[i]).sort((a, b) => (b.z || 0) - (a.z || 0));
+      B.innerHTML = `<section class="panel"><h2>Protokolle</h2><button type="button" class="knxbig go" data-neu="1">+ Neues Protokoll</button>${L.map(x => `<button type="button" class="sl-pr" data-p="${esc(x.id)}">${esc(x.n || x.kunde || 'Ohne Namen')}<small>${esc([x.kunde !== x.n && x.kunde, x.ort].filter(Boolean).join(' · '))}</small><small>${[x.sk.length + ' Stromkreis' + (x.sk.length === 1 ? '' : 'e'), datum(x.datum), fehlt(x).length ? 'noch offen' : 'vollständig'].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('') || '<p class="hint">Noch kein Protokoll angelegt.</p>'}
+        <p class="hint">Die Protokolle liegen nur auf diesem Gerät. Sichern kannst du sie unter „Stückliste“ → „Sichern und empfangen“.</p></section>`; return; }
+    const nav = `<section class="panel"><div class="sl-top"><button type="button" class="mini" data-zur="1">‹ Alle Protokolle</button><button type="button" class="mini" data-mehr="1">Kopieren / Löschen</button></div><div class="sl-pn">${esc(p.n || p.kunde || 'Neues Protokoll')}</div>
+      <div class="pp-nav">${STEPS.map((s, i) => `<button type="button" data-step="${i}" aria-label="${s}" aria-pressed="${i === step}">${fertig(p, i) ? '<i>✓</i>' : `<i>${i + 1}</i>`}${KURZ[i]}</button>`).join('')}</div></section>`;
+    let h = '';
+    if (step === 0) { const PR = projekte();
+      h = `<section class="panel"><h2>Anlage</h2>${PR.length ? `<label>Aus einem Projekt übernehmen<select data-proj="1"><option value="">– Projekt wählen –</option>${PR.map((x, i) => `<option value="${i}">${esc(x.n)}</option>`).join('')}</select></label>` : ''}
+        ${inp('firma', 'Deine Firma', p.firma, { p: 'Name, Anschrift' })}${inp('pruefer', 'Prüfer', p.pruefer)}${inp('kunde', 'Kunde', p.kunde)}${inp('ort', 'Adresse der Anlage', p.ort)}${inp('datum', 'Datum der Prüfung', p.datum, { t: 'date' })}
+        <div class="lbl">Netzform${chips('netz', NETZ, p.netz)}</div>${inp('geraet', 'Messgerät', p.geraet, { p: 'z. B. Benning IT 130' })}
+        ${mehr('Weitere Angaben', inp('n', 'Name des Protokolls', p.n, { p: 'z. B. Neubau Müller, UV EG' }) + inp('vt', 'Verteiler', p.vt, { p: 'z. B. UV EG' }) + `<div class="lbl">Anlass${chips('anlass', ANLASS, p.anlass)}</div>` + inp('evu', 'Netzbetreiber', p.evu) + inp('geraetNr', 'Seriennummer Messgerät', p.geraetNr) + inp('kal', 'Kalibriert bis', p.kal, { t: 'date' }))}
+        <p class="hint">Firma, Prüfer, Netzform und Messgerät sind beim nächsten Protokoll schon ausgefüllt.</p></section>`; }
+    if (step === 1) h = `<section class="panel"><h2>Besichtigen</h2><p class="hint">Vor dem Messen, möglichst bei abgeschalteter Anlage.</p>${pruef('bes', BES, p.bes)}${alle('bes', BES, p.bes)}</section>`;
+    if (step === 2) { const VN = (typeof vdata === 'object' && vdata && vdata.reihen || []).flat().filter(e => e && e.text && !/^Fehlerstromschutz/.test(e.text) && !/^Beispiel/.test(e.text)).length;
+      h = `<section class="panel"><h2>Stromkreise</h2><button type="button" class="knxbig go" data-sk="neu">+ Stromkreis</button>${VN && !p.sk.length ? `<button type="button" class="knxbig" data-imp="1">${VN} aus „Verteiler“ übernehmen</button>` : ''}
+        ${p.sk.map((c, i) => { const b = bew(c, p); return `<button type="button" class="pp-sk s-${b.s}" data-sk="${i}"><b>${esc(c.nr || '–')}</b><span>${esc(c.name || 'ohne Bezeichnung')}<small>${esc([[c.lt, c.ad].filter(Boolean).join(' '), [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' '), c.idn && 'RCD ' + c.idn + ' mA'].filter(Boolean).join(' · ') || 'noch keine Angaben')}</small></span><em>${BT[b.s]}</em></button>`; }).join('') || '<p class="hint">Noch kein Stromkreis.</p>'}</section>`; }
+    if (step === 3) h = `<section class="panel"><h2>Erproben</h2>${pruef('erp', ERP, p.erp)}${alle('erp', ERP, p.erp)}</section>
+      <section class="panel"><h2>Erdung und Potentialausgleich</h2>${inp('ra', 'Erdungswiderstand', p.ra, { m: 'decimal', u: 'Ω' })}${inp('rpa', 'Durchgängigkeit Potentialausgleich', p.rpa, { m: 'decimal', u: 'Ω' })}<label>Bemerkung<textarea data-k="bemE" rows="2" maxlength="600">${esc(p.bemE || '')}</textarea></label></section>`;
+    if (step === 4) { const F = fehlt(p), bad = p.sk.filter(c => bew(c, p).s === 'fehler').length, hin = p.sk.filter(c => bew(c, p).s === 'hinweis').length, nb = BES.filter(x => +p.bes[x[0]] === 2).length + ERP.filter(x => +p.erp[x[0]] === 2).length;
+      h = `<section class="panel"><h2>Ergebnis</h2>${bad || nb ? `<p class="hint pp-rot">${[bad && `${bad} Stromkreis${bad > 1 ? 'e' : ''} nicht i. O.`, nb && `${nb} Prüfpunkt${nb > 1 ? 'e' : ''} nicht i. O.`].filter(Boolean).join(', ')}</p>` : ''}${hin ? `<p class="hint">${hin} Stromkreis${hin > 1 ? 'e' : ''} mit Hinweis, bitte bewerten.</p>` : ''}
+        <div class="lbl">Prüfergebnis${chips('erg', ['Keine Mängel festgestellt', 'Mängel festgestellt'], p.erg)}</div><label>Mängel und Bemerkungen<textarea data-k="bem" rows="3" maxlength="1500">${esc(p.bem || '')}</textarea></label>${inp('naechste', 'Nächste Prüfung empfohlen', p.naechste, { t: 'date' })}</section>
+        <section class="panel"><h2>Unterschrift</h2>${[['p', 'Prüfer', p.pruefer], ['a', 'Kunde', p.kunde]].map(([w, t, n]) => { const s = p.sig && p.sig[w], ok = sigOk(p, w); return `<div class="pp-sig"><div><b>${t}</b><small>${ok ? esc(s.name) + ', ' + new Date(s.t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : s ? 'Nach der Unterschrift geändert, bitte neu unterschreiben' : 'noch nicht unterschrieben'}</small></div><button type="button" class="mini" data-sig="${w}">${ok ? 'Neu' : 'Unterschreiben'}</button></div>${ok ? svg(s) : ''}`; }).join('')}</section>
+        <section class="panel"><h2>Protokoll</h2>${F.length ? `<p class="hint">Noch offen: ${esc(F.join(', '))}.</p>` : '<p class="hint">Alles ausgefüllt.</p>'}<button type="button" class="knxbig go" data-pdf="1">PDF erstellen (DIN A4)</button></section>`; }
+    B.innerHTML = nav + h + (step < 4 ? `<button type="button" class="knxbig go" data-step="${step + 1}">Weiter: ${STEPS[step + 1]}</button>` : '') + '<p class="hint" id="ppMsg" role="status"></p>';
+  }
+  const pfad = s => s.s.map(l => l.length ? 'M' + l.map(q => q.join(' ')).join('L') : '').join('');
+  const svg = s => `<svg class="pp-svg" viewBox="0 0 ${+s.w || 1} ${+s.hh || 1}" aria-label="Unterschrift"><path d="${esc(pfad(s))}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  /* ---------- Stromkreis ---------- */
+  const naechsteNr = p => { const l = p.sk[p.sk.length - 1]; if (!l || !l.nr) return p.sk.length ? '' : '1F1'; return l.nr.replace(/(\d+)(?!.*\d)/, m => String(+m + 1)); };
+  function skName(c) { const a = c.raum.join(', '), b = c.bm.join(', '); return [a, b].filter(Boolean).join(' – ').slice(0, 200); }
+  function stromkreis(i) {
+    const p = P(); let neu = i === 'neu'; if (neu) { if (Date.now() - neuZeit < 500) return; neuZeit = Date.now(); const v = p.sk[p.sk.length - 1]; p.sk.push({ id: nid('k'), nr: naechsteNr(p), raum: [], bm: [], name: '', ...(v ? { rt: v.rt, rin: v.rin, idn: v.idn } : {}) }); i = p.sk.length - 1; save(); }
+    i = +i; const c = p.sk[i]; if (!c) return; c.raum = c.raum || []; c.bm = c.bm || []; let teil = neu ? 0 : 1, auto = !c.name || c.name === skName(c);
+    const S = window.slSheet('Stromkreis', '<div class="seg"><button type="button" data-teil="0">Stromkreis</button><button type="button" data-teil="1">Messwerte</button></div><div class="sl-form"></div><div class="sl-top"><button type="button" class="knxbig" data-weiter="1" style="flex:1">+ Nächster</button><button type="button" class="knxbig go" data-x="1" style="flex:1">Fertig</button></div>'), F = S.el.querySelector('.sl-form');
+    S.onclose = () => { if (!c.res && !c.raum.length && !c.bm.length && !['name', 'lt', 'ad', 'sa', 'in', 'rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'bem'].some(k => c[k]) && p.sk.includes(c)) { p.sk.splice(p.sk.indexOf(c), 1); save(); } render(); };
+    const multi = (k, L, own) => `<div class="sl-chips" style="--gc:var(--accent)">${[...L, ...own].map(x => `<button type="button" data-multi="${k}" data-v="${esc(x)}" aria-pressed="${c[k].includes(x)}">${esc(x)}</button>`).join('')}<button type="button" data-eigen="${k}">+ Eigene …</button></div>`;
+    const q = (k, L) => `<div class="sl-chips pp-q" style="--gc:var(--accent)">${L.map(x => `<button type="button" data-set="${k}" data-v="${esc(x)}" aria-pressed="${c[k] === x}">${esc(x)}</button>`).join('')}</div>`;
+    function hin() { const b = bew(c, p), e = F.querySelector('.pp-bew'); if (e) { e.className = 'pp-bew s-' + b.s; e.innerHTML = `<b>${BT[b.s]}</b>${b.t.map(x => `<span>${esc(x)}</span>`).join('')}`; } const k = F.querySelector('.pp-ik'), zs = num(c.zs); if (k) k.textContent = !c.ik && zs ? `entspricht ${de(230 / zs, 0)} A Kurzschlussstrom` : ''; }
+    function draw() {
+      S.el.querySelectorAll('[data-teil]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.teil === teil)));
+      F.innerHTML = teil === 0 ? `<div class="row">${inp('nr', 'Nummer', c.nr, { p: '1F1' })}<label class="pp-res"><input type="checkbox" data-k="res"${c.res ? ' checked' : ''}> Reserve</label></div>
+        <div class="lbl">Betriebsmittel${multi('bm', Object.keys(BM), DB.bm)}</div><div class="lbl">Raum${multi('raum', RAEUME, DB.raum)}</div>${inp('name', 'Bezeichnung', c.name)}
+        <div class="row">${sel('lt', 'Leitung', c.lt, LTG)}${sel('ad', 'Adern × mm²', c.ad, ADQ)}</div><div class="row">${sel('sa', 'Schutzgerät', c.sa, SA)}${sel('in', 'Nennstrom A', c.in, INN)}</div>
+        <div class="row">${sel('rt', 'RCD-Typ', c.rt, RT, 'kein RCD')}${sel('idn', 'RCD mA', c.idn, RID)}</div>${c.rt ? sel('rin', 'RCD Nennstrom A', c.rin, RIN) : ''}`
+        : `<div class="pp-kopf">${esc(c.nr || '')} ${esc(c.name || '')}</div>
+        ${inp('rpe', 'Schutzleiter-Durchgang', c.rpe, { m: 'decimal', u: 'Ω' })}${q('rpe', ['0,1', '0,2', '0,3', '0,5'])}${inp('riso', 'Isolationswiderstand', c.riso, { u: 'MΩ' })}${q('riso', ['>999', '>500', '>200', '>100'])}
+        ${inp('zs', 'Schleifenwiderstand Zs', c.zs, { m: 'decimal', u: 'Ω' })}<p class="hint pp-ik"></p>
+        ${c.idn ? inp('ta', 'RCD-Auslösezeit', c.ta, { m: 'decimal', u: 'ms' }) : '<p class="hint">Kein RCD ausgewählt.</p>'}
+        <div class="pp-bew"></div>${mehr('Weitere Werte und Bewertung', inp('ik', 'Kurzschlussstrom Ik', c.ik, { m: 'decimal', u: 'A' }) + (c.idn ? inp('ida', 'RCD-Auslösestrom', c.ida, { m: 'decimal', u: 'mA' }) + inp('ub', 'Berührungsspannung', c.ub, { m: 'decimal', u: 'V' }) : '') + `<div class="lbl">Bewertung<div class="sl-chips" style="--gc:var(--accent)">${[['', 'automatisch'], ['1', 'i. O.'], ['2', 'nicht i. O.']].map(([v, x]) => `<button type="button" data-set="urt" data-v="${v}" aria-pressed="${(c.urt || '') === v}">${x}</button>`).join('')}</div></div><label>Bemerkung<textarea data-k="bem" rows="2" maxlength="300">${esc(c.bem || '')}</textarea></label>`)}<button type="button" class="mini del" data-weg="1">Stromkreis löschen</button>`;
+      hin();
+    }
+    const MW = ['rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub'], frei = k => { if (c.urt && (MW.includes(k) || ['sa', 'in', 'rt', 'idn'].includes(k))) { c.urt = ''; F.querySelectorAll('[data-set="urt"]').forEach(b => b.setAttribute('aria-pressed', String(!b.dataset.v))); } };
+    const setName = () => { if (auto) { c.name = skName(c); const e = F.querySelector('[data-k="name"]'); if (e) e.value = c.name; } };
+    F.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; c[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim(); frei(k); if (k === 'name') auto = !c.name; if (k === 'rt' && !c.rt) { c.idn = c.rin = ''; draw(); } if (k === 'rt' && c.rt && !c.idn) { c.idn = '30'; draw(); } save(); hin(); });
+    S.el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.teil) { teil = +d.teil; draw(); F.scrollTop = 0; }
+      else if (d.multi) { const L = c[d.multi], j = L.indexOf(d.v); if (j < 0) L.push(d.v); else L.splice(j, 1); b.setAttribute('aria-pressed', String(j < 0)); setName();
+        const v = d.multi === 'bm' && j < 0 && BM[d.v]; if (v && !c.lt && !c.ad && !c.sa && !c.in) { [c.lt, c.ad, c.sa, c.in] = v; const y = F.scrollTop; draw(); F.scrollTop = y; } if (d.v === 'Reserve') { c.res = j < 0; const y = F.scrollTop; draw(); F.scrollTop = y; } save(); }
+      else if (d.eigen) { const n = (prompt(d.eigen === 'bm' ? 'Neues Betriebsmittel:' : 'Neuer Raum:') || '').trim().slice(0, 40); if (!n) return; const A = d.eigen === 'bm' ? DB.bm : DB.raum; if (!A.includes(n) && !(d.eigen === 'bm' ? Object.keys(BM) : RAEUME).includes(n)) A.push(n); if (!c[d.eigen].includes(n)) c[d.eigen].push(n); setName(); save(); const y = F.scrollTop; draw(); F.scrollTop = y; }
+      else if (d.set) { c[d.set] = c[d.set] === d.v ? '' : d.v; frei(d.set); save(); const y = F.scrollTop; draw(); F.scrollTop = y; }
+      else if (d.weg) { if (confirm(`Stromkreis ${c.nr || ''} löschen?`)) { p.sk.splice(p.sk.indexOf(c), 1); save(); S.close(); } }
+      else if (d.weiter) { S.close(); stromkreis('neu'); } });
+    draw();
+  }
+
+  /* ---------- Unterschrift mit dem Finger ---------- */
+  function sign(w) {
+    const p = P(), S = window.slSheet('Unterschrift ' + (w === 'p' ? 'Prüfer' : 'Kunde'), `<div class="sl-form"><label>Name<div class="field"><input name="nm" autocomplete="off" value="${esc(w === 'p' ? p.pruefer || '' : p.kunde || '')}"></div></label><canvas class="pp-cv" aria-label="Hier unterschreiben"></canvas><p class="hint" role="status">Mit dem Finger im weißen Feld unterschreiben.</p><div class="sl-top"><button type="button" class="knxbig" data-leer="1" style="flex:1">Löschen</button><button type="button" class="knxbig go" data-ok="1" style="flex:1">Übernehmen</button></div></div>`, 'sl-ed');
+    const cv = S.el.querySelector('canvas'), g = cv.getContext('2d'), r = cv.getBoundingClientRect(), W = Math.round(r.width) || 320, H = Math.round(r.height) || 200, dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr); g.lineWidth = 2.5; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111';
+    let L = [], a = null; const pt = e => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * W / b.width * 10) / 10, Math.round((e.clientY - b.top) * H / b.height * 10) / 10]; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} a = [pt(e)]; L.push(a); });
+    cv.addEventListener('pointermove', e => { if (!a) return; e.preventDefault(); const q = pt(e), v = a[a.length - 1]; if (Math.hypot(q[0] - v[0], q[1] - v[1]) < 1.5) return; g.beginPath(); g.moveTo(...v); g.lineTo(...q); g.stroke(); a.push(q); });
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { a = null; })); cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    S.el.addEventListener('click', e => {
+      if (e.target.closest('[data-leer]')) { L = []; g.clearRect(0, 0, W, H); }
+      if (e.target.closest('[data-ok]')) { const st = S.el.querySelector('[role="status"]'), nm = S.el.querySelector('[name="nm"]').value.trim().slice(0, 80); L = L.filter(x => x.length > 1); if (L.reduce((n, x) => n + x.length, 0) < 8) { st.textContent = 'Bitte zuerst unterschreiben.'; return; } if (!nm) { st.textContent = 'Bitte den Namen eintragen.'; return; }
+        p.sig = p.sig || {}; p.sig[w] = { name: nm, s: L, w: W, hh: H, t: Date.now() }; p.sig[w].h = stand(p); save(false); S.close(); } });
+    S.onclose = render;
+  }
+
+  /* ---------- PDF, A4 quer: jeder Stromkreis mit allen Werten in einer Zeile ---------- */
+  function pdf() {
+    const p = P(), F = fehlt(p); if (F.length && !confirm('Noch offen: ' + F.join(', ') + '.\n\nPDF trotzdem erstellen? Es wird als „nicht vollständig“ gekennzeichnet.')) return;
+    const D = window.APP_PDF.pdfDoc('Prüfprotokoll DIN VDE 0100-600', (p.n || p.kunde || '–').slice(0, 90), { quer: 1 }), v = x => x || '–';
+    if (F.length) D.p('NICHT VOLLSTÄNDIG – offen: ' + F.join(', '), 9.5, true);
+    D.table(['Firma', 'Kunde', 'Adresse der Anlage', 'Prüfer', 'Datum'], [[v(p.firma), v(p.kunde), v(p.ort), v(p.pruefer), v(datum(p.datum))]], [3, 2.6, 3, 1.9, 1.2]);
+    const K = [['Verteiler', p.vt], ['Anlass', p.anlass], ['Netzform', p.netz && p.netz + ' 230/400 V'], ['Netzbetreiber', p.evu], ['Messgerät', p.geraet], ['Seriennummer', p.geraetNr], ['Kalibriert bis', datum(p.kal)]].filter(x => x[1]); if (K.length) D.table(K.map(x => x[0]), [K.map(x => x[1])], K.map(() => 1));
+    const zwei = (L, o) => { const r = [], h = Math.ceil(L.length / 2), u = k => URT[o[k]] || 'offen'; for (let i = 0; i < h; i++) { const a = L[i], b = L[i + h]; r.push([a[1], u(a[0]), b ? b[1] : '', b ? u(b[0]) : '']); } return r; };
+    D.h2('Besichtigen').table(['Prüfpunkt', 'Ergebnis', 'Prüfpunkt', 'Ergebnis'], zwei(BES, p.bes), [4, 1, 4, 1]); D.h2('Erproben').table(['Prüfpunkt', 'Ergebnis', 'Prüfpunkt', 'Ergebnis'], zwei(ERP, p.erp), [4, 1, 4, 1]);
+    D.h2('Stromkreise und Messwerte').table(['Nr.', 'Stromkreis', 'Leitung', 'Schutzgerät', 'RCD', 'RPE Ohm', 'Riso MOhm', 'Zs Ohm', 'Ik A', 'tA ms', 'Id mA', 'UB V', 'Ergebnis'], p.sk.map(c => { const b = bew(c, p), zs = num(c.zs); return [v(c.nr), v(c.name) + (c.bem ? '\n' + c.bem.replace(/\s*\n\s*/g, '; ') : ''), [c.lt, c.ad].filter(Boolean).join(' ') || '–', [c.sa, c.in && c.in + ' A'].filter(Boolean).join(' ') || '–', c.idn ? [c.rt && 'Typ ' + c.rt, c.rin && c.rin + ' A', c.idn + ' mA'].filter(Boolean).join(' ') : '–', v(c.rpe), v(c.riso), v(c.zs), c.ik || (zs ? de(230 / zs, 0) + ' *' : '–'), v(c.ta), v(c.ida), v(c.ub), BT[b.s]]; }), [.8, 3.4, 1.8, 2, 1.8, 1.05, 1.25, .95, .9, .8, .85, .75, 1.3], i => ({ fehler: '1 0.88 0.87', offen: '1 0.96 0.82' })[bew(p.sk[i], p).s]);
+    if (p.sk.some(c => !c.ik && num(c.zs))) D.p('* aus Zs berechnet (230 V / Zs)', 8);
+    const N = p.sk.map(c => [c, bew(c, p)]).filter(x => (x[1].t.length || x[1].hand) && x[1].s !== 'offen' && !c0(x[0])); if (N.length) D.h2('Hinweise zu den Stromkreisen').table(['Nr.', 'Hinweis', 'Bewertung'], N.map(([c, b]) => [v(c.nr), b.t.join('; ') || 'Bewertung', BT[b.s] + (b.hand ? ' (vom Prüfer festgelegt)' : '')]), [1, 8, 2.4]);
+    if (p.ra || p.rpa || p.bemE) D.h2('Erdung und Potentialausgleich').table(['Erdungswiderstand', 'Durchgängigkeit Potentialausgleich', 'Bemerkung'], [[p.ra ? p.ra + ' Ohm' : '–', p.rpa ? p.rpa + ' Ohm' : '–', v(p.bemE)]], [1.4, 2, 5]);
+    D.h2('Ergebnis'); D.p(p.erg || 'Prüfergebnis noch offen', 11, true); if (p.bem) D.p('Mängel und Bemerkungen: ' + p.bem); if (p.naechste) D.p('Nächste Prüfung empfohlen: ' + datum(p.naechste));
+    const sg = (w, t) => { const s = sigOk(p, w) ? p.sig[w] : null; return { l: s ? `${t}: ${s.name.slice(0, 40)}, ${new Date(s.t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}` : `${t}: Datum, Unterschrift`, s: s ? s.s : null, w: s ? s.w : 1, h: s ? s.hh : 1 }; };
+    D.signPad([sg('p', 'Prüfer'), sg('a', 'Kunde')]);
+    window.APP_PDF.savePdf(D.build(), ('Prüfprotokoll ' + (p.n || p.kunde || '')).trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80) + '.pdf');
+  }
+  const c0 = c => !!c.res;
+
+  /* ---------- Bedienung ---------- */
+  const B = $('ppBody'), STD = ['firma', 'pruefer', 'geraet', 'geraetNr', 'kal', 'evu', 'netz'];
+  function setK(k, v) { const p = P(); if (!p) return; p[k] = v; if (STD.includes(k)) DB.std[k] = v; save(); }
+  B.addEventListener('input', e => { const k = e.target.dataset.k; if (k) setK(k, e.target.value.trim()); });
+  B.addEventListener('change', e => { if (!e.target.dataset.proj || e.target.value === '') return; const x = projekte()[+e.target.value], p = P(); if (!x) return; p.n = p.n || x.n; p.kunde = x.kunde || p.kunde; p.ort = x.ort || p.ort; save(); render(); });
+  B.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = P();
+    if (d.neu) { const id = nid('p'); DB.p[id] = { id, n: '', kunde: '', ort: '', datum: heute(), anlass: 'Neuanlage', ...DB.std, bes: {}, erp: {}, sk: [], z: Date.now() }; cur = id; step = 0; save(); render(); window.scrollTo(0, 0); }
+    else if (d.p) { cur = d.p; step = 0; render(); window.scrollTo(0, 0); }
+    else if (d.zur) { cur = ''; render(); window.scrollTo(0, 0); }
+    else if (d.step) { step = +d.step; render(); window.scrollTo(0, 0); }
+    else if (d.set) { setK(d.set, p[d.set] === d.v ? '' : d.v); render(); }
+    else if (d.u) { const o = p[d.u]; if (+o[d.k2] === +d.v) delete o[d.k2]; else o[d.k2] = +d.v; save(); render(); }
+    else if (d.allok) { (d.allok === 'bes' ? BES : ERP).forEach(x => { if (!p[d.allok][x[0]]) p[d.allok][x[0]] = 1; }); save(); render(); }
+    else if (d.sk) stromkreis(d.sk);
+    else if (d.imp) { vdata.reihen.flat().forEach(x => { if (!x || !x.text || /^(Fehlerstromschutz|Beispiel)/.test(x.text)) return; const s = String(x.schutz || '').toUpperCase(), r = /RCBO|FI\s*\/\s*LS/.test(s), m = s.match(/(?:^|[^A-Z])([BCD])\s?(\d{1,3})(?!\d)/); if (!m && /RCD|RCCB|\bFI\b/.test(s)) return; const ma = s.match(/(\d+)\s*MA\b/) || (/0[,.]03\s*A/.test(s) ? [0, '30'] : null);
+        p.sk.push({ id: nid('k'), nr: x.bmk || '', raum: [], bm: [], name: x.text, ...(m ? { sa: (r ? 'FI/LS ' : 'LS ') + m[1], in: m[2] } : {}), ...(ma ? { idn: ma[1] } : {}), ...(/^Reserve/i.test(x.text) ? { res: true } : {}) }); }); save(); render(); alert('Übernommen. Bitte den RCD je Stromkreis noch auswählen, er wird nicht geraten.'); }
+    else if (d.sig) sign(d.sig);
+    else if (d.pdf) pdf();
+    else if (d.mehr) { const S = window.slSheet('Protokoll', '<div class="sl-form"><button type="button" class="knxbig" data-kop="1">Als Vorlage kopieren (ohne Messwerte)</button><button type="button" class="mini del" data-del="1">Protokoll löschen</button></div>', 'sl-ed'); S.onclose = render;
+      S.el.addEventListener('click', x => { if (x.target.closest('[data-kop]')) { const n = JSON.parse(JSON.stringify(p)); n.id = nid('p'); n.n = (p.n || p.kunde || 'Protokoll') + ' (Kopie)'; n.datum = heute(); n.bes = {}; n.erp = {}; ['sig', 'erg', 'bem', 'ra', 'rpa', 'bemE', 'naechste'].forEach(k => delete n[k]); n.sk.forEach(c => { c.id = nid('k'); ['rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'urt', 'bem'].forEach(k => delete c[k]); }); DB.p[n.id] = n; cur = n.id; step = 0; save(); S.close(); }
+        if (x.target.closest('[data-del]') && confirm(`Protokoll „${p.n || p.kunde || ''}“ endgültig löschen?`)) { delete DB.p[p.id]; cur = ''; save(false); S.close(); } }); }
+  });
+
+  /* Sicherung (in der Datei der Stückliste) */
+  const T = (x, n = 200) => x == null ? '' : String(x).slice(0, n);
+  window.PP = { bew, dump: () => ({ p: DB.p, std: DB.std, raum: DB.raum, bm: DB.bm }), load(d) {
+    if (!d || typeof d !== 'object' || !d.p || typeof d.p !== 'object') return 0; let n = 0;
+    Object.keys(d.p).forEach(i => { const x = d.p[i]; if (!x || typeof x !== 'object' || !/^[a-z0-9]{3,40}$/.test(i)) return; if (DB.p[i] && (DB.p[i].z || 0) > (+x.z || 0)) return;   /* neuere Fassung auf dem Gerät behalten */ const o = { id: i, z: +x.z || Date.now(), bes: {}, erp: {}, sk: [] };
+      ['n', 'kunde', 'ort', 'vt', 'anlass', 'netz', 'evu', 'firma', 'pruefer', 'datum', 'geraet', 'geraetNr', 'kal', 'ra', 'rpa', 'erg', 'naechste'].forEach(k => { if (k in x) o[k] = T(x[k]); }); ['bem', 'bemE'].forEach(k => { if (k in x) o[k] = T(x[k], 1500); });
+      BES.forEach(([k]) => { if ([1, 2, 3].includes(x.bes && x.bes[k])) o.bes[k] = x.bes[k]; }); ERP.forEach(([k]) => { if ([1, 2, 3].includes(x.erp && x.erp[k])) o.erp[k] = x.erp[k]; });
+      (Array.isArray(x.sk) ? x.sk : []).slice(0, 500).forEach(c => { if (!c || typeof c !== 'object') return; const k = {}; Object.keys(c).forEach(y => { if (['id', 'nr', 'name', 'lt', 'ad', 'sa', 'in', 'rt', 'idn', 'rin', 'rpe', 'riso', 'zs', 'ik', 'ta', 'ida', 'ub', 'urt', 'bem'].includes(y)) k[y] = T(c[y], 300); else if (y === 'res') k.res = !!c.res; else if (y === 'raum' || y === 'bm') k[y] = Array.isArray(c[y]) ? c[y].map(z => T(z, 40)) : []; }); k.raum = k.raum || []; k.bm = k.bm || []; o.sk.push(k); });
+      ['p', 'a'].forEach(w => { const s = x.sig && x.sig[w]; if (!s || !Array.isArray(s.s)) return; o.sig = o.sig || {}; o.sig[w] = { name: T(s.name, 80), t: +s.t || 0, w: +s.w || 1, hh: +s.hh || 1, h: T(s.h, 40), s: s.s.slice(0, 400).map(l => (Array.isArray(l) ? l : []).slice(0, 4000).map(q => [+q[0] || 0, +q[1] || 0])) }; });
+      DB.p[i] = o; n++; });
+    if (d.std && typeof d.std === 'object') STD.forEach(k => { if (d.std[k] && !DB.std[k]) DB.std[k] = T(d.std[k]); });
+    ['raum', 'bm'].forEach(k => (Array.isArray(d[k]) ? d[k] : []).forEach(x => { x = T(x, 40); if (x && !DB[k].includes(x)) DB[k].push(x); })); save(false); render(); return n; } };
+  document.querySelector('[data-open="protokoll"]').addEventListener('click', () => { cur = ''; render(); });
   render();
 })();
 
@@ -4808,12 +5209,12 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
   }
   let lastCheck = null;
   /* ---------- Kleiner PDF-Erzeuger (ohne Bibliothek): A4, Helvetica, Überschriften, Absätze, Tabellen mit Umbruch ---------- */
-  function pdfDoc(title, projekt) {
-    const W = 595, H = 842, M = 40;
+  function pdfDoc(title, projekt, opt = {}) {
+    const W = opt.quer ? 842 : 595, H = opt.quer ? 595 : 842, M = opt.quer ? 32 : 40;
     const AW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
     const XW = { 'ä': 556, 'ö': 556, 'ü': 556, 'Ä': 667, 'Ö': 778, 'Ü': 722, 'ß': 611, '–': 556, '„': 333, '“': 333, '…': 1000, '·': 278, '°': 400 };
     const MAP = { '–': 0x96, '—': 0x97, '„': 0x84, '“': 0x93, '”': 0x94, '…': 0x85, '€': 0x80, '‚': 0x82, '‘': 0x91, '’': 0x92, '•': 0x95 };
-    const clean = t => String(t ?? '').replace(/✓/g, 'OK').replace(/✗/g, 'X').replace(/★/g, '*').replace(/[→]/g, '->').replace(/[^\x20-\x7E -ÿ–—„“”…€‚‘’•]/g, '');
+    const clean = t => String(t ?? '').replace(/[ΩΩ]/g, 'Ohm').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/−/g, '-').replace(/✓/g, 'OK').replace(/✗/g, 'X').replace(/★/g, '*').replace(/[→]/g, '->').replace(/[^\x20-\x7E -ÿ–—„“”…€‚‘’•]/g, '');
     const wOf = (t, sz, b) => { let w = 0; for (const c of clean(t)) { const k = c.charCodeAt(0); w += k >= 32 && k <= 126 ? AW[k - 32] : (XW[c] || 556); } return w * sz / 1000 * (b ? 1.07 : 1); };
     const esc = t => { let o = ''; for (const c of clean(t)) { const k = c.charCodeAt(0); const v = MAP[c] || k; o += v === 40 || v === 41 || v === 92 ? '\\' + String.fromCharCode(v) : v > 126 ? '\\' + v.toString(8).padStart(3, '0') : String.fromCharCode(v); } return o; };
     const wrap = (t, sz, b, maxW) => { const out = []; String(t ?? '').split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const tr = line ? line + ' ' + w : w; if (wOf(tr, sz, b) <= maxW || !line) line = tr; else { out.push(line); line = w; } while (wOf(line, sz, b) > maxW && line.length > 1) { let k = line.length; while (k > 1 && wOf(line.slice(0, k), sz, b) > maxW) k--; out.push(line.slice(0, k)); line = line.slice(k); } }); out.push(line); }); return out; };
@@ -4843,6 +5244,11 @@ const CPI = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
         });
         y -= 8; return api;
       },
+      /* Unterschriften vom Display: [{ l: Text darunter, s: Striche oder null, w, h }] */
+      signPad(L) { need(105); y -= 78; const cw = Math.min(330, (W - 2 * M - 40) / L.length); L.forEach((o, i) => { const x = M + i * (cw + 40);
+        if (o.s) { const pts = o.s.flat(), x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0])), y0 = Math.min(...pts.map(q => q[1])), y1 = Math.max(...pts.map(q => q[1])), k = Math.min((cw - 20) / Math.max(1, x1 - x0), 62 / Math.max(1, y1 - y0), .9);
+          ops.push('0.05 0.1 0.35 RG 1.2 w 1 J 1 j ' + o.s.filter(a => a.length > 1).map(a => a.map((q, n) => `${(x + 8 + (q[0] - x0) * k).toFixed(1)} ${(y + 6 + (y1 - q[1]) * k).toFixed(1)} ${n ? 'l' : 'm'}`).join(' ')).join(' ') + ' S 0 J 0 j'); }
+        rect(x, y, cw, 0.8, '0 0 0'); txt(x, y - 11, o.l, 8.5); }); y -= 22; return api; },
       sign(labels) { need(70); y -= 45; const cw = (W - 2 * M - 40) / labels.length; labels.forEach((l, i) => { const x = M + i * (cw + 20); rect(x, y, cw, 0.8, '0 0 0'); txt(x, y - 11, l, 8.5); }); y -= 20; return api; },
       build() {
         pages.push(ops);
