@@ -3193,10 +3193,10 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const sicher = fn => { try { fn(); } catch (e) { console.error(e); if (app.wz.offen || app.wz.laeuft()) app.wz.abbruch(); app.hinweis(e.message || 'Das ging nicht.', 'fehler'); } };
     /* Bewegungen auf ein Bild bündeln */
     const spuele = () => { if (geplant) { clearTimeout(geplant.t); cancelAnimationFrame(geplant.r); geplant = 0; } const e = wartend; wartend = null; if (e) sicher(() => { app.wz.lev = e; app.wz.beweg(e); }); };
-    const plane = ev => { wartend = ev; if (!geplant) geplant = { r: requestAnimationFrame(spuele), t: setTimeout(spuele, 60) }; };
+    const plane = ev => { wartend = ev; if (!geplant) geplant = { r: requestAnimationFrame(() => { spuele(); const A = app.ansicht; if (A && A._neu) A.zeichneJetzt(); /* noch in diesem Bild zeigen, sonst hinkt alles ein Bild hinterher */ }), t: setTimeout(spuele, 60) }; };
     const druck = ev => { spuele(); const t = performance.now(), nah = t - klick.t < 380 && Math.hypot(ev.x - klick.x, ev.y - klick.y) < (ev.art === 'touch' ? 24 : 6); klick = { t, x: ev.x, y: ev.y, n: nah ? klick.n + 1 : 1 }; sicher(() => { app.wz.lev = ev; if (klick.n === 1 || klick.n > 3) app.wz.runter(ev); else if (klick.n === 2) app.wz.doppelt(ev); else app.wz.dreifach(ev); }); };
     const menue = ev => { sicher(() => { if (app.wzName !== 'auswahl' && app.wz.laeuft()) return app.wz.abbruch(); const o = oben(ev.x, ev.y, ev.art === 'touch'); if (o && !app.auswahl.has(o.k)) app.waehle(mitKurve(o.k)); else if (!o) app.waehle([]); app.wz.a = null; app.melde('kontextmenue', { x: ev.x, y: ev.y }); }); };
-    const fingerNav = () => app.halten.nav || (app.wzName === 'auswahl' ? !app.halten.rahmen : stiftDa || !!(warte && app.wz.leer && app.wz.leer(warte)));
+    const fingerNav = () => app.halten.nav || !(warte && app.wz.fasst && app.wz.fasst(warte)) && (app.wzName === 'auswahl' ? !app.halten.rahmen : stiftDa || !!(warte && app.wz.leer && app.wz.leer(warte)));
     c.addEventListener('pointerdown', e => {
       const f = document.activeElement; if (f && f !== document.body && f.blur) f.blur(); e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* künstliches Ereignis */ } const p = ort(e);
       /* Stift hat Vorrang: aufliegende Hand zählt nicht, solange er aufsitzt */
@@ -4412,7 +4412,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     return l.sort((x, y) => x.note - y.note);
   };
   WZ.kette = class extends Wz {
-    get hilfe() { return !this.stufe ? this.kan ? 'Maßkette: ersten Punkt anklicken.' : 'Ersten Punkt anklicken.' : this.l.length ? 'Nächsten Punkt der Maßkette anklicken oder „Fertig“.' : 'Zweiten Punkt anklicken. Das Maß bleibt stehen.'; }
+    get hilfe() { return !this.stufe ? this.kan ? 'Maßkette: ersten Punkt anklicken.' : mo().masse.length ? 'Ersten Punkt anklicken. Steht ein Maß im Weg: anfassen und wegziehen.' : 'Ersten Punkt anklicken.' : this.l.length ? 'Nächsten Punkt der Maßkette anklicken oder „Fertig“.' : 'Zweiten Punkt anklicken. Das Maß bleibt stehen.'; }
     constructor(...a) { super(...a); this.kan = false; this.l = []; this.alt = null; }
     neu() { this.von = this.va = this.neuAn = null; this.l = []; }
     /* Kette: Fußpunkt und Richtung der gemeinsamen Maßlinie */
@@ -4438,7 +4438,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* ab dem letzten Punkt der Kette weitermessen */
     weiter() { const z = this.l[this.l.length - 1]; this.von = z.bf.p; this.va = z.bf.va; this.stand(1); }
     /* letzte Messung noch unverändert da? */
-    da() { const a = this.alt; return !!a && a.l.every(z => { const x = mo().masse.find(q => q.id === z.id), o = x && mo().massLage(x); return o && V.dist(o.a, z.a) < .01 && V.dist(o.b, z.b) < .01 && V.dist(o.b1, z.b1) < .01; }); }
+    da() { const a = this.alt; return !!a && a.l.every(z => { const x = mo().masse.find(q => q.id === z.id), o = x && mo().massLage(x); if (!o || V.dist(o.a, z.a) > .01 || V.dist(o.b, z.b) > .01) return false; z.b1 = o.b1; /* Maßlinie darf verschoben sein */ return true; }); }
     kette() { this.kan = !this.kan; if (!this.kan) { if (this.stufe && this.l.length) this.fertig(); else this.stand(this.stufe); } else this.stand(this.stufe); }
     fertig() { this.kan = false; this.neu(); this.stand(0); }
     abbruch() { this.kan = false; super.abbruch(); }
@@ -4453,6 +4453,43 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     }
   };
   app.werkzeuge.push({ name: 'kette', titel: 'Messen', taste: 'T', gruppe: 'messen', hilfe: 'Zwei Punkte anklicken, das Maß bleibt stehen.' });
+
+  /* ---------- Maßlinie anfassen und verschieben (Wählen, Bewegen, Messen); die ganze Maßkette geht mit ---------- */
+  const lage = id => { const x = mo().masse.find(q => q.id === id); return x && mo().sichtbar(x) ? mo().massLage(x) : null; };
+  /* Zahl oder Maßlinie unter dem Zeiger; linie(): darf die Linie selbst gegriffen werden? */
+  const greif = (ev, linie) => {
+    const A = an(), t = ev.art === 'touch', K = A._kam(); for (const k of A._kaesten) { if (!/^mass:/.test(k.key)) continue; const c = Math.cos(k.w), s = Math.sin(k.w), x = (ev.x - k.x) * c + (ev.y - k.y) * s, y = (ev.y - k.y) * c - (ev.x - k.x) * s, r = t ? 9 : 2; if (Math.abs(x) <= k.b + r && Math.abs(y) <= k.h + r) { const id = +k.key.slice(5), o = lage(id); if (o) return { id, p: V.lerp(o.a1, o.b1, .5) }; } }
+    let b = null; for (const m of mo().masse) { const o = lage(m.id); if (!o || o.l < .01) continue; const q = A._streckePx(K, o.a1, o.b1, ev.x, ev.y); if (q && q.px <= (t ? 14 : 6) && (!b || q.px < b.px)) b = { id: m.id, px: q.px, p: q.p }; } return b && linie(ev, b.id) ? b : null;
+  };
+  const reihe = id => { const l = new Map(mo().masse.map(m => [m.id, lage(m.id)]).filter(x => x[1] && x[1].l > .01)), r = V.norm(V.sub(l.get(id).b1, l.get(id).a1)), s = new Set([id]); let neu = true; while (neu) { neu = false; for (const [i, o] of l) { if (s.has(i) || !V.parallel(V.norm(V.sub(o.b1, o.a1)), r)) continue; if ([...s].some(j => [o.a1, o.b1].some(p => V.dist(p, l.get(j).a1) < .5 || V.dist(p, l.get(j).b1) < .5))) { s.add(i); neu = true; } } } return s; };
+  const ziehe = (z, ev) => {
+    const A = an(), X = ev.x - z.dx, Y = ev.y - z.dy, s = A.strahl(X, Y), mm = A.pixelMm(z.g), B0 = A.bild(z.B); let b = null;
+    for (const q of z.ri) { const e = A.bild(V.addS(z.B, q, 40 * mm)); if (Math.hypot(e[0] - B0[0], e[1] - B0[1]) < 7) continue; const h = Z3.geradeGerade(z.B, q, s.o, s.d); if (!h) continue; const c = A.bild(h.p), d = Math.hypot(c[0] - X, c[1] - Y) - (z.q === q ? 12 : 0); if (!b || d < b.d) b = { d, q, p: h.p }; }
+    if (!b) return; z.q = b.q; const v = V.sub(b.p, z.g); z.w.live(z.ids.size > 1 ? 'Maßkette verschieben' : 'Maß verschieben', () => { mo().beruehre('meta'); mo().masse = mo().masse.map(x => z.ids.has(x.id) ? Object.assign({}, x, { v: V.add(x.v, v) }) : x); }); A.zeichne();
+  };
+  const fassbar = (n, linie) => {
+    const K0 = WZ[n]; WZ[n] = class extends K0 {
+      fasst(ev) { return !super.laeuft() && !(app.halten && app.halten.shift) && !ev.shift ? greif(ev, (e, id) => linie(this, e, id)) : null; }
+      laeuft() { return !!this.zug || super.laeuft(); }
+      runter(ev) {
+        const g = this.fasst(ev); if (!g) return super.runter(ev); const o = lage(g.id), r = V.norm(V.sub(o.b1, o.a1)), c = an().bild(g.p), B = V.addS(o.a, r, V.dot(V.sub(g.p, o.a), r)), ri = [], dazu = d => { const q = V.addS(d, r, -V.dot(d, r)); if (V.len(q) > .5 && !ri.some(x => V.parallel(x, V.norm(q)))) ri.push(V.norm(q)); };
+        if (V.dist(g.p, B) > .5) dazu(V.norm(V.sub(g.p, B))); for (const d of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) dazu(d); this.zug = { w: this, id: g.id, ids: reihe(g.id), g: g.p, B, ri, q: ri[0], dx: ev.x - c[0], dy: ev.y - c[1], an: false }; this.f = null; an().schwebe = 'mass:' + g.id; this.bild();
+      }
+      beweg(ev) {
+        if (this.zug) { if (ev.gezogen && ev.unten !== false) { this.zug.an = true; ziehe(this.zug, ev); } return; } super.beweg(ev); if (ev.art === 'touch') return;
+        const g = !ev.unten && this.fasst(ev), c = an().canvas; if (g) { this.f = null; this.bild(); an().schwebe = 'mass:' + g.id; c.style.cursor = 'move'; this.hand = true; } else if (this.hand) { this.hand = false; if (/^mass:/.test(an().schwebe || '')) an().schwebe = null; c.style.cursor = this.zeiger || 'crosshair'; }
+      }
+      hoch(ev) {
+        const z = this.zug; if (!z) return super.hoch(ev); if (z.an) this.beweg(Object.assign({}, ev, { unten: true, gezogen: true })); this.zug = null; an().schwebe = null; if (z.an) { if (this.offen) this.fest(); } else if (n !== 'kette') app.waehle(['mass:' + z.id]); this.bild();
+      }
+      abbruch(...a) { if (!this.zug) return super.abbruch(...a); this.zug = null; an().schwebe = null; if (this.offen) { this.offen = false; mo().abbruch(); } this.bild(); }
+      ende() { if (this.zug) this.abbruch(); if (an()) an().schwebe = null; super.ende(); }
+    };
+  };
+  const obenMass = (w, ev, id) => { const o = Z3.oben(ev.x, ev.y, ev.art === 'touch'); return !!o && o.k === 'mass:' + id; };
+  fassbar('auswahl', obenMass); fassbar('schieben', obenMass);
+  /* beim Messen haben Ecken und Kanten Vorrang vor der Maßlinie */
+  fassbar('kette', (w, ev) => { const f = w.fange(ev); return !f || !/^(ecke|mitte|schnittpunkt|kante)$/.test(f.art); });
 })(window);
 
 </script>
@@ -5578,7 +5615,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
     strecken: ['Strecken', ['Teil antippen, dann an einem grünen Punkt ziehen.', 'Nach außen wird es länger, nach innen kürzer. Die andere Seite bleibt stehen.', 'An anderen Teilen rastet es ein. Genaues Maß: oben eintragen.', '„Ganzes wählen“ streckt das ganze Möbel, die Holzdicken bleiben.']],
     drehen: ['Drehen', ['1. Drehpunkt am Teil antippen.', '2. Eine Richtung antippen.', '3. Drehen und wieder antippen.', 'Einfacher: Teil wählen und unten „Drehen“ (Vierteldrehung) oder „Kippen“ drücken.']],
     farbe: ['Holz', ['Oben die Holzart aussuchen, dann die Teile antippen.', '„Farben …“ zeigt auch Lack, Glas und Metall.']],
-    kette: ['Messen', ['Zwei Punkte antippen: Das Maß bleibt in der Zeichnung stehen. An Ecken und Kanten rastet es ein.', '„Maßkette“ unten: weitere Punkte antippen, alle Maße stehen in einer Reihe. Beginnst du am Ende des letzten Maßes, geht es dort weiter. „Fertig“ beendet sie.', '„Andere Seite“ legt die Maßlinie woanders hin.', 'Ändert sich ein Teil, ändert sich das Maß mit.', 'Löschen: mit „Wählen“ die Zahl antippen, dann „Löschen“.']],
+    kette: ['Messen', ['Zwei Punkte antippen: Das Maß bleibt in der Zeichnung stehen. An Ecken und Kanten rastet es ein.', '„Maßkette“ unten: weitere Punkte antippen, alle Maße stehen in einer Reihe. Beginnst du am Ende des letzten Maßes, geht es dort weiter. „Fertig“ beendet sie.', 'Steht ein Maß im Weg: Zahl oder Linie anfassen und wegziehen, die ganze Kette geht mit.', 'Ändert sich ein Teil, ändert sich das Maß mit.', 'Löschen: mit „Wählen“ die Zahl antippen, dann „Löschen“.']],
     orbit: ['Ansicht', ['Ziehen dreht die Ansicht um dein Bauteil.', 'Zwei Finger verschieben und vergrößern.', 'Das Symbol oben mit dem Rahmen zeigt wieder alles.']],
     einsetzen: ['Teil einsetzen', ['Auf die Stelle tippen, an die das Teil soll.', 'An anderen Teilen haftet es von selbst, die Berührung leuchtet grün.', '„Drehen“ unten dreht es vorher um 90°.']],
     rechteck: ['Rechteck', ['Eine Ecke und die Gegenecke antippen.', 'Danach mit „Hochziehen“ zum Körper machen.']], linie: ['Linie', ['Punkte nacheinander antippen.', 'Schließt sich die Linie, entsteht eine Fläche.']], kreis: ['Kreis', ['Mitte antippen, dann den Rand.']], druecken: ['Hochziehen', ['Fläche anfassen und ziehen, so wird sie zum Körper.', 'In einen Körper hinein gedrückt entsteht eine Vertiefung oder ein Loch.']]
