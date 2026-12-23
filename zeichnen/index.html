@@ -376,6 +376,8 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
   }
   Z3.Def = Def;
 
+  /* Kasten der eigenen Geometrie einer Def (gemerkt je Stand) */
+  const KA = new WeakMap(); Z3.kastenVon = d => { let k = KA.get(d); if (k && k.rev === d.geo.grev) return k.g; let g = null; if (d.geo.v.size) { g = { min: [1e300, 1e300, 1e300], max: [-1e300, -1e300, -1e300] }; for (const p of d.geo.v.values()) [p.x, p.y, p.z].forEach((q, i) => { if (q < g.min[i]) g.min[i] = q; if (q > g.max[i]) g.max[i] = q; }); } KA.set(d, { rev: d.geo.grev, g }); return g; };
   const META = ['mat', 'ebenen', 'masse', 'texte', 'hilfen', 'schnitte', 'bilder', 'szenen', 'info'];
   class Modell {
     constructor() {
@@ -431,6 +433,11 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
       const eb = new Map(this.ebenen.map(e => [e.id, e.sichtbar !== false]));
       const los = (d, m, pfad, mat) => { if (fn(d, m, pfad, mat) === false) return; for (const k of d.kinder) { if (!alles && (k.hid || eb.get(k.ebene || 0) === false)) continue; const u = this.defs.get(k.def); if (u) los(u, M.mal(m, k.m), pfad.concat(k.id), k.mat || mat); } };
       los(this.wurzel, M.eins(), [], 0);
+    }
+    /* Maß {a, b, v, r?, va?, vb?}: aktuelle Lage {a, b, a1, b1 (Maßlinie), l}. va/vb = {pfad, t} hängen am Teil und wandern mit; r = feste Richtung (Maßkette). null = Teil fehlt oder ist ausgeblendet */
+    massLage(x) {
+      const ort = (q, p) => { if (!q) return p; let d = this.wurzel, m = M.eins(); for (const i of q.pfad) { const k = d && d.kinder.find(y => y.id === i); if (!k || !this.sichtbar(k)) return null; m = M.mal(m, k.m); d = this.defs.get(k.def); } const g = d && Z3.kastenVon(d); return g ? M.punkt(m, [0, 1, 2].map(i => g.min[i] + q.t[i] * Math.max(g.max[i] - g.min[i], 1))) : null; };
+      const a = ort(x.va, x.a), b = ort(x.vb, x.b); if (!a || !b) return null; const a1 = V.add(a, x.v), b1 = x.r ? V.addS(a1, x.r, V.dot(V.sub(b, a), x.r)) : V.add(b, x.v); return { a, b, a1, b1, l: V.dist(a1, b1) };
     }
     sichtbar(o) { if (o.hid) return false; if (!o.ebene) return this.ebenen[0].sichtbar !== false; const e = this.ebenen.find(x => x.id === o.ebene); return !e || e.sichtbar !== false; }
     material(id) { return id ? this.mat.find(m => m.id === id) || null : null; }
@@ -1834,7 +1841,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       const K = { b, h, w, r, u, e, D, ortho: !!k.ortho, S }, ty = K.ortho ? k.hoehe / 2 : Math.tan((k.fov || 35) * Math.PI / 360), tx = ty * b / h; K.tx = tx; K.ty = ty;
       let d0 = 1e300, d1 = -1e300; const nimm = p => { const d = (p[0] - e[0]) * w[0] + (p[1] - e[1]) * w[1] + (p[2] - e[2]) * w[2]; if (d < d0) d0 = d; if (d > d1) d1 = d; };
       if (S.hat) for (const p of ecken8(S.min, S.max)) nimm(p); nimm(k.ziel); nimm([0, 0, 0]);
-      const mo = this.modell; for (const x of mo.masse) { nimm(x.a); nimm(x.b); nimm(V.add(x.a, x.v)); nimm(V.add(x.b, x.v)); } for (const x of mo.texte) { nimm(x.p); nimm(V.add(x.p, x.v)); } for (const x of mo.bilder) if (mo.sichtbar(x)) for (const p of [[0, 0, 0], [x.b, 0, 0], [0, x.h, 0], [x.b, x.h, 0]]) nimm(M.punkt(x.m, p));
+      const mo = this.modell; for (const x of mo.masse) { const o = mo.massLage(x); if (o) { nimm(o.a); nimm(o.b); nimm(o.a1); nimm(o.b1); } } for (const x of mo.texte) { nimm(x.p); nimm(V.add(x.p, x.v)); } for (const x of mo.bilder) if (mo.sichtbar(x)) for (const p of [[0, 0, 0], [x.b, 0, 0], [0, x.h, 0], [x.b, x.h, 0]]) nimm(M.punkt(x.m, p));
       let vz = 0; for (const v of this.vorschau || []) { if (++vz > 400) break; if (!v.p) continue; if (typeof v.p[0] === 'number') nimm(v.p); else for (let i = 0; i < v.p.length && i < 3000; i++) nimm(v.p[i]); }
       K.d0 = d0; K.d1 = d1; K.gross = S.hat ? V.dist(S.min, S.max) : 5000;
       if (K.ortho) { K.boden = Math.max(K.gross * 4, Math.hypot(tx, ty) * 8); const q = Math.max(d1 - d0, D, K.boden * 1.7) + 1000; K.nah = d0 - q * .6; K.weit = d1 + q * .6; K.nahW = 0; }
@@ -2168,8 +2175,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         else { const g = this._pmm(K, x.p) * 5; for (const d of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) Q.dazu(V.addS(x.p, d, -g), V.addS(x.p, d, g), c, 1.6); }
       }
       for (const x of mo.masse) {
-        if (!mo.sichtbar(x)) continue; const s = 'mass:' + x.id, c = wahl(s, farbe(c0, .85)), b = A.has(s) ? 2 : 1.1, a1 = V.add(x.a, x.v), b1 = V.add(x.b, x.v), l = V.len(x.v), n = V.norm(x.v), r = V.norm(V.sub(b1, a1)); Q.dazu(a1, b1, c, b);
-        for (const [p, q] of [[x.a, a1], [x.b, b1]]) { const m = this._pmm(K, q); if (l > m * 4) Q.dazu(V.addS(p, n, Math.min(m * 3, l * .3)), V.addS(q, n, m * 5), farbe(c, c[3] * .6), 1); const d = V.mul(V.norm(V.add(r, l ? n : [0, 0, 1])), m * 5.5); Q.dazu(V.sub(q, d), V.add(q, d), c, b + .8); }
+        const o = mo.sichtbar(x) && mo.massLage(x); if (!o || o.l < .01) continue; const s = 'mass:' + x.id, c = wahl(s, farbe(c0, .85)), b = A.has(s) ? 2 : 1.1, { a1, b1 } = o, r = V.norm(V.sub(b1, a1)); Q.dazu(a1, b1, c, b);
+        for (const [p, q] of [[o.a, a1], [o.b, b1]]) { const m = this._pmm(K, q), l = V.dist(p, q), n = V.norm(V.sub(q, p)); if (l > m * 4) Q.dazu(V.addS(p, n, Math.min(m * 3, l * .3)), V.addS(q, n, m * 5), farbe(c, c[3] * .6), 1); const d = V.mul(V.norm(V.add(r, l ? n : [0, 0, 1])), m * 5.5); Q.dazu(V.sub(q, d), V.add(q, d), c, b + .8); }
       }
       for (const x of mo.texte) { if (!mo.sichtbar(x)) continue; const s = 'text:' + x.id; if (V.len(x.v) > .01) Q.dazu(x.p, V.add(x.p, x.v), wahl(s, farbe(c0, .85)), A.has(s) ? 2 : 1.1); }
     }
@@ -2182,8 +2189,11 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         c.save(); if (P && !this.stil.roentgen && ++zahl < 150 && this._zu(K, P)) c.globalAlpha = .38; c.translate(x, y); c.rotate(w); c.fillStyle = F.schild; c.strokeStyle = sel ? css(BLAU) : h === key ? 'rgba(64,150,255,.9)' : F.rand; c.lineWidth = sel ? 1.6 : 1; rund(c, -b / 2, -g / 2, b, g, 4); c.fill(); c.stroke(); c.fillStyle = sel ? css(BLAU) : f || F.text; z.forEach((q, i) => c.fillText(q, 0, (i - (z.length - 1) / 2) * 15 + .5)); c.restore(); if (key) kae.push({ key, x, y, w, b: b / 2, h: g / 2 });
       };
       for (const x of mo.masse) {
-        if (!mo.sichtbar(x)) continue; const a = V.add(x.a, x.v), b = V.add(x.b, x.v), p = this._bild(K, a), q = this._bild(K, b), m = V.lerp(a, b, .5), z = this._bild(K, m); if (!vorn(z)) continue; let w = p[2] > 0 && q[2] > 0 ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0; if (w > Math.PI / 2 + 1e-6) w -= Math.PI; if (w <= -Math.PI / 2 + 1e-6) w += Math.PI; if (Math.abs(w - Math.PI / 2) < 1e-3) w = -Math.PI / 2;
-        if (!o.rein && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14 && !A.has('mass:' + x.id)) continue; schild('mass:' + x.id, x.text || this._laenge(V.dist(x.a, x.b)), z[0], z[1], w, m);
+        const o2 = mo.sichtbar(x) && mo.massLage(x); if (!o2 || o2.l < .01) continue; const a = o2.a1, b = o2.b1, p = this._bild(K, a), q = this._bild(K, b), m = V.lerp(a, b, .5), z = this._bild(K, m); if (!vorn(z)) continue; let w = p[2] > 0 && q[2] > 0 ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0; if (w > Math.PI / 2 + 1e-6) w -= Math.PI; if (w <= -Math.PI / 2 + 1e-6) w += Math.PI; if (Math.abs(w - Math.PI / 2) < 1e-3) w = -Math.PI / 2;
+        if (!o.rein && Math.hypot(q[0] - p[0], q[1] - p[1]) < 4 && !A.has('mass:' + x.id)) continue; const t = x.text || this._laenge(o2.l), pl = Math.hypot(q[0] - p[0], q[1] - p[1]); c.font = '500 12.5px' + SCH;
+        /* passt die Zahl nicht zwischen die Striche: daneben, weg vom Teil */
+        if (pl < c.measureText(t).width + 16) { const g = this._bild(K, V.lerp(o2.a, o2.b, .5)); let nx = -(q[1] - p[1]) / pl, ny = (q[0] - p[0]) / pl; if (nx * (z[0] - g[0]) + ny * (z[1] - g[1]) < 0) { nx = -nx; ny = -ny; } z[0] += nx * 17; z[1] += ny * 17; }
+        schild('mass:' + x.id, t, z[0], z[1], w, m);
       }
       for (const x of mo.texte) { if (!mo.sichtbar(x)) continue; const q = V.add(x.p, x.v), z = this._bild(K, q), a = this._bild(K, x.p); if (V.len(x.v) > .01 && a[2] > K.nahW) { c.fillStyle = A.has('text:' + x.id) ? css(BLAU) : F.text; c.globalAlpha = this._zu(K, x.p) ? .35 : 1; c.beginPath(); c.arc(a[0], a[1], 3, 0, 7); c.fill(); c.globalAlpha = 1; } if (vorn(z)) schild('text:' + x.id, x.text, z[0], z[1], 0, V.len(x.v) > .01 ? null : q, null, V.len(x.v) > .01 && a[2] > 0 ? (z[0] >= a[0] ? 1 : -1) : 0); }
       if (!o.rein) {
@@ -2318,7 +2328,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         const r = V.norm(h.bis ? V.sub(h.bis, h.p) : h.r); if (h.bis) { const q = this._streckePx(K, h.p, h.bis, x, y); if (q && q.px <= rad) dazu('hilfe', h.id, frei(q), { r }); continue; }
         const g = K.gross * 4 + (K.ortho ? K.boden * 2 : K.weit), m = V.addS(h.p, r, V.dot(V.sub(K.e, h.p), r)), q = naeher(this._streckePx(K, V.addS(m, r, -g), V.addS(m, r, g), x, y)); if (q && q.px <= rad) { const z = Z3.geradeGerade(h.p, r, s.o, s.d); if (z && q.px < 1.5) q.p = z.p; dazu('hilfe', h.id, frei(q), { r }); }
       }
-      if (will('mass')) for (const m of mo.masse) if (mo.sichtbar(m)) { const a = V.add(m.a, m.v), b = V.add(m.b, m.v), k = kasten('mass:' + m.id, V.lerp(a, b, .5)), q = naeher(this._streckePx(K, a, b, x, y), this._streckePx(K, m.a, a, x, y), this._streckePx(K, m.b, b, x, y)); dazu('mass', m.id, k || (q && q.px <= rad ? frei(q) : null)); }
+      if (will('mass')) for (const m of mo.masse) { const o = mo.sichtbar(m) && mo.massLage(m); if (!o) continue; const a = o.a1, b = o.b1, k = kasten('mass:' + m.id, V.lerp(a, b, .5)), q = naeher(this._streckePx(K, a, b, x, y), this._streckePx(K, o.a, a, x, y), this._streckePx(K, o.b, b, x, y)); dazu('mass', m.id, k || (q && q.px <= rad ? frei(q) : null)); }
       if (will('text')) for (const m of mo.texte) if (mo.sichtbar(m)) { const b = V.add(m.p, m.v), q = this._streckePx(K, m.p, b, x, y); dazu('text', m.id, kasten('text:' + m.id, b) || (q && q.px <= rad ? frei(q) : null)); }
       if (will('schnitt') && st.schnittZeigen) for (const m of mo.schnitte) { const e = this._rahmen(m).e; dazu('schnitt', m.id, naeher(...[0, 1, 2, 3].map(i => this._streckePx(K, e[i], e[(i + 1) % 4], x, y))), { n: V.norm(m.n) }); }
       if (will('bild')) for (const b of mo.bilder) if (mo.sichtbar(b)) { const n = M.normale(b.m, [0, 0, 1]), t = Z3.strahlEbene(s.o, s.d, n, V.dot(n, [b.m[12], b.m[13], b.m[14]])); if (t == null || t < K.nahW) continue; const p = V.addS(s.o, s.d, t), q = M.punkt(M.inv(b.m), p); if (q[0] < 0 || q[1] < 0 || q[0] > b.b || q[1] > b.h || K.schnitt && V.dot(K.schnitt.n, p) > K.schnitt.w) continue; dazu('bild', b.id, frei({ px: 0, p, t: V.dot(V.sub(p, K.e), K.w) }), { n }); }
@@ -2469,7 +2479,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const tief = (u, mm) => { for (const q of u.geo.v.values()) nimm(M.punkt(mm, [q.x, q.y, q.z])); for (const k of u.kinder) tief(m.defs.get(k.def), M.mal(mm, k.m)); };
     for (const k of d.kinder) if (g.i.has(k.id)) tief(m.defs.get(k.def), M.mal(W0, k.m));
     const wi = lokal ? M.inv(m.aktivMatrix()) : M.eins(), w = p => nimm(M.punkt(wi, p));
-    for (const x of m.masse) if (g.mass.has(x.id)) { w(x.a); w(x.b); } for (const x of m.texte) if (g.text.has(x.id)) w(x.p); for (const x of m.hilfen) if (g.hilfe.has(x.id)) w(x.p);
+    for (const x of m.masse) if (g.mass.has(x.id)) { const o = m.massLage(x); if (o) { w(o.a); w(o.b); } } for (const x of m.texte) if (g.text.has(x.id)) w(x.p); for (const x of m.hilfen) if (g.hilfe.has(x.id)) w(x.p);
     for (const x of m.schnitte) if (g.schnitt.has(x.id)) w(x.p); for (const x of m.bilder) if (g.bild.has(x.id)) for (const q of [[0, 0, 0], [x.b, 0, 0], [0, x.h, 0], [x.b, x.h, 0]]) w(M.punkt(x.m, q));
     return ok ? { min: A, max: B } : null;
   };
@@ -2498,14 +2508,20 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   });
   const setzAlle = o => { const m = app.modell, d = akt(), s = g(); for (const e of s.e) d.geo.aendereKante(e, o); for (const f of s.f) d.geo.aendereFlaeche(f, o); for (const i of s.i) m.aendereInst(d, i, o); meta(s, x => Object.assign({}, x, o)); };
   const meta = app.metaAendern = (s, fn) => { const m = app.modell; for (const a in LISTE) if (s[a].size) { m.beruehre('meta'); m[LISTE[a]] = m[LISTE[a]].map(x => s[a].has(x.id) ? fn(x, a) : x).filter(Boolean); } };
-  const matrixAuf = app.matrixAuf = (s, w) => meta(s, (x, a) => { const p = q => M.punkt(w, q), r = q => M.richt(w, q); return Object.assign({}, x, a === 'mass' ? { a: p(x.a), b: p(x.b), v: r(x.v) } : a === 'text' ? { p: p(x.p) } : a === 'hilfe' ? Object.assign({ p: p(x.p) }, x.r ? { r: V.norm(r(x.r)) } : {}, x.bis ? { bis: p(x.bis) } : {}) : a === 'schnitt' ? { p: p(x.p), n: M.normale(w, x.n) } : { m: M.mal(w, x.m) }); });
+  /* Maß an Teilen: Bewegt sich das Teil mit, dreht nur der Abstand; wird das Maß allein geschoben, ändert sich nur der Abstand der Maßlinie */
+  const massAuf = (x, w, s, p, r) => {
+    if (!x.va && !x.vb) return Object.assign({ a: p(x.a), b: p(x.b), v: r(x.v) }, x.r ? { r: V.norm(r(x.r)) } : {});
+    const mit = [x.va, x.vb].every(q => !q || q.pfad.some(i => s.i.has(i))); if (mit) return Object.assign({ a: p(x.a), b: p(x.b), v: r(x.v) }, x.r ? { r: V.norm(r(x.r)) } : {});
+    const o = app.modell.massLage(x); if (!o) return {}; const e = V.norm(V.sub(o.b1, o.a1)), mi = V.lerp(o.a1, o.b1, .5), d = V.sub(p(mi), mi); return { v: V.add(x.v, V.addS(d, e, -V.dot(d, e))) };
+  };
+  const matrixAuf = app.matrixAuf = (s, w) => meta(s, (x, a) => { const p = q => M.punkt(w, q), r = q => M.richt(w, q); return Object.assign({}, x, a === 'mass' ? massAuf(x, w, s, p, r) : a === 'text' ? { p: p(x.p) } : a === 'hilfe' ? Object.assign({ p: p(x.p) }, x.r ? { r: V.norm(r(x.r)) } : {}, x.bis ? { bis: p(x.bis) } : {}) : a === 'schnitt' ? { p: p(x.p), n: M.normale(w, x.n) } : { m: M.mal(w, x.m) }); });
   /* Auswahl mit einer Welt-Matrix bewegen */
   app.bewege = w => { const m = app.modell, d = akt(), s = g(), K0 = m.aktivMatrix(), l = M.mal(M.inv(K0), M.mal(w, K0)); if (s.e.size || s.f.size) K().verschiebe(d.geo, { v: new Set(), e: s.e, f: s.f }, l); for (const k of d.kinder.slice()) if (s.i.has(k.id)) m.aendereInst(d, k.id, { m: M.mal(l, k.m) }); matrixAuf(s, w); };
   /* Kopie der Auswahl mit Welt-Matrix; gibt neue Schlüssel zurück */
   app.kopiereMit = w => { const m = app.modell, d = akt(), s = g(), K0 = m.aktivMatrix(), l = M.mal(M.inv(K0), M.mal(w, K0)), neu = [];
     if (s.e.size || s.f.size) { const r = K().kopiere(d.geo, { e: s.e, f: s.f }, l, d.geo); for (const e of r.e) neu.push('e:' + e); for (const f of r.f) neu.push('f:' + f); }
     for (const k of d.kinder.slice()) if (s.i.has(k.id)) neu.push('i:' + m.neueInst(d, m.defs.get(k.def), M.mal(l, k.m), { name: k.name, ebene: k.ebene, mat: k.mat }).id);
-    for (const a in LISTE) for (const x of m[LISTE[a]].filter(x => s[a].has(x.id))) { m.beruehre('meta'); const y = Object.assign(Z3.klon(x), { id: m.neueId() }); if (a === 'schnitt') y.aktiv = false; m[LISTE[a]].push(y); const t = Object.fromEntries(Object.keys(s).map(q => [q, new Set()])); t[a].add(y.id); matrixAuf(t, w); neu.push(a + ':' + y.id); } return neu; };
+    for (const a in LISTE) for (const x of m[LISTE[a]].filter(x => s[a].has(x.id))) { m.beruehre('meta'); const y = Object.assign(Z3.klon(x), { id: m.neueId() }); if (a === 'schnitt') y.aktiv = false; if (a === 'mass') { const o = m.massLage(x); if (o) Object.assign(y, { a: o.a, b: o.b }); delete y.va; delete y.vb; } m[LISTE[a]].push(y); const t = Object.fromEntries(Object.keys(s).map(q => [q, new Set()])); t[a].add(y.id); matrixAuf(t, w); neu.push(a + ':' + y.id); } return neu; };
 
   const B = {};
   const bef = (name, titel, taste, fn, kann) => { B[name] = { name, titel, taste, fn, kann: kann || (() => true) }; };
@@ -2568,7 +2584,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     }
     const W0 = m.aktivMatrix(), kl = i => { const e = d.geo.e.get(i); return V.dist(M.punkt(W0, d.geo.p(e.a)), M.punkt(W0, d.geo.p(e.b))); };
     const fl = i => { const D = d.geo.dreiecke(i); let a = 0; for (let j = 0; j < D.length; j += 3) { const p = [0, 1, 2].map(q => M.punkt(W0, d.geo.p(D[j + q]))); a += V.len(V.cross(V.sub(p[1], p[0]), V.sub(p[2], p[0]))) / 2; } return a; };
-    if (n === 1 && s.mass.size) { r.art = 'mass'; r.titel = 'Maß'; const x = m.masse.find(q => s.mass.has(q.id)); r.zeilen.push(['Länge', app.format(V.dist(x.a, x.b))]); r.felder.push({ schluessel: 'text', name: 'Eigener Text', typ: 'text', wert: x.text || '' }); eb(); return r; }
+    if (n === 1 && s.mass.size) { r.art = 'mass'; r.titel = 'Maß'; const x = m.masse.find(q => s.mass.has(q.id)); const o = m.massLage(x); r.zeilen.push(['Länge', o ? app.format(o.l) : '–']); r.felder.push({ schluessel: 'text', name: 'Eigener Text', typ: 'text', wert: x.text || '' }); eb(); return r; }
     if (n === 1 && s.text.size) { r.art = 'text'; r.titel = 'Text'; r.felder.push({ schluessel: 'text', name: 'Text', typ: 'text', wert: m.texte.find(q => s.text.has(q.id)).text }); eb(); return r; }
     if (n === 1 && s.schnitt.size) { r.art = 'schnitt'; r.titel = 'Schnittebene'; const x = m.schnitte.find(q => s.schnitt.has(q.id)); r.felder.push({ schluessel: 'name', name: 'Name', typ: 'text', wert: x.name || '' }, { schluessel: 'aktiv', name: 'Aktiv', typ: 'haken', wert: !!x.aktiv }); return r; }
     if (n === 1 && s.bild.size) { r.art = 'bild'; r.titel = 'Bild / Unterlage'; const x = m.bilder.find(q => s.bild.has(q.id)); r.zeilen.push(['Breite', app.format(x.b)], ['Höhe', app.format(x.h)]); r.felder.push({ schluessel: 'name', name: 'Name', typ: 'text', wert: x.name || '' }, { schluessel: 'alpha', name: 'Deckkraft %', typ: 'text', wert: String(Math.round((x.alpha == null ? 1 : x.alpha) * 100)) }, { schluessel: 'fest', name: 'Gesperrt', typ: 'haken', wert: !!x.fest }); eb(); hid(); return r; }
@@ -2626,7 +2642,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       if (k === 'Delete' || k === 'Backspace') return tu('loeschen'); if (k === 'Enter') return tu('oeffnen'); if (k === ' ') { e.preventDefault(); return app.werkzeug('auswahl'); }
       if (/^[0-9<\[,.\-]$/.test(k) || ((k === 'x' || k === '*' || k === '/') && app.wz.nach && app.wz.kopierbar)) { const f = document.getElementById('massfeld'); if (f) { e.preventDefault(); f.focus(); f.value = k; } return; }
       if (e.altKey) return; if (l === 'z' && e.shiftKey) return tu('zoomAlles'); if (l === 'k') return tu('roentgen'); if (l === 'g') return tu('komponente');
-      const w = app.werkzeuge.find(x => x.taste && x.taste.toLowerCase() === l && !(x.name === 'skalieren' && !app.voll && Z3.Werkzeuge.strecken)); if (w) { e.preventDefault(); app.werkzeug(w.name); }
+      const w = app.werkzeuge.find(x => x.taste && x.taste.toLowerCase() === l && !(x.name === 'skalieren' && !app.voll && Z3.Werkzeuge.strecken) && !(x.name === 'massband' && !app.voll)); if (w) { e.preventDefault(); app.werkzeug(w.name); }
     });
     W.addEventListener('keyup', e => { if (app.wz && app.wz.tasteHoch) app.wz.tasteHoch(e); });
   }
@@ -3077,7 +3093,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     mache(v) { const o = this.von, ka = this.ka; const los = v => neuMeta('Hilfslinie', 'hilfen', ka ? { art: 'linie', p: V.add(o, v), r: ka } : { art: 'linie', p: o, r: V.norm(v), bis: V.add(o, v) }); los(v); this.merke(los); this.lv = v; }
     eingabe(t) { const d = app.lese(t); if (!d) return false; if (this.stufe) { if (!this.v || !V.len(this.v)) return false; this.mache(V.mul(V.norm(this.v), d)); this.neu(); this.stand(0); return true; } return super.eingabe(t); }
     nach(t) { const d = app.lese(t); return !!d && this.wieder(V.mul(V.norm(this.lv), d)); }
-    vor() { if (!this.stufe || !this.f) return []; const e = V.add(this.von, this.vek(this.f.p)); return [L([this.von, e], this.f.r && this.f.farbe, 1.5, true), { art: 'text', p: V.lerp(this.von, e, .5), linie: [this.von, e], text: app.format(V.dist(this.von, e)), farbe: DUNKEL }, ...(this.ka ? [L([V.addS(e, this.ka, -1e5), V.addS(e, this.ka, 1e5)], '#6b7280', 1, true)] : [])]; }
+    vor() { if (!this.stufe || !this.f || V.len(this.vek(this.f.p)) < .05) return []; const e = V.add(this.von, this.vek(this.f.p)); return [L([this.von, e], this.f.r && this.f.farbe, 1.5, true), { art: 'text', p: V.lerp(this.von, e, .5), linie: [this.von, e], text: app.format(V.dist(this.von, e)), farbe: DUNKEL }, ...(this.ka ? [L([V.addS(e, this.ka, -1e5), V.addS(e, this.ka, 1e5)], '#6b7280', 1, true)] : [])]; }
   });
   dazu('winkel', 'Winkelmesser', '', 'messen', '', class extends Figur {
     get hilfe() { return ['Scheitelpunkt anklicken.', 'Erste Richtung anklicken.', 'Zweite Richtung anklicken oder Winkel eintippen – es entsteht eine Hilfslinie.'][this.stufe]; }
@@ -4374,6 +4390,73 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
 </script>
 <script>
+/* Messen: Der Abstand bleibt als Maßlinie stehen, auf Wunsch als Maßkette. Die Maße hängen an den Teilen (Modell.massLage). */
+(function (W) {
+  'use strict';
+  const Z3 = W.Z3, app = Z3.app, V = Z3.V, M = Z3.M, WZ = Z3.Werkzeuge, { Wz, L } = Z3.WzHilfe, mo = () => app.modell, an = () => app.ansicht, GRAU = '#8b96a5', ABST = 34;
+  /* Punkt an einem Teil festmachen: Lage im Kasten des Teils (0…1), so wandert er beim Strecken mit */
+  const anker = f => {
+    const t = [f.t, f.fl].find(q => q && q.pfad && q.pfad.length); if (!t) return null; const d = mo().pfadDef(t.pfad), k = d && Z3.kastenVon(d); if (!k) return null;
+    const p = M.punkt(M.inv(mo().pfadMatrix(t.pfad)), f.p); return { pfad: t.pfad.slice(), t: [0, 1, 2].map(i => (p[i] - k.min[i]) / Math.max(k.max[i] - k.min[i], 1)) };
+  };
+  const ecken = (k, m) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => M.punkt(m, [0, 1, 2].map(a => i >> a & 1 ? k.max[a] : k.min[a])));
+  /* mögliche Seiten für die Maßlinie, beste zuerst: außen am Teil, gut sichtbar, nicht verdeckt */
+  const seiten = (a, b, anker) => {
+    const A = an(), r = V.norm(V.sub(b, a)), mi = V.lerp(a, b, .5), mm = A.pixelMm(mi), teile = [].concat(...anker.filter(Boolean).map(q => ecken(Z3.kastenVon(mo().pfadDef(q.pfad)), mo().pfadMatrix(q.pfad)))), g = mo().grenzen(), alles = g ? ecken(g, M.eins()) : [], l = [];
+    const weit = (P, d) => P.length ? Math.max(0, Math.max(...P.map(p => V.dot(p, d))) - Math.max(V.dot(a, d), V.dot(b, d))) : 0, pa = A.bild(a), pb = A.bild(b), pl = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1;
+    for (const x of [[0, 0, 1], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, -1]]) {
+      const q = V.addS(x, r, -V.dot(x, r)); if (V.len(q) < .5) continue; const d = V.norm(q); if (l.some(z => V.dot(z.d, d) > .99)) continue;
+      const e = weit(teile, d), v = V.mul(d, e + ABST * mm), z0 = A.bild(mi), z1 = A.bild(V.addS(mi, d, ABST * mm)), quer = Math.abs((z1[0] - z0[0]) * (pb[1] - pa[1]) - (z1[1] - z0[1]) * (pb[0] - pa[0])) / pl / ABST;
+      l.push({ d, v, note: Math.min(e / mm, 400) * 3 + Math.min(weit(alles, d) / mm, 400) * .3 - 120 * quer + (quer < .3 ? 500 : 0) + (A._zu(A._kam(), V.add(mi, v)) ? 300 : 0) + [.25, .5, .75].filter(i => { const s = A.bild(V.add(V.lerp(a, b, i), v)); return A.treffer(s[0], s[1], { radius: 1, arten: ['flaeche'] }).length; }).length * 60 });
+    }
+    return l.sort((x, y) => x.note - y.note);
+  };
+  WZ.kette = class extends Wz {
+    get hilfe() { return !this.stufe ? this.kan ? 'Maßkette: ersten Punkt anklicken.' : 'Ersten Punkt anklicken.' : this.l.length ? 'Nächsten Punkt der Maßkette anklicken oder „Fertig“.' : 'Zweiten Punkt anklicken. Das Maß bleibt stehen.'; }
+    constructor(...a) { super(...a); this.kan = false; this.l = []; this.alt = null; }
+    neu() { this.von = this.va = this.neuAn = null; this.l = []; }
+    /* Kette: Fußpunkt und Richtung der gemeinsamen Maßlinie */
+    linie() { const z = this.l[this.l.length - 1]; return z && { p: z.b1, r: z.r }; }
+    ende() { this.neu(); }
+    /* eben erst angeknüpft, der nächste Punkt liegt aber quer zur alten Maßlinie: doch eine neue Kette */
+    quer(p) { const k = this.neuAn && this.linie(); if (k && V.dist(p, this.von) > .05 && Math.abs(V.dot(V.sub(p, this.von), k.r)) < V.dist(p, this.von) * .7) { this.von = this.neuAn.p; this.va = this.neuAn.va; this.l = []; this.neuAn = null; } }
+    lang(p) { const k = this.linie(), d = V.sub(p, this.von); return k ? Math.abs(V.dot(d, k.r)) : V.len(d); }
+    zieh() { if (this.stufe && this.f) { const l = this.lang(this.f.p); app.mass('Länge', l > .05 ? app.format(l) : ''); } }
+    runter(ev) { this.eben = false; super.runter(ev); }
+    hoch(ev) { if (!this.eben) super.hoch(ev); }
+    punkt(f) {
+      /* Maßkette genau am Ende der letzten Messung begonnen: diese weiterführen */
+      if (!this.stufe && this.kan && this.da() && V.dist(this.alt.l[this.alt.l.length - 1].bf.p, f.p) < .5) { this.l = this.alt.l; this.seiten = this.alt.seiten; this.si = this.alt.si; this.neuAn = { p: f.p, va: anker(f) }; return this.weiter(); }
+      if (!this.stufe) { this.von = f.p; this.va = anker(f); return this.stand(1); }
+      this.quer(f.p); const l = this.lang(f.p); if (l < .05) return; this.neuAn = null; const k = this.linie(), a = this.von, va = this.va, vb = anker(f), r = k ? k.r : V.norm(V.sub(f.p, a)); let v;
+      if (k) v = V.sub(k.p, a); else { this.seiten = seiten(a, f.p, [va, vb]); this.si = 0; v = this.seiten[0].v; }
+      const id = mo().neueId(), x = { id, ebene: 0, a, b: f.p, v }; if (k) x.r = r; if (va) x.va = va; if (vb) x.vb = vb;
+      app.tue(k ? 'Maßkette' : 'Messen', () => { mo().beruehre('meta'); mo().masse.push(x); });
+      this.l.push({ id, a, b: f.p, r, b1: V.addS(V.add(a, v), r, V.dot(V.sub(f.p, a), r)), bf: { p: f.p, va: vb } }); this.eben = true; this.alt = { l: this.l, seiten: this.seiten, si: this.si };
+      if (this.kan) this.weiter(); else { this.neu(); this.stand(0); } app.mass('Länge', app.format(l));
+    }
+    /* ab dem letzten Punkt der Kette weitermessen */
+    weiter() { const z = this.l[this.l.length - 1]; this.von = z.bf.p; this.va = z.bf.va; this.stand(1); }
+    /* letzte Messung noch unverändert da? */
+    da() { const a = this.alt; return !!a && a.l.every(z => { const x = mo().masse.find(q => q.id === z.id), o = x && mo().massLage(x); return o && V.dist(o.a, z.a) < .01 && V.dist(o.b, z.b) < .01 && V.dist(o.b1, z.b1) < .01; }); }
+    kette() { this.kan = !this.kan; if (!this.kan) { if (this.stufe && this.l.length) this.fertig(); else this.stand(this.stufe); } else this.stand(this.stufe); }
+    fertig() { this.kan = false; this.neu(); this.stand(0); }
+    abbruch() { this.kan = false; super.abbruch(); }
+    /* Maßlinie auf die nächste Seite legen */
+    seite() {
+      if (!this.da()) return; const a = this.alt, s = a.seiten; a.si = this.si = (a.si + 1) % s.length; let p = V.add(a.l[0].a, s[a.si].v); const neu = new Map(); for (const z of a.l) { neu.set(z.id, V.sub(p, z.a)); p = z.b1 = V.addS(p, z.r, V.dot(V.sub(z.b, z.a), z.r)); }
+      app.tue('Maß andere Seite', () => { mo().beruehre('meta'); mo().masse = mo().masse.map(x => neu.has(x.id) ? Object.assign({}, x, { v: neu.get(x.id) }) : x); }); this.bild();
+    }
+    vor() {
+      if (!this.stufe) return []; const o = [{ art: 'punkt', p: this.von, farbe: '#2f9e44', form: 'kreis', gr: 8 }]; if (!this.f) return o; const k = this.linie(), p = this.f.p, l = this.lang(p); if (l < .05) return o;
+      const a = k ? k.p : this.von, b = k ? V.addS(a, k.r, V.dot(V.sub(p, this.von), k.r)) : p, x = an().bild(a), y = an().bild(b); o.push(L([a, b], '#4c8dff', 2)); if (k) o.push(L([p, b], GRAU, 1, true)); if (Math.hypot(x[0] - y[0], x[1] - y[1]) > 12) o.push({ art: 'text', p: V.lerp(a, b, .5), linie: [a, b], text: app.format(l) }); return o;
+    }
+  };
+  app.werkzeuge.push({ name: 'kette', titel: 'Messen', taste: 'T', gruppe: 'messen', hilfe: 'Zwei Punkte anklicken, das Maß bleibt stehen.' });
+})(window);
+
+</script>
+<script>
 /* Symbole: 24er-Raster, eine Strichstärke. Klasse a = Akzentfarbe, f = zart gefüllt, p = voller Punkt, w = Griff (Füllung Hintergrund). */
 (function (W) {
   'use strict';
@@ -4398,6 +4481,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     drehen: '<path class="a" d="M19.5 12a7.5 7.5 0 11-2.6-5.7"/><path class="a" d="M17.8 2.5l-.5 4.3-4.3-.4"/><circle class="p" cx="12" cy="12" r="1.5"/>',
     strecken: '<path class="f" d="M8 8.5h8v7H8z"/><path d="M8 8.5h8v7H8z"/><path class="a" d="M6 12H1.8M4 9.6L1.6 12 4 14.4M18 12h4.2M20 9.6l2.4 2.4-2.4 2.4"/>',
     skalieren: '<path class="f" d="M4 11h9v9H4z"/><path d="M4 7V4h3M10.5 4h3M17 4h3v3M20 10.5v3M20 17v3h-3"/><path class="a" d="M13 11l4.5-4.5M13.8 6.3h3.9v3.9"/>',
+    kette: '<path d="M2.5 12h19"/><path d="M2.5 7.5v9M10 7.5v9M21.5 7.5v9"/><path class="a" d="M1 13.5l3-3M8.5 13.5l3-3M20 13.5l3-3"/>',
     massband: '<path class="f" d="M3.5 11.5a5 5 0 0110 0V17h-10z"/><circle cx="8.5" cy="11.8" r="1.7"/><path class="a" d="M13.5 17H21v-3M16 17v-2M18.5 17v-2"/>',
     winkel: '<path d="M4 18.5h16.5"/><path class="f" d="M4.5 18.5a7.5 7.5 0 0115 0z"/><path class="a" d="M12 18.5l5-9.5M12 11v1.7"/>',
     mass: '<path d="M4 5v14M20 5v14"/><path class="a" d="M4 9.5h16M7 7L4.2 9.5 7 12M17 7l2.8 2.5L17 12"/><path d="M10 16h4"/>',
@@ -4500,7 +4584,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   Z3.Tablet = { text: t => !an() || !t ? t : t.split(/(?<=[.!?])\s+/).filter(s => !/⇧|⌥|⌘|\bAlt\b|Strg|Pfeiltaste|←|→|↑|Esc\b|Enter|Eingabetaste|Leertaste|Maus|„d24/.test(s)).join(' ').replace(/Doppelklick/g, 'Doppeltipp').replace(/([Aa])nklicken/g, '$1ntippen').replace(/([Kk])licken/g, (m, k) => k === 'K' ? 'Tippen' : 'tippen').replace(/Klick\b/g, 'Tipp') }; let leiste, block, lupe, lctx;
 
   /* ---------- Knopfleiste ---------- */
-  const ACHSE = /^(linie|bogen|rechteck3|schieben|massband|wand)$/, EBENE = /^(rechteck|kreis|vieleck|drehen|tortenstueck|winkel|schnitt)$/;
+  const ACHSE = /^(linie|bogen|rechteck3|schieben|massband|kette|wand)$/, EBENE = /^(rechteck|kreis|vieleck|drehen|tortenstueck|winkel|schnitt)$/;
   const ALT = { schieben: 'Kopie', drehen: 'Kopie', rechteck: 'Aus der Mitte', druecken: 'Neue Stufe', skalieren: 'Um die Mitte', massband: 'Nur messen', farbe: 'Aufnehmen', radierer: 'Glätten', einsetzen: 'Mehrere' };
   const SHIFT = { auswahl: 'Mehrfach', radierer: 'Ausblenden', farbe: 'Alle gleichen' };
   const taste = key => { app.wz.taste({ key, preventDefault() { } }); neu(); };
@@ -4519,6 +4603,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       if (app.modell.kontext.length) l.push(knopf('Gruppe schließen', () => app.befehl('schliessen')));
     }
     if (ALT[n] && (v || /^(schieben|drehen)$/.test(n))) l.push(knopf(ALT[n], () => { if (/^(schieben|drehen)$/.test(n) && lauf) { app.wz.taste({ key: 'Alt', preventDefault() { } }); H.alt = !!app.wz.kopie; } else { H.alt = !H.alt; if (H.alt) H.shift = false; } }, { an: H.alt }));
+    if (n === 'kette') { l.push(knopf('Maßkette', () => w.kette(), { an: w.kan, sym: 'kette', titel: 'Maßkette: mehrere Maße hintereinander' })); if (w.da()) l.push(knopf('Andere Seite', () => w.seite())); if (w.l.length) { l.push(knopf('Fertig', () => w.fertig(), { kl: 'haupt' })); return leiste.replaceChildren(...l); } }
     if ((ACHSE.test(n) && (lauf || (n === 'schieben' && !v && app.auswahl.size))) || (v && EBENE.test(n) && (!lauf || n === 'drehen' || w.stufe === 1))) {
       const s = w.sperre || w.ax, m = app.modell.aktivMatrix(), paar = EBENE.test(n) ? ['Wand ⟂ rot', 'Wand ⟂ grün', 'Boden'] : ['Breite', 'Tiefe', 'Höhe'];
       ['ArrowRight', 'ArrowLeft', 'ArrowUp'].forEach((k, i) => l.push(knopf(paar[i], () => taste(k), { punkt: ['#e5484d', '#2f9e44', '#3b6fe0'][i], an: !!s && V.parallel(s, [m[i * 4], m[i * 4 + 1], m[i * 4 + 2]]) })));
@@ -4684,18 +4769,18 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const umbenennen = async () => { const n = await O.eingabe({ titel: 'Projekt umbenennen', wert: mo().info.name }); if (n) { await D().benenne(null, n); kopfNeu(); } };
 
   /* ================= Werkzeugpalette ================= */
-  const GR = [['auswahl'], ['linie', 'freihand'], ['rechteck', 'rechteck3'], ['kreis', 'vieleck'], ['bogen', 'tortenstueck'], ['wand'], '-', ['druecken'], ['schieben'], ['drehen'], ['skalieren'], ['versatz', 'folgen'], ['radierer'], '-', ['massband', 'winkel', 'mass', 'text'], ['farbe'], ['schnitt'], '-', ['orbit', 'hand', 'lupe', 'umsehen', 'gehen']];
+  const GR = [['auswahl'], ['linie', 'freihand'], ['rechteck', 'rechteck3'], ['kreis', 'vieleck'], ['bogen', 'tortenstueck'], ['wand'], '-', ['druecken'], ['schieben'], ['drehen'], ['skalieren'], ['versatz', 'folgen'], ['radierer'], '-', ['massband', 'kette', 'winkel', 'mass', 'text'], ['farbe'], ['schnitt'], '-', ['orbit', 'hand', 'lupe', 'umsehen', 'gehen']];
   const TITEL = { auswahl: 'Auswählen', linie: 'Linie', rechteck: 'Rechteck', kreis: 'Kreis', bogen: 'Bogen', druecken: 'Drücken/Ziehen', schieben: 'Verschieben', drehen: 'Drehen', skalieren: 'Skalieren', versatz: 'Versatz', radierer: 'Radierer', massband: 'Maßband', farbe: 'Farbe', wand: 'Wand', schnitt: 'Schnittebene', orbit: 'Umkreisen' };
   /* einfache Leiste: wenige Werkzeuge mit Namen, der Rest hinter „Mehr“ */
-  const GE = [['auswahl'], ['schieben'], ['strecken'], ['drehen'], '-', ['farbe'], ['massband'], ['orbit']], KURZ = { farbe: 'Holz', auswahl: 'Wählen', druecken: 'Hochziehen', schieben: 'Bewegen', massband: 'Messen', orbit: 'Ansicht', radierer: 'Radieren' };
-  const MEHR = ['rechteck', 'linie', 'kreis', 'druecken', '-', 'bogen', 'vieleck', 'freihand', 'radierer', '-', 'versatz', 'folgen', '-', 'mass', 'text', 'schnitt']; let mehrLeer = null;
+  const GE = [['auswahl'], ['schieben'], ['strecken'], ['drehen'], '-', ['farbe'], ['kette'], ['orbit']], KURZ = { farbe: 'Holz', auswahl: 'Wählen', druecken: 'Hochziehen', schieben: 'Bewegen', kette: 'Messen', orbit: 'Ansicht', radierer: 'Radieren' };
+  const MEHR = ['rechteck', 'linie', 'kreis', 'druecken', '-', 'bogen', 'vieleck', 'freihand', 'radierer', '-', 'versatz', 'folgen', '-', 'text', 'schnitt']; let mehrLeer = null;
   const palette = $('palette'), knopfVon = new Map(); let wzName = 'auswahl';
   const wzInfo = n => (app.werkzeuge || []).find(w => w.name === n) || { name: n, titel: TITEL[n] || n, taste: '', hilfe: '' };
   const paletteBau = () => {
     palette.textContent = ''; knopfVon.clear(); const da = new Set((app.werkzeuge || []).map(w => w.name)), rest = new Set(da), gibt = n => !da.size || da.has(n), l = ein(GE, GR).map(g => g === '-' ? g : g.filter(gibt)); for (const g of l) if (g !== '-') g.forEach(n => rest.delete(n)); rest.delete('einsetzen'); rest.delete('achsen'); if (rest.size && voll()) l.push([...rest]);
     if (!voll()) { const h = el('button.wz.hinzu', { 'aria-label': 'Hinzufügen', onclick: () => Z3.Werkstatt.hinzu(h) }, sy('plus'), el('span.wt', { text: 'Hinzufügen' })); palette.append(h, el('div.wtrenn')); }
     for (const g of l) { if (g === '-') { palette.append(el('div.wtrenn')); continue; } if (!g.length) continue; let akt = g[0], lang = 0, warLang = false; const auf = () => { tippWeg(); menue(b, g.map(n => { const w = wzInfo(n); return { t: w.titel, k: w.taste, sym: n, an: undefined, fn: () => ruf('werkzeug', n) }; }), '.ausklapp'); };
-      const b = el('button.wz' + (g.length > 1 ? '.mehr' : '') + (g.some(n => /^(auswahl|orbit|massband|schnitt|schieben|strecken|farbe)$/.test(n)) ? '' : '.nurgross'), { onclick: e => { if (warLang) { warLang = false; return; } const r = b.getBoundingClientRect(), ecke = g.length > 1 && e.clientX > r.right - 14 && e.clientY > r.bottom - 14; if (g.length > 1 && (ecke || wzName === akt)) auf(); else ruf('werkzeug', akt); }, oncontextmenu: e => { e.preventDefault(); if (g.length > 1 && !warLang) auf(); }, onpointerdown: () => { warLang = false; clearTimeout(lang); if (g.length > 1) lang = setTimeout(() => { warLang = true; auf(); }, 450); } }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, () => clearTimeout(lang));
+      const b = el('button.wz' + (g.length > 1 ? '.mehr' : '') + (g.some(n => /^(auswahl|orbit|massband|kette|schnitt|schieben|strecken|farbe)$/.test(n)) ? '' : '.nurgross'), { onclick: e => { if (warLang) { warLang = false; return; } const r = b.getBoundingClientRect(), ecke = g.length > 1 && e.clientX > r.right - 14 && e.clientY > r.bottom - 14; if (g.length > 1 && (ecke || wzName === akt)) auf(); else ruf('werkzeug', akt); }, oncontextmenu: e => { e.preventDefault(); if (g.length > 1 && !warLang) auf(); }, onpointerdown: () => { warLang = false; clearTimeout(lang); if (g.length > 1) lang = setTimeout(() => { warLang = true; auf(); }, 450); } }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, () => clearTimeout(lang));
       const setz = n => { akt = n; b.textContent = ''; b.append(sy(n)); if (!voll()) b.append(el('span.wt', { text: KURZ[n] || wzInfo(n).titel })); b.setAttribute('aria-label', KURZ[n] && !voll() ? KURZ[n] : wzInfo(n).titel); }; setz(akt); mitTipp(b, () => { const w = wzInfo(akt); return [w.titel, w.taste, g.length > 1 ? 'Gedrückt halten: weitere Werkzeuge' : '']; }); for (const n of g) knopfVon.set(n, { b, setz }); palette.append(b); }
     mehrLeer = null; if (voll()) return; const b = el('button.wz.nurgross', { 'aria-label': 'Selbst zeichnen', onclick: () => menue(b, MEHR.map(n => n === '-' ? n : { t: wzInfo(n).titel, sym: n, fn: () => ruf('werkzeug', n) }), '.ausklapp') }), setz = n => { b.replaceChildren(sy(n || 'stift'), el('span.wt', { text: n ? KURZ[n] || wzInfo(n).titel : 'Zeichnen' })); }; mehrLeer = () => setz(); setz(); for (const n of MEHR) if (n !== '-') knopfVon.set(n, { b, setz }); palette.append(b);
   };
@@ -5493,7 +5578,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
     strecken: ['Strecken', ['Teil antippen, dann an einem grünen Punkt ziehen.', 'Nach außen wird es länger, nach innen kürzer. Die andere Seite bleibt stehen.', 'An anderen Teilen rastet es ein. Genaues Maß: oben eintragen.', '„Ganzes wählen“ streckt das ganze Möbel, die Holzdicken bleiben.']],
     drehen: ['Drehen', ['1. Drehpunkt am Teil antippen.', '2. Eine Richtung antippen.', '3. Drehen und wieder antippen.', 'Einfacher: Teil wählen und unten „Drehen“ (Vierteldrehung) oder „Kippen“ drücken.']],
     farbe: ['Holz', ['Oben die Holzart aussuchen, dann die Teile antippen.', '„Farben …“ zeigt auch Lack, Glas und Metall.']],
-    massband: ['Messen', ['Zwei Punkte antippen, der Abstand steht unten bei „Maß“.', 'An Ecken und Kanten rastet es ein.']],
+    kette: ['Messen', ['Zwei Punkte antippen: Das Maß bleibt in der Zeichnung stehen. An Ecken und Kanten rastet es ein.', '„Maßkette“ unten: weitere Punkte antippen, alle Maße stehen in einer Reihe. Beginnst du am Ende des letzten Maßes, geht es dort weiter. „Fertig“ beendet sie.', '„Andere Seite“ legt die Maßlinie woanders hin.', 'Ändert sich ein Teil, ändert sich das Maß mit.', 'Löschen: mit „Wählen“ die Zahl antippen, dann „Löschen“.']],
     orbit: ['Ansicht', ['Ziehen dreht die Ansicht um dein Bauteil.', 'Zwei Finger verschieben und vergrößern.', 'Das Symbol oben mit dem Rahmen zeigt wieder alles.']],
     einsetzen: ['Teil einsetzen', ['Auf die Stelle tippen, an die das Teil soll.', 'An anderen Teilen haftet es von selbst, die Berührung leuchtet grün.', '„Drehen“ unten dreht es vorher um 90°.']],
     rechteck: ['Rechteck', ['Eine Ecke und die Gegenecke antippen.', 'Danach mit „Hochziehen“ zum Körper machen.']], linie: ['Linie', ['Punkte nacheinander antippen.', 'Schließt sich die Linie, entsteht eine Fläche.']], kreis: ['Kreis', ['Mitte antippen, dann den Rand.']], druecken: ['Hochziehen', ['Fläche anfassen und ziehen, so wird sie zum Körper.', 'In einen Körper hinein gedrückt entsteht eine Vertiefung oder ein Loch.']]
