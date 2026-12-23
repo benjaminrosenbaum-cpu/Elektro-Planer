@@ -168,6 +168,7 @@ body.einfach .nurvoll, body.einfach .abs-ebenen, body.einfach .abs-baum, body.ei
 .wt { font-size: 11px; line-height: 13px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } @media (max-width: 699px) { .wt { display: none; } }
 body.einfach .marke span { display: none; }
 .finger .menue .k { display: none; }
+.zurueck { font-weight: 600; color: var(--akz); flex: none; } .zurueck .sym { transform: rotate(180deg); width: 18px; height: 18px; }
 
 </style>
 </head>
@@ -4083,7 +4084,9 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const mehrMenue = e => menue(e, [...ein([{ t: 'Einrasten', an: app.einst.fangen !== false, fn: () => ruf('setzeEinst', { fangen: app.einst.fangen === false }) }, 'Einheit', ...[['m', 'Meter'], ['cm', 'Zentimeter'], ['mm', 'Millimeter']].map(([x, t]) => ({ t, an: (app.einst.einheit || 'm') === x, fn: () => ruf('setzeEinst', { einheit: x }) }))], []), 'Darstellung', { t: 'Wie das Gerät', an: thema() === 'system', fn: () => setzeThema('system') }, { t: 'Hell', an: thema() === 'hell', fn: () => setzeThema('hell') }, { t: 'Dunkel', an: thema() === 'dunkel', fn: () => setzeThema('dunkel') }, '-', { t: 'Alle Funktionen zeigen', an: voll(), fn: () => setzeVoll(!voll()) }, { t: 'Kurzhilfe', sym: 'hilfe', fn: O.hilfe }]);
   const bFelder = kb('felder', '', () => felderZeigen(document.body.classList.contains('ohne-felder')), 'Felder ein/aus');
   const gross = e => { e.classList.add('nurgross'); return e; };
-  kopf.append(el('div.marke', null, sy('logo'), el('span', { text: 'Zeichnungstool' })), projekt, el('div.trenn.nurgross'), gross(bRueck), gross(bVor), nurVoll(gross(bWeg)), el('div.trenn.nurgross'), kb('datei', 'Datei', dateiMenue), nurVoll(gross(kb('stift', 'Bearbeiten', e => menue(e, bearbeiten())))), kb('ansichten', 'Ansicht', ansichtMenue), nurVoll(gross(kb('export', 'Export', exportMenue))), el('div.luft'), kb('zoomAlles', '', () => bef('zoomAlles'), 'Alles zeigen', '⇧Z'), kb('punkte', '', mehrMenue, 'Mehr'), bFelder);
+  /* aus der Kachelübersicht des Elektro-Planers geöffnet: Weg zurück, vorher speichern */
+  const zurueck = /[?&]von=kachel\b/.test(location.search) ? el('button.sk.zurueck', { 'aria-label': 'Zurück zur Übersicht', onclick: () => sicher(async () => { if (D().akt && D().akt.zustand === 'offen') await D().speichere(); location.href = '../#entwurf'; }) }, sy('pfeil'), el('span', { text: 'Übersicht' })) : null;
+  kopf.append(zurueck || el('div.marke', null, sy('logo'), el('span', { text: 'Zeichnungstool' })), projekt, el('div.trenn.nurgross'), gross(bRueck), gross(bVor), nurVoll(gross(bWeg)), el('div.trenn.nurgross'), kb('datei', 'Datei', dateiMenue), nurVoll(gross(kb('stift', 'Bearbeiten', e => menue(e, bearbeiten())))), kb('ansichten', 'Ansicht', ansichtMenue), nurVoll(gross(kb('export', 'Export', exportMenue))), el('div.luft'), kb('zoomAlles', '', () => bef('zoomAlles'), 'Alles zeigen', '⇧Z'), kb('punkte', '', mehrMenue, 'Mehr'), bFelder);
   mitTipp(projekt, () => D().akt && D().akt.fehler ? [D().akt.fehler, '', 'Antippen: noch einmal versuchen'] : ['Projekte öffnen']);
   const felderZeigen = (ja, still) => { document.body.classList.toggle('ohne-felder', !ja); bFelder.classList.toggle('an', ja); if (!still) merk(schmal() ? 'z3_felder_s' : 'z3_felder', ja); if (ja) allesNeu(); };
   const kopfNeu = () => { const n = (mo() && mo().info && mo().info.name) || 'Unbenannt', z = (D().akt || {}).zustand; pn.textContent = n; document.title = n + ' – Zeichnungstool'; ps.textContent = { neu: 'Neu', offen: 'Geändert', speichert: 'Speichert …', gespeichert: 'Gespeichert', fehler: 'Nicht gespeichert!' }[z] || ''; ps.classList.toggle('fehler', z === 'fehler'); };
