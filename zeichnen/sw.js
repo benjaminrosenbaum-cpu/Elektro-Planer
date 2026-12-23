@@ -1,7 +1,7 @@
 /* Zeichnungstool ohne Internet. Erstellen.sh setzt den STAND: neue Fassung = neuer Vorrat, sie gilt ab dem nächsten Öffnen.
    Zeichnungen liegen nicht hier, sondern in der Datenbank des Browsers. */
 'use strict';
-const VORRAT = 'zeichnungstool-ea6c4479ca', DATEIEN = ['./', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
+const VORRAT = 'zeichnungstool-21681c336f', DATEIEN = ['./', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VORRAT).then(async c => {
   for (const d of DATEIEN) { const r = await fetch(d, { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error(d + ' ' + r.status); if (d === './' && !(await r.clone().text()).includes('<title>Zeichnungstool')) throw new Error('fremde Seite'); await c.put(d, r); }
 })));
