@@ -3244,8 +3244,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* der Browser selbst soll nie mitwandern (Zurück-Wischen, Seite zoomen); Listen und Fenster scrollen weiter */
     const rollt = (t, quer) => { for (; t && t !== document.body && t.nodeType === 1; t = t.parentElement) { const s = getComputedStyle(t); if (quer ? /auto|scroll/.test(s.overflowX) && t.scrollWidth > t.clientWidth + 1 : /auto|scroll/.test(s.overflowY) && t.scrollHeight > t.clientHeight + 1) return true; } return false; };
     document.addEventListener('wheel', e => { if (e.ctrlKey || !rollt(e.target, Math.abs(e.deltaX) > Math.abs(e.deltaY))) e.preventDefault(); }, { passive: false, capture: true }); for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
-    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) app.ansicht.schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else app.ansicht.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
-    let gs = 1; c.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; }); c.addEventListener('gesturechange', e => { e.preventDefault(); if (!zg.size) { const p = ort(e); app.ansicht.zoom(e.scale / gs, p.x, p.y); gs = e.scale; } }); c.addEventListener('gestureend', e => e.preventDefault());
+    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (tp && !e.ctrlKey && !e.shiftKey && app.wz.padZug && app.wz.padZug(e.deltaX, e.deltaY, p)) return; if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) app.ansicht.schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else app.ansicht.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
+    let gs = 1, gz = false; c.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; gz = false; }); c.addEventListener('gesturechange', e => { e.preventDefault(); if (!zg.size) { const p = ort(e); if (!gz && app.wz.padDreh && app.wz.padDreh(e.rotation || 0, p)) return; if (Math.abs(e.scale - 1) > .08) gz = true; app.ansicht.zoom(e.scale / gs, p.x, p.y); gs = e.scale; } }); c.addEventListener('gestureend', e => e.preventDefault());
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4503,14 +4503,14 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 /* Gestensteuerung: gewähltes Teil mit den Fingern verschieben, heben, drehen und kippen (Werkzeug „gesten“) */
 (function (W) {
   'use strict';
-  const Z3 = W.Z3, V = Z3.V, M = Z3.M, app = Z3.app, H = Z3.Holz, { Wz, oben } = Z3.WzHilfe, mo = () => app.modell, an = () => app.ansicht, GR = 180 / Math.PI, BLAU = '#3b6fe0';
+  const Z3 = W.Z3, V = Z3.V, M = Z3.M, app = Z3.app, H = Z3.Holz, { Wz, oben } = Z3.WzHilfe, mo = () => app.modell, an = () => app.ansicht, GR = 180 / Math.PI, BLAU = '#3b6fe0', finger = () => document.documentElement.classList.contains('finger');
   const winkel = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), weit = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   Z3.Werkzeuge.gesten = class extends Wz {
-    get hilfe() { return !app.auswahl.size ? 'Teil antippen, dann mit den Fingern bewegen.' : this.kipp ? 'Zwei Finger drehen: kippen. Ein Finger: verschieben.' : 'Ein Finger: verschieben. Zwei Finger: drehen, hoch und runter.'; }
+    get hilfe() { if (!finger()) return !app.auswahl.size ? 'Teil anklicken, dann mit dem Trackpad bewegen.' : 'Zeiger auf dem Teil: ziehen = verschieben. Zwei Finger: seitlich = ' + (this.kipp ? 'kippen' : 'drehen') + ', hoch und runter = heben.'; return !app.auswahl.size ? 'Teil antippen, dann mit den Fingern bewegen.' : this.kipp ? 'Zwei Finger drehen: kippen. Ein Finger: verschieben.' : 'Ein Finger: verschieben. Zwei Finger: drehen, hoch und runter.'; }
     get zeiger() { return 'default'; } get zeigF() { return false; }
     neu() { this.z = null; this.g = null; this.txt = null; this.mk = null; }
     start() { this.kipp = false; super.start(); this.bild(); }
-    ende() { if (this.offen) this.fest(); }
+    ende() { clearTimeout(this.uhr); if (this.offen) this.fest(); this.stufe = 0; if (an()) an().schwebe = null; }
     frei() { const s = app.gewaehlt(); if (!s.i.size) return false; if (mo().aktiv().kinder.some(k => s.i.has(k.id) && k.fest)) { app.hinweis('Gesperrte Teile bleiben, wo sie sind.', 'warn'); return false; } return true; }
     /* Teil unter dem Finger; kleine gewählte Teile dürfen auch knapp daneben angefasst werden */
     unter(ev) {
@@ -4523,12 +4523,13 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
     /* ---------- ein Finger: flach auf dem Boden verschieben, im Blick von vorn seitlich und hoch ---------- */
     runter(ev) {
-      if (this.stufe) return; const k = this.unter(ev); if (!k) { app.waehle([]); app.status(this.hilfe); return this.bild(); } if (!app.auswahl.has(k)) app.waehle([k]); app.status(this.hilfe); if (!this.frei()) return this.bild();
+      if (this.g && this.g.pad) this.zweiEnde(); if (this.stufe) return; const k = this.unter(ev); if (!k) { app.waehle([]); app.status(this.hilfe); return this.bild(); } if (!app.auswahl.has(k)) app.waehle([k]); app.status(this.hilfe); if (!this.frei()) return this.bild();
       this.beginne(); const t = an().treffer(ev.x, ev.y, { radius: 2, arten: ['flaeche'] })[0], w = an()._kam().w; this.p0 = t ? t.p : this.mitte;
       if (Math.abs(w[2]) > .22) this.n = [0, 0, 1]; else this.n = Math.abs(w[0]) > Math.abs(w[1]) ? [1, 0, 0] : [0, 1, 0]; this.d0 = this.schnitt(ev) || this.p0; this.stufe = 1; this.bild();
     }
     schnitt(ev) { const s = an().strahl(ev.x, ev.y), q = V.dot(s.d, this.n); if (Math.abs(q) < .02) return null; const t = V.dot(V.sub(this.p0, s.o), this.n) / q; return t > 0 || an()._kam().ortho ? V.addS(s.o, s.d, t) : null; }
     beweg(ev) {
+      if (!this.stufe && ev.art !== 'touch') { const k = this.unter(ev); an().schwebe = k && !app.auswahl.has(k) ? k : null; an().canvas.style.cursor = k ? 'move' : 'default'; return this.bild(); }
       if (this.stufe !== 1 || !ev.gezogen) return; const p = this.schnitt(ev); if (!p) return; let v = V.sub(p, this.d0); const fr = this.n.map(x => x ? 0 : 1); v = v.map((x, i) => fr[i] ? x : 0); this.mk = null;
       if (this.zi.length || app.einst.fangen) { const r = Z3.Magnet.richte(this.b, v, { ziele: this.zi, weit: Z3.Magnet.weit(this.p0, ev.art === 'touch'), frei: fr }); v = r.v; this.mk = r.k; }
       this.schieb(v.map((x, i) => this.mk && this.mk.some(k => k.a === i) ? x : Math.round(x))); this.bild();
@@ -4542,27 +4543,46 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     zweiAn(a, b) {
       if (app.halten.nav || !app.gewaehlt().i.size) return false; if (this.stufe === 1) { if (this.offen) this.fest(); this.stufe = 0; } if (!this.frei()) return false;
       this.beginne(); this.g = { a0: winkel(a, b), l: winkel(a, b), sum: 0, d0: weit(a, b), d: weit(a, b), x0: (a.x + b.x) / 2, y0: (a.y + b.y) / 2, art: null }; this.stufe = 2;
-      const kw = V.mul(an()._kam().w, -1); this.ax = this.kipp ? (Math.abs(kw[0]) > Math.abs(kw[1]) ? [1, 0, 0] : [0, 1, 0]) : [0, 0, 1]; this.vz = V.dot(this.ax, kw) >= 0 ? -1 : 1; this.bild(); return true;
+      this.achse(); this.bild(); return true;
     }
+    achse() { const kw = V.mul(an()._kam().w, -1); this.ax = this.kipp ? (Math.abs(kw[0]) > Math.abs(kw[1]) ? [1, 0, 0] : [0, 1, 0]) : [0, 0, 1]; this.vz = V.dot(this.ax, kw) >= 0 ? -1 : 1; }
     zweiZug(a, b) {
       const g = this.g; if (!g || this.stufe !== 2) return; let dw = winkel(a, b) - g.l; dw -= Math.round(dw / (2 * Math.PI)) * 2 * Math.PI; g.l = winkel(a, b); g.sum += dw; const d = weit(a, b), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
       if (!g.art) {
         const bogen = Math.abs(g.sum) * Math.max(d, 60) / 2, hoch = Math.abs(y - g.y0), zoom = Math.abs(d - g.d0) / 2, quer = Math.abs(x - g.x0), m = Math.max(bogen, hoch, zoom, quer); if (m < 12) return;
         g.art = m === bogen ? 'dreh' : m === hoch ? 'hoch' : m === zoom ? 'zoom' : 'quer'; g.y1 = y; g.x1 = x; g.d = d; }
       if (g.art === 'zoom') { if (g.d > 20 && d > 20) an().zoom(d / g.d, x, y); g.d = d; return; }
-      if (g.art === 'dreh') {
-        let w = g.sum * GR * this.vz; const r90 = Math.round(w / 90) * 90, r45 = Math.round(w / 45) * 45; w = Math.abs(w - r90) < 8 ? r90 : Math.abs(w - r45) < 4 ? r45 : Math.round(w); this.txt = Math.abs(w) + '°'; app.mass('Winkel', w + '°');
-        /* beim Kippen bleibt die Unterkante auf ihrer Höhe */
-        const m = M.dreh(this.ax, w / GR, this.mitte), u0 = this.b.min[2]; this.live(this.kipp ? 'Kippen' : 'Drehen', () => { if (!w) return; app.bewege(m); if (this.kipp) { const u = app.auswahlGrenzen(); if (Math.abs(u.min[2] - u0) > .001) app.bewege(M.schieb([0, 0, u0 - u.min[2]])); } });
-      } else if (g.art === 'hoch') {
-        let z = (g.y1 - y) * an().pixelMm(this.mitte) / Math.max(.35, Math.sqrt(1 - an()._kam().w[2] ** 2)), v = [0, 0, z]; const u = this.b.min[2]; if (u >= -.01 && u + z < 0) v[2] = -u;   /* nicht in den Boden */
-        if (app.einst.fangen) { const r = Z3.Magnet.richte(this.b, v, { ziele: this.zi, weit: Z3.Magnet.weit(this.mitte, true), frei: [0, 0, 1] }); this.mk = r.k; v = r.v; } if (!this.mk || !this.mk.length) v[2] = Math.round(v[2]); this.schieb(v); this.txt = v[2] ? app.format(Math.abs(v[2])) + (v[2] > 0 ? ' höher' : ' tiefer') : null;
-      } else {
+      if (g.art === 'dreh') this.drehe(g.sum * GR * this.vz);
+      else if (g.art === 'hoch') this.hebe(g.y1 - y);
+      else {
         const r = an()._kam().r, i = Math.abs(r[0]) > Math.abs(r[1]) ? 0 : 1, v = [0, 0, 0]; v[i] = (x - g.x1) * an().pixelMm(this.mitte) * Math.sign(r[i]) / Math.max(.5, Math.abs(r[i])); let q = v; const fr = [0, 0, 0]; fr[i] = 1;
         if (app.einst.fangen) { const s = Z3.Magnet.richte(this.b, v, { ziele: this.zi, weit: Z3.Magnet.weit(this.mitte, true), frei: fr }); this.mk = s.k; q = s.v; } if (!this.mk || !this.mk.length) q[i] = Math.round(q[i]); this.schieb(q); }
       this.bild();
     }
-    zweiEnde() { if (this.stufe === 2) this.schluss(); }
+    drehe(w) {
+        const r90 = Math.round(w / 90) * 90, r45 = Math.round(w / 45) * 45; w = Math.abs(w - r90) < 8 ? r90 : Math.abs(w - r45) < 4 ? r45 : Math.round(w); this.txt = Math.abs(w) + '°'; app.mass('Winkel', w + '°');
+        /* beim Kippen bleibt die Unterkante auf ihrer Höhe */
+        const m = M.dreh(this.ax, w / GR, this.mitte), u0 = this.b.min[2]; this.live(this.kipp ? 'Kippen' : 'Drehen', () => { if (!w) return; app.bewege(m); if (this.kipp) { const u = app.auswahlGrenzen(); if (Math.abs(u.min[2] - u0) > .001) app.bewege(M.schieb([0, 0, u0 - u.min[2]])); } });
+    }
+    hebe(d) {
+        let z = d * an().pixelMm(this.mitte) / Math.max(.35, Math.sqrt(1 - an()._kam().w[2] ** 2)), v = [0, 0, z]; const u = this.b.min[2]; if (u >= -.01 && u + z < 0) v[2] = -u;   /* nicht in den Boden */
+        if (app.einst.fangen) { const r = Z3.Magnet.richte(this.b, v, { ziele: this.zi, weit: Z3.Magnet.weit(this.mitte, true), frei: [0, 0, 1] }); this.mk = r.k; v = r.v; } if (!this.mk || !this.mk.length) v[2] = Math.round(v[2]); this.schieb(v); this.txt = v[2] ? app.format(Math.abs(v[2])) + (v[2] > 0 ? ' höher' : ' tiefer') : null;
+    }
+
+    /* ---------- Trackpad am Mac: Zeiger auf dem gewählten Teil, dann zwei Finger ---------- */
+    padAn(p) { if (this.stufe) return !!(this.g && this.g.pad); if (!app.gewaehlt().i.size) return false; const k = this.unter(Object.assign({ art: 'mouse' }, p)); if (!k || !app.auswahl.has(k) || !this.frei()) return false; this.beginne(); this.achse(); this.g = { pad: true, x: 0, y: 0, art: null, gr: 0, ab: 0, vor: 0 }; this.stufe = 2; return true; }
+    /* eine Wischbewegung endet mit einer kurzen Pause */
+    warte() { clearTimeout(this.uhr); this.uhr = setTimeout(() => this.zweiEnde(), 220); }
+    padZug(dx, dy, p) {
+      if (!this.padAn(p)) return false; const g = this.g; this.warte();
+      /* macOS rollt nach dem Loslassen aus (stetig kleiner werdende Schritte): das Teil soll stehen bleiben */
+      const l = Math.hypot(dx, dy); g.gr = Math.max(g.gr, l); g.ab = l < g.vor ? g.ab + 1 : l > g.vor ? 0 : g.ab; g.vor = l; if (g.gr >= 14 && g.ab >= 5 && l < g.gr * .6) return true;
+      g.x -= dx; g.y -= dy; if (!g.art) { if (Math.max(Math.abs(g.x), Math.abs(g.y)) < 10) return true; g.art = Math.abs(g.x) > Math.abs(g.y) ? 'dreh' : 'hoch'; }
+      if (g.art === 'dreh') this.drehe(g.x * .35 * (this.kipp ? this.vz : 1)); else this.hebe(-g.y * .8); this.bild(); return true;
+    }
+    /* Finger verdrehen: gibt es am Mac nur in Safari (rotation in Grad, im Uhrzeigersinn) */
+    padDreh(grad, p) { if (!this.g && Math.abs(grad) < 6) return false; if (!this.padAn(p)) return false; const g = this.g; this.warte(); if (!g.art) g.art = 'verdreht'; if (g.art !== 'verdreht') return true; this.drehe(grad * this.vz); this.bild(); return true; }
+    zweiEnde() { clearTimeout(this.uhr); if (this.stufe === 2) this.schluss(); }
 
     vor() {
       const o = []; if (!this.stufe) return o; if (this.mk && this.mk.length) o.push(...Z3.Magnet.bild(this.b, this.v, this.mk, this.zi)); if (this.txt) { const b = app.auswahlGrenzen(); if (b) o.push({ art: 'text', p: [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, b.max[2]], text: this.txt, farbe: BLAU, neben: true }); }
@@ -4712,8 +4732,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     if (!leiste) return; const fi = an(), v = app.voll, n = app.wzName, w = app.wz, l = [], lauf = w && w.laeuft();
     if (fi && (v || n !== 'auswahl')) l.push(knopf('Ansicht', () => { H.nav = !H.nav; }, { an: H.nav, sym: 'orbit', titel: 'Mit einem Finger drehen' }));
     if (fi && SHIFT[n] && (v || n === 'auswahl')) l.push(knopf(SHIFT[n], () => { H.shift = !H.shift; if (H.shift) H.alt = false; }, { an: H.shift }));
-    if (n === 'gesten') return leiste.replaceChildren(knopf('Ansicht', () => { H.nav = !H.nav; }, { an: H.nav, sym: 'orbit', titel: 'Mit den Fingern die Ansicht bewegen' }), knopf('Kippen', () => { w.kipp = !w.kipp; app.status(w.hilfe); }, { an: w.kipp, sym: 'vor', titel: 'Zwei Finger kippen das Teil statt es zu drehen' }), knopf('Fertig', () => app.werkzeug('auswahl'), { kl: 'haupt' }));
-    const gesten = fi && !v && /^(auswahl|schieben)$/.test(n) && !lauf && app.modell.wurzel.kinder.length ? knopf('Gesten', () => app.werkzeug('gesten'), { sym: 'gesten', titel: 'Teil mit den Fingern bewegen und drehen' }) : null;
+    if (n === 'gesten') return leiste.replaceChildren(...fi ? [knopf('Ansicht', () => { H.nav = !H.nav; }, { an: H.nav, sym: 'orbit', titel: 'Mit den Fingern die Ansicht bewegen' })] : [], knopf('Kippen', () => { w.kipp = !w.kipp; app.status(w.hilfe); }, { an: w.kipp, sym: 'vor', titel: 'Zwei Finger kippen das Teil statt es zu drehen' }), knopf('Fertig', () => app.werkzeug('auswahl'), { kl: 'haupt' }));
+    const gesten = !v && /^(auswahl|schieben)$/.test(n) && !lauf && app.modell.wurzel.kinder.length ? knopf('Gesten', () => app.werkzeug('gesten'), { sym: 'gesten', titel: 'Teil mit den Fingern bewegen und drehen' }) : null;
     if (n === 'auswahl') {
       if (fi && (v || !app.auswahl.size)) l.push(knopf('Rahmen', () => { H.rahmen = !H.rahmen; }, { an: H.rahmen }));
       /* eine einzelne Gruppe nochmals zu gruppieren braucht kaum jemand */
@@ -5697,6 +5717,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
     auswahl: ['Wählen', ['Teil antippen: oben stehen seine Maße, unten die passenden Knöpfe.', '„Ganzes wählen“ nimmt alle Teile, die sich berühren.', '„Kippen“ legt ein stehendes Teil hin und umgekehrt.', '„Mehrfach“: mehrere Teile nacheinander antippen.']],
     schieben: ['Bewegen', ['Teil anfassen, ziehen, loslassen.', 'Kommt es einem anderen Teil nahe, haftet es daran: Die Berührung leuchtet grün.', 'Über einer Fläche legt es sich genau an diese Fläche.', 'Nur nach oben oder zur Seite: Teil antippen, unten Breite, Tiefe oder Höhe wählen, dann ziehen.', 'Genauer Abstand: Richtung wählen und die Zahl unten rechts eintippen.']],
     gesten: ['Gesten', ['Teil antippen, dann mit den Fingern bewegen.', 'Ein Finger auf dem Teil: verschieben. An anderen Teilen haftet es.', 'Zwei Finger drehen: Das Teil dreht sich mit und rastet bei 45° und 90° ein.', 'Zwei Finger nach oben oder unten: anheben oder absenken.', '„Kippen“ unten: Zwei Finger drehen legt das Teil um.', 'Ein Finger daneben dreht die Ansicht, zwei Finger auf- und zuziehen zoomt.']],
+    gesten_maus: ['Gesten', ['Teil anklicken und den Zeiger darauf lassen.', 'Ziehen: verschieben. An anderen Teilen haftet es.', 'Zwei Finger seitlich wischen: drehen, rastet bei 45° und 90° ein. In Safari auch mit zwei Fingern verdrehen.', 'Zwei Finger hoch oder runter: anheben oder absenken.', '„Kippen“ unten: dieselbe Bewegung legt das Teil um.', 'Zeiger neben dem Teil: Zwei Finger drehen wie immer die Ansicht.']],
     strecken: ['Strecken', ['Teil antippen, dann an einem grünen Punkt ziehen.', 'Nach außen wird es länger, nach innen kürzer. Die andere Seite bleibt stehen.', 'An anderen Teilen rastet es ein. Genaues Maß: oben eintragen.', '„Ganzes wählen“ streckt das ganze Möbel, die Holzdicken bleiben.']],
     drehen: ['Drehen', ['1. Drehpunkt am Teil antippen.', '2. Eine Richtung antippen.', '3. Drehen und wieder antippen.', 'Einfacher: Teil wählen und unten „Drehen“ (Vierteldrehung) oder „Kippen“ drücken.']],
     farbe: ['Holz', ['Oben die Holzart aussuchen, dann die Teile antippen.', '„Farben …“ zeigt auch Lack, Glas und Metall.']],
@@ -5707,7 +5728,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
   };
   let karte = null; const zu = () => { if (karte) karte.remove(); karte = null; };
   WS.erklaere = von => {
-    const n = von || app.wzName, i = (app.werkzeuge || []).find(w => w.name === n) || {}, t = ERK[n] || [i.titel || 'Werkzeug', [Z3.Tablet ? Z3.Tablet.text(i.hilfe || '') : i.hilfe || '']]; if (karte && !von) return zu(); zu();
+    const n0 = von || app.wzName, n = !document.documentElement.classList.contains('finger') && ERK[n0 + '_maus'] ? n0 + '_maus' : n0, i = (app.werkzeuge || []).find(w => w.name === n) || {}, t = ERK[n] || [i.titel || 'Werkzeug', [Z3.Tablet ? Z3.Tablet.text(i.hilfe || '') : i.hilfe || '']]; if (karte && !von) return zu(); zu();
     const maus = !document.documentElement.classList.contains('finger'), tx = s => maus ? s.replace(/antippen/g, 'anklicken').replace(/Auf die Stelle tippen/, 'Auf die Stelle klicken').replace('Zwei Finger verschieben und vergrößern.', 'Trackpad: zwei Finger drehen, mit ⇧ verschieben, auf- und zuziehen zoomt. Maus: das Rad zoomt.') : s;
     karte = el('div.schwebe.erkl', { role: 'note' }, el('b', { text: t[0] }), ...t[1].filter(Boolean).map(s => el('p', { text: tx(s) })), el('div.erkl-k', null, el('button.sk', { text: 'Alle Hilfen', onclick: () => { zu(); O.hilfe(); } }), el('button.sk', { text: 'Verstanden', onclick: zu, stil: { color: 'var(--akz)', fontWeight: 650 } }))); document.getElementById('oben-mitte').append(karte);
   };
