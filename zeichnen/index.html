@@ -189,6 +189,11 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
 .mf-f { display: flex; flex-direction: column; gap: 6px; } .mfen .mf-f label { padding: 0; gap: 8px; } .mf-f label span { flex: 0 0 84px; } .mfen .mf-f input[type=text] { flex: 1; width: 0; min-width: 0; } .mfen .feld { color: var(--text); } .mfen label.gleiche { padding: 0; font-size: 13px; }
 @media (max-width: 559px) { .mfen { width: calc(100% - 20px); padding: 4px 10px 10px; gap: 2px; } .mf-f { flex-direction: row; gap: 8px; } .mfen .mf-f label { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; } .mf-f label span { flex: none; } .mfen .mf-f input[type=text] { flex: none; width: 100%; } }
 
+/* Home-Bildschirm-App auf dem iPhone: iOS lässt sonst unten einen Streifen in Höhe der Statuszeile leer */
+@media (display-mode: standalone) and (orientation: portrait) and (pointer: coarse) { html { height: 100lvh; } body { bottom: auto; height: 100lvh; } }
+/* Handy: mit „Übersicht“ passen sonst nicht alle Symbole in die Kopfleiste */
+@media (max-width: 480px) { #kopf .zurueck > span:not(.sym) { display: none; } #kopf .zurueck { min-width: 40px; padding: 0 6px; } }
+
 </style>
 </head>
 <body>
@@ -2213,7 +2218,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
           } else if (v.art === 'text') { const p = this._bild(K, v.p); if (!vorn(p)) continue; let x = p[0], y = p[1]; c.font = '500 12.5px' + SCH; const hb = c.measureText(v.text).width / 2 + 5;
             /* neben: rechts oben neben den Punkt (er bleibt frei, am Rand andere Seite); linie: neben die Linie a–b */
             if (v.neben) { x += (x + 2 * hb + 18 > K.b ? -1 : 1) * (hb + 14); y += y < 40 ? 24 : -24; }
-            else if (v.linie) { const a = this._bild(K, v.linie[0]), b = this._bild(K, v.linie[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (a[2] > 0 && b[2] > 0 && l > .5) { let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (Math.abs(nx) > Math.abs(ny) ? nx > 0 : ny < 0) { nx = -nx; ny = -ny; } /* links bzw. unter der Linie */ const d = Math.abs(nx) * hb + Math.abs(ny) * 10 + 12; x += nx * d; y += ny * d; } }
+            else if (v.linie) { const a = this._bild(K, v.linie[0]), b = this._bild(K, v.linie[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (a[2] > 0 && b[2] > 0 && l > .5) { let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (Math.abs(nx) > Math.abs(ny) ? nx > 0 : ny < 0) { nx = -nx; ny = -ny; } /* links bzw. unter der Linie */ const d = Math.abs(nx) * hb + Math.abs(ny) * 10 + 12; x += nx * d; y += ny * d; } } else x = Math.max(hb + 6, Math.min(K.b - hb - 6, x));   /* nie über den Rand hinaus */
             schild(null, v.text, x, y, 0, null, v.farbe); }
           else if (v.art === 'rahmen') { c.save(); c.fillStyle = v.strich ? 'rgba(40,170,90,.10)' : 'rgba(28,127,242,.10)'; c.strokeStyle = v.farbe || (v.strich ? '#28a45a' : '#1c7ff2'); c.lineWidth = 1.2; if (v.strich) c.setLineDash([5, 4]); const x = Math.min(v.x0, v.x1), y = Math.min(v.y0, v.y1); c.beginPath(); c.rect(x, y, Math.abs(v.x1 - v.x0), Math.abs(v.y1 - v.y0)); c.fill(); c.stroke(); c.restore(); }
         }
@@ -4282,13 +4287,32 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         if (frei[2]) nimm(2, -(b.min[2] + v[2]), .05, 0, null, true);
         if (!best) break; v[best.i] += best.d; frei[best.i] = 0; if (best.z) k.push({ a: best.i, w: best.w, an: best.an, z: best.z });
       }
+      /* in einer Linie mit weiter entfernten Teilen: gleiche Kante oder gleiche Mitte, das nähere Teil zuerst */
+      for (let i = 0; i < 3; i++) {
+        if (!frei[i]) continue; const u = b.min[i] + v[i], h = b.max[i] + v[i], [p, q] = J(i); let best = null;
+        for (const z of o.ziele) {
+          const lu = [p, q].map(j => Math.max(z.min[j] - b.max[j] - v[j], b.min[j] + v[j] - z.max[j])); if (lu[0] <= -.5 && lu[1] <= -.5) continue; const fern = Math.min(1, Math.hypot(Math.max(0, lu[0]), Math.max(0, lu[1])) / 4000) * .25;
+          for (const [d, w, art, st] of [[(z.min[i] + z.max[i] - u - h) / 2, (z.min[i] + z.max[i]) / 2, 0, i === 2 ? 9 : 0], [z.min[i] - u, z.min[i], -1, .02], [z.max[i] - h, z.max[i], 1, .02]]) { const x = Math.abs(d); if (x > T * .8) continue; const s = x + (st + fern) * T; if (!best || s < best.s - 1e-6) best = { s, d, w, art, z }; }
+        }
+        if (best) { v[i] += best.d; frei[i] = 0; k.push({ a: i, w: best.w, z: best.z, linie: true, art: best.art }); }
+      }
       return { v, k, frei };
     },
     /* Berührfläche grün zeigen */
     bild(b, v, k, ziele) {
       const u = { min: V.add(b.min, v), max: V.add(b.max, v) }, o = []; let text = null;
+      for (const q of k.filter(q => q.linie)) {
+        const wo = g => q.art < 0 ? g.min[q.a] : q.art ? g.max[q.a] : (g.min[q.a] + g.max[q.a]) / 2, alle = ziele.filter(z => Math.abs(wo(z) - q.w) < .1 && (q.art || Math.abs(z.max[q.a] - z.min[q.a] - q.z.max[q.a] + q.z.min[q.a]) < .1)).slice(0, 12), g = alle.includes(q.z) ? alle : alle.concat(q.z), l = g.concat(u);
+        const mz = z => [0, 1, 2].map(i => (z.min[i] + z.max[i]) / 2);
+        if (q.a === 2) { const a = mz(q.z), e = mz(u); a[2] = e[2] = q.w; o.push(L([a, e], GRUEN, 2.5, true)); }
+        else { const j = 1 - q.a, z0 = Math.min(u.min[2], q.z.min[2]), a = [0, 0, z0], e = [0, 0, z0], ue = an().pixelMm(mz(u)) * 36; a[q.a] = e[q.a] = q.w; a[j] = Math.min(...l.map(z => z.min[j])) - ue; e[j] = Math.max(...l.map(z => z.max[j])) + ue; o.push(L([a, e], GRUEN, 2.5)); }
+        /* die Teile, die in der Linie stehen, grün umranden */
+        for (const z of g) { const E = i => [i & 1 ? z.max[0] : z.min[0], i & 2 ? z.max[1] : z.min[1], i & 4 ? z.max[2] : z.min[2]]; o.push(L([0, 1, 3, 2, 0].map(E), GRUEN, 2.5), L([4, 5, 7, 6, 4].map(E), GRUEN, 2.5), ...[0, 1, 2, 3].map(i => L([E(i), E(i + 4)], GRUEN, 2.5))); }
+        const n = [...new Set(g.map(z => name(z)))]; if (!text || !text.an) { const t = q.a === 2 ? 'gleiche Höhe wie: ' : 'in einer Linie mit: '; text = { t: text && text.li && !text.t.includes(name(q.z)) ? text.t + ', ' + name(q.z) : text && text.li ? text.t : t + (g.length > 1 && n.length === 1 ? g.length + ' × ' : '') + name(q.z), li: 1 }; }
+      }
       for (const q of k) {
-        const zs = q.z ? [q.z] : ziele.filter(z => (Math.abs(z.min[q.a] - q.w) < .1 || Math.abs(z.max[q.a] - q.w) < .1) && J(q.a).every(j => Math.min(z.max[j], u.max[j]) - Math.max(z.min[j], u.min[j]) > .1)); const z = zs[0]; if (!z) continue; if (q.an) text = { t: 'haftet an: ' + name(z), an: 1 }; else if (!text) text = { t: 'bündig mit: ' + name(z) }; if (!q.an) continue;
+        if (q.linie) continue;
+        const zs = q.z ? [q.z] : ziele.filter(z => (Math.abs(z.min[q.a] - q.w) < .1 || Math.abs(z.max[q.a] - q.w) < .1) && J(q.a).every(j => Math.min(z.max[j], u.max[j]) - Math.max(z.min[j], u.min[j]) > .1)); const z = zs[0]; if (!z) continue; if (q.an) text = text && text.an ? text : { t: 'haftet an: ' + name(z), an: 1 }; else if (!text || text.li) text = { t: 'bündig mit: ' + name(z) }; if (!q.an) continue;
         const [i, j] = J(q.a), a = [Math.max(z.min[i], u.min[i]), Math.max(z.min[j], u.min[j])], e = [Math.min(z.max[i], u.max[i]), Math.min(z.max[j], u.max[j])]; if (e[0] - a[0] < .1 || e[1] - a[1] < .1) continue; const P = (x, y) => { const p = [0, 0, 0]; p[q.a] = q.w; p[i] = x; p[j] = y; return p; }, r = [P(a[0], a[1]), P(e[0], a[1]), P(e[0], e[1]), P(a[0], e[1])];
         o.push(L(r.concat([r[0]]), GRUEN, 3), { art: 'flaeche', p: [0, 1, 2, 0, 2, 3].map(x => r[x]), farbe: GRUEN, alpha: .35 });
       }
