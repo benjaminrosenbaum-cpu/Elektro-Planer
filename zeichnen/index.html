@@ -183,6 +183,12 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
 /* Handy: Knopfleiste schmaler, damit mehr von der Zeichnung zu sehen ist */
 @media (max-width: 480px) { .tleiste { left: 6px; right: 6px; bottom: 8px; gap: 6px; } .tk { min-height: 44px; min-width: 44px; padding: 0 10px; gap: 5px; font-size: 13.5px; } .tk svg { width: 18px; height: 18px; } }
 
+/* Maßfenster neben dem markierten Teil */
+.mfen { position: absolute; width: 224px; box-sizing: border-box; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; padding: 8px 12px 12px; border-radius: 16px; transition: opacity .12s; } .mfen[hidden] { display: none; } .mfen.ruht { opacity: 0; pointer-events: none; }
+.mf-k { display: flex; align-items: center; gap: 6px; } .mf-k b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mf-k .sk { margin-right: -8px; min-width: 36px; height: 36px; color: var(--leise); }
+.mf-f { display: flex; flex-direction: column; gap: 6px; } .mfen .mf-f label { padding: 0; gap: 8px; } .mf-f label span { flex: 0 0 84px; } .mfen .mf-f input[type=text] { flex: 1; width: 0; min-width: 0; } .mfen .feld { color: var(--text); } .mfen label.gleiche { padding: 0; font-size: 13px; }
+@media (max-width: 559px) { .mfen { width: calc(100% - 20px); padding: 4px 10px 10px; gap: 2px; } .mf-f { flex-direction: row; gap: 8px; } .mfen .mf-f label { flex: 1; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; } .mf-f label span { flex: none; } .mfen .mf-f input[type=text] { flex: none; width: 100%; } }
+
 </style>
 </head>
 <body>
@@ -4766,6 +4772,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     if (n === 'wand' && lauf) l.push(knopf('Letzte Ecke weg', () => taste('Backspace')), knopf('Fertig', () => taste('Enter'), { kl: 'haupt' }));
     if (n === 'folgen' && lauf) l.push(knopf('Ausführen', () => taste('Enter'), { kl: 'haupt' }));
     if (lauf && !/^(auswahl|einsetzen|wand|strecken)$/.test(n)) l.push(knopf(n === 'linie' ? 'Fertig' : 'Abbrechen', () => app.wz.abbruch(), { kl: n === 'linie' ? 'haupt' : '' }));
+    if (Z3.Oberflaeche && Z3.Oberflaeche.masseZu && app.gewaehlt().i.size && !lauf && Z3.Oberflaeche.masseZu()) l.unshift(knopf('Maße', () => Z3.Oberflaeche.masseAuf(), { sym: 'massband', titel: 'Maßfenster wieder öffnen' }));
     if (gesten) l.unshift(gesten); leiste.replaceChildren(...l);
   };
   let geplant = 0; const neu = () => { if (!geplant) geplant = setTimeout(() => { geplant = 0; bauen(); }, 20); };
@@ -4936,7 +4943,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       const setz = n => { akt = n; b.textContent = ''; b.append(sy(n)); if (!voll()) b.append(el('span.wt', { text: KURZ[n] || wzInfo(n).titel })); b.setAttribute('aria-label', KURZ[n] && !voll() ? KURZ[n] : wzInfo(n).titel); }; setz(akt); mitTipp(b, () => { const w = wzInfo(akt); return [w.titel, w.taste, g.length > 1 ? 'Gedrückt halten: weitere Werkzeuge' : '']; }); for (const n of g) knopfVon.set(n, { b, setz }); palette.append(b); }
     mehrLeer = null; if (voll()) return; const b = el('button.wz.nurgross', { 'aria-label': 'Selbst zeichnen', onclick: () => menue(b, MEHR.map(n => n === '-' ? n : { t: wzInfo(n).titel, sym: n, fn: () => ruf('werkzeug', n) }), '.ausklapp') }), setz = n => { b.replaceChildren(sy(n || 'stift'), el('span.wt', { text: n ? KURZ[n] || wzInfo(n).titel : 'Zeichnen' })); }; mehrLeer = () => setz(); setz(); for (const n of MEHR) if (n !== '-') knopfVon.set(n, { b, setz }); palette.append(b);
   };
-  const werkzeugNeu = n => { if (n) wzName = n; if (mehrLeer) mehrLeer(); for (const { b } of knopfVon.values()) { b.classList.remove('an'); b.setAttribute('aria-pressed', 'false'); } const k = knopfVon.get(wzName); if (k) { k.setz(wzName); k.b.classList.add('an'); k.b.setAttribute('aria-pressed', 'true'); } if (wzName !== 'einsetzen' && bAkt) { bAkt = null; neu('bauteile'); } if (wzName === 'farbe' && !schmal()) { if (!offen.has('material')) aufklappen('material'); } if (wzName === 'farbe' && !voll() && !app.material && Z3.Holz) ruf('setzeMaterial', Z3.Holz.material(mo(), (app.einst || {}).holz || 'fichte')); hilfeText(app.wz && app.wz.hilfe ? app.wz.hilfe : wzInfo(wzName).hilfe); optionen(); };
+  const werkzeugNeu = n => { if (n) wzName = n; if (mehrLeer) mehrLeer(); for (const { b } of knopfVon.values()) { b.classList.remove('an'); b.setAttribute('aria-pressed', 'false'); } const k = knopfVon.get(wzName); if (k) { k.setz(wzName); k.b.classList.add('an'); k.b.setAttribute('aria-pressed', 'true'); } if (wzName !== 'einsetzen' && bAkt) { bAkt = null; neu('bauteile'); } if (wzName === 'farbe' && !schmal()) { if (!offen.has('material')) aufklappen('material'); } if (wzName === 'farbe' && !voll() && !app.material && Z3.Holz) ruf('setzeMaterial', Z3.Holz.material(mo(), (app.einst || {}).holz || 'fichte')); hilfeText(app.wz && app.wz.hilfe ? app.wz.hilfe : wzInfo(wzName).hilfe); optionen(); mfNeu(); };
 
   /* ================= über der Zeichenfläche: Gruppenpfad und Werkzeug-Optionen ================= */
   const oben = el('div', { id: 'oben-mitte' }); $('ueber').append(oben); const pfadE = el('div.schwebe.pfad', { hidden: true }), optE = el('div.schwebe', { hidden: true }); oben.append(pfadE, optE);
@@ -4947,8 +4954,6 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const E = app.einst || {}, l = [], kn = (t, sym, fn) => el('button.sk', { onclick: fn, 'aria-label': t }, sym ? sy(sym) : null, t ? el('span', { text: t }) : null), setz = o => ruf('setzeEinst', o);
     if (wzName === 'wand') { const s = el('select.feld', { stil: { width: '130px' } }, [['mitte', 'mittig'], ['links', 'links der Linie'], ['rechts', 'rechts der Linie']].map(([v, n]) => el('option', { value: v, text: n }))); s.value = E.wandLage || 'mitte'; s.addEventListener('change', () => { setz({ wandLage: s.value }); s.blur(); }); l.push(mm('Stärke', E.wandD || 240, v => setz({ wandD: v })), mm('Höhe', E.wandH || 2500, v => setz({ wandH: v })), voll() && el('label', null, 'Lage', s)); }
     else if ((wzName === 'kreis' && voll()) || wzName === 'vieleck') { const e = wzName === 'vieleck', i = el('input.feld', { type: 'text', inputMode: 'numeric', value: e ? E.ecken || 6 : E.seg || 48, stil: { width: '60px' } }), los = v => { v = Math.round(v); if (v >= 3 && v <= 360) setz(e ? { ecken: v } : { seg: v }); }; i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') i.blur(); }); i.addEventListener('change', () => los(parseInt(i.value, 10))); const st = d => () => los((e ? E.ecken || 6 : E.seg || 48) + d); l.push(el('label', null, e ? 'Ecken' : 'Segmente'), kn('', 'minus', st(e ? -1 : -4)), i, kn('', 'plus', st(e ? 1 : 4))); }
-    /* angetipptes Teil: Maße gleich über der Zeichnung, wenn das Feld rechts zu ist */
-    if (/^(auswahl|strecken)$/.test(wzName) && !voll() && app.auswahl && app.auswahl.size && (document.body.classList.contains('ohne-felder') || !offen.has('info'))) { const i = ruf('info') || { felder: [] }, la = i.felder.filter(f => f.typ === 'laenge'); if (la.length) { l.push(el('b.teiln', { text: i.titel })); for (const f of la) l.push(el('label', null, f.name, textFeld(app.format(f.wert), w => { const v = ruf('lese', w); if (v == null || v <= 0) return optionen(); ruf('setzeFeld', f.schluessel, v); }, { inputMode: 'decimal', onfocus: e => e.target.select(), live: /^(holz|ganz)\d/.test(f.schluessel) ? tippe(f.schluessel) : null }))); const g = i.felder.find(f => f.schluessel === 'gleiche'); if (g) l.push(el('label.gleiche', null, el('input.schalter', { type: 'checkbox', role: 'switch', checked: !!g.wert, onchange: e => ruf('setzeFeld', 'gleiche', e.target.checked) }), g.name)); } }
     if (wzName === 'farbe' && !voll() && document.body.classList.contains('ohne-felder')) { const HZ = Z3.Holz.HOLZ, ak = mo().material(app.material), da = ak && HZ.find(x => x[1] === ak.name), s = el('select.feld', { 'aria-label': 'Holzart', onchange: e => { ruf('setzeMaterial', Z3.Holz.material(mo(), e.target.value)); e.target.blur(); } }, da ? null : el('option', { value: '', text: ak ? ak.name : 'Bitte wählen' }), HZ.map(([v, n]) => el('option', { value: v, text: n }))); s.value = da ? da[0] : ''; l.push(el('label', null, 'Holz', s), el('button.sk', { text: 'Farben …', onclick: () => O.zeigeFeld('material') })); }
     const fo = document.activeElement; if (fo && optE.contains(fo) && fo.type === 'text') { fo.addEventListener('blur', () => setTimeout(() => { if (!optE.contains(document.activeElement)) optionen(); }, 60), { once: true }); return; }
     const da = l.filter(Boolean); optE.hidden = !da.length; optE.replaceChildren(...da);
@@ -4980,6 +4985,41 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const k = g ? g.t.g : H.gesamt(ids); infoM.zeige({ key, mo: q, kasten: k, m: g ? g.t.m : Z3.M.eins(), akt: vorAkt, masse: g ? g.felder.map(f => ({ a: f.achse, s: 'holz' + f.achse, t: (f.rund >= 0 ? '⌀ ' : '') + app.format(f.wert) })) : [0, 1, 2].map(a => ({ a, s: 'ganz' + a, t: app.format(k.max[a] - k.min[a]) })) });
   };
   const vorNeu = () => { if (!vorG && vorDa) vorG = setTimeout(vorMalen, 16); };
+
+  /* --- Maßfenster: geht beim Markieren neben dem Teil auf --- */
+  const mfE = el('section.schwebe.mfen', { hidden: true, 'aria-label': 'Maße des markierten Teils' }), mfK = el('div.mf-k'), mfF = el('div.mf-f'); mfE.append(mfK, mfF); $('ueber').append(mfE);
+  let mfZu = false, mfSig = '', mfUhr = 0, mfP = null, mfNeuLage = false; const mfZeilen = new Map(), mfWz = () => /^(auswahl|schieben|strecken|gesten)$/.test(wzName), mfFokus = () => mfE.contains(document.activeElement) && document.activeElement.type === 'text';
+  /* ein Feld gilt nur für das Teil, für das es geöffnet wurde – nie für ein inzwischen neu markiertes */
+  const mfWer = () => [...(app.auswahl || [])].join(), mfFeld = f => { const wer = mfWer(), lebt = tippe(f.schluessel); return el('label', null, el('span', { text: f.name.replace(' gesamt', '') }), textFeld(app.format(f.wert), w => { const v = ruf('lese', w); if (v > 0 && mfWer() === wer) ruf('setzeFeld', f.schluessel, v); mfNeu(); }, { inputMode: 'decimal', enterKeyHint: 'done', onfocus: e => e.target.select(), live: t => { if (mfWer() === wer) lebt(t); } })); };
+  /* Tippen in die Zeichnung übernimmt zuerst die Eingabe, dann wird neu markiert */
+  W.addEventListener('pointerdown', e => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.type === 'text' && e.target === app.canvas && (mfE.contains(a) || $('felder').contains(a))) a.blur(); }, true);
+  const mfBau = () => {
+    mfUhr = 0; const i = mfWz() && !mfZu && app.auswahl && app.auswahl.size ? ruf('info') : null, la = i ? i.felder.filter(f => /^(holz|ganz)\d/.test(f.schluessel)) : [], war = mfE.hidden; if (!la.length) { mfE.hidden = true; mfSig = ''; return; }
+    const g = i.felder.find(f => f.schluessel === 'gleiche'), wer = [...app.auswahl].join(), sig = wer + '|' + la.map(f => f.schluessel + f.name).join() + '|' + (g ? g.name : '');
+    /* gerade benutztes Feld bleibt stehen, die anderen zeigen den neuen Stand */
+    if (mfFokus() && !mfE.hidden && mfSig.split('|')[0] === wer) { if (sig === mfSig) for (const f of la) { const z = mfZeilen.get(f.schluessel); if (z && !z.contains(document.activeElement)) { const n = mfFeld(f); z.replaceWith(n); mfZeilen.set(f.schluessel, n); } } return; }
+    if (mfFokus()) { document.activeElement.blur(); app.tippeEnde(); } if (mfSig.split('|')[0] !== wer || war) mfNeuLage = true; mfSig = sig; mfZeilen.clear(); mfK.replaceChildren(el('b', { text: i.titel }), el('button.sk', { 'aria-label': 'Maßfenster schließen', onclick: () => { mfZu = true; mfBau(); app.melde('status', { text: app.wz && app.wz.hilfe }); } }, '✕'));
+    mfF.replaceChildren(...la.map(f => { const z = mfFeld(f); mfZeilen.set(f.schluessel, z); return z; })); mfE.querySelectorAll('.gleiche').forEach(x => x.remove()); if (g) mfE.append(el('label.gleiche', null, el('input.schalter', { type: 'checkbox', role: 'switch', checked: !!g.wert, onchange: e => ruf('setzeFeld', 'gleiche', e.target.checked) }), el('span', { text: g.name })));
+    mfE.hidden = false; mfPlatz();
+  };
+  const mfNeu = () => { if (!mfUhr) mfUhr = setTimeout(mfBau, 25); };
+  /* Platz neben dem Teil: es bleibt frei, das Fenster springt nur, wenn es sonst stören würde */
+  const mfPlatz = () => {
+    if (mfE.hidden || !app.ansicht) return; const u = $('ueber').getBoundingClientRect(), r = mfE.getBoundingClientRect(), b = r.width, h = r.height, tl = document.querySelector('.tleiste'), ob = oben.getBoundingClientRect(), y0 = Math.max(10, ob.height ? ob.bottom - u.top + 8 : 0), eng = u.width < 560; let y1 = u.height - 10; if (tl && tl.children.length) y1 = Math.min(y1, tl.getBoundingClientRect().top - u.top - 8);
+    if (mfFokus() && !eng) return; const g = app.auswahlGrenzen && app.auswahlGrenzen(), re = u.width - b - 10, ho = Math.max(y0, y1 - h), setz = (x, y) => { mfP = [Math.round(Math.max(10, Math.min(re, x))), Math.round(Math.max(y0, Math.min(ho, y)))]; mfE.style.left = mfP[0] + 'px'; mfE.style.top = mfP[1] + 'px'; mfNeuLage = false; }; if (!g) return setz(re, y0);
+    const kasten = g => { let a = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < 8; i++) { const p = app.ansicht.bild([i & 1 ? g.max[0] : g.min[0], i & 2 ? g.max[1] : g.min[1], i & 4 ? g.max[2] : g.min[2]]); if (!p) return null; a = [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; } return a; }, a = kasten(g); if (!a) return setz(re, y0);
+    if (wzName === 'gesten') a[1] -= 72; const ab = wzName === 'strecken' ? 46 : 26, frei = (x, y, l) => x >= a[2] + l || x + b <= a[0] - l || y >= a[3] + l || y + h <= a[1] - l;
+    /* Handy: oben, damit die Tastatur nichts verdeckt; liegt dort das Teil, unten */
+    if (eng) return setz(10, mfFokus() || frei(10, y0, 4) || !frei(10, ho, 4) ? y0 : ho);
+    if (mfP && !mfNeuLage && mfP[0] <= re && mfP[1] >= y0 && mfP[1] <= ho && frei(mfP[0], mfP[1], 10)) return;
+    const mx = (a[0] + a[2] - b) / 2, my = (a[1] + a[3] - h) / 2, kl = (x, y) => [Math.max(10, Math.min(re, x)), Math.max(y0, Math.min(ho, y))]; let best = null;
+    /* möglichst wenig von den anderen Teilen verdecken, dabei nah am Teil bleiben */
+    const andere = app.modell.kontext.length ? [] : Z3.Holz.teile(app.modell).filter(t => !app.auswahl.has('i:' + t.id)).slice(0, 150).map(t => kasten(Z3.Holz.gesamt([t.id]))).filter(Boolean);
+    for (const p of [[a[2] + ab, my], [a[0] - ab - b, my], [mx, a[1] - ab - h], [mx, a[3] + ab], [re, y0], [10, y0], [re, ho], [10, ho]]) { const q = kl(...p); if (!frei(q[0], q[1], Math.min(ab, 20))) continue; let w = Math.hypot(Math.max(0, a[0] - q[0] - b, q[0] - a[2]), Math.max(0, a[1] - q[1] - h, q[1] - a[3])) / 900; for (const k of andere) w += Math.max(0, Math.min(k[2], q[0] + b) - Math.max(k[0], q[0])) * Math.max(0, Math.min(k[3], q[1] + h) - Math.max(k[1], q[1])) / (b * h); if (!best || w < best.w - .02) best = { w, q }; } setz(...best ? best.q : [re, y0]);
+  };
+  mfE.addEventListener('focusin', mfPlatz); mfE.addEventListener('focusout', () => setTimeout(() => { if (!mfFokus()) mfNeu(); }, 60));
+  let mfW = 0; const mfBild = () => { if (mfE.hidden) return; mfE.classList.toggle('ruht', !!(app.wz && app.wz.laeuft && app.wz.laeuft())); clearTimeout(mfW); mfW = setTimeout(mfPlatz, 140); };
+  O.masseZu = () => mfZu && mfWz(); O.masseAuf = () => { mfZu = false; mfBau(); };
 
   /* --- Info: in der einfachen Ansicht nur, wenn etwas ausgewählt ist --- */
   const infoDa = () => document.body.classList.toggle('nichts-gewaehlt', !(app.auswahl && app.auswahl.size)), INFO = /^(name|mat|text|alpha|aktiv|gleiche)$/;
@@ -5095,13 +5135,14 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
   /* ================= Ereignisse ================= */
   const teilNeu = () => { if (wzName === 'auswahl') hilfeText(''); if (/^(auswahl|strecken)$/.test(wzName)) optionen(); };
-  an_('modell', d => { if (d && d.grund === 'zwischen') return vorNeu(); neu('info', 'ebenen', 'baum', 'szenen'); if (!d || d.meta) neu('material'); if (bGr === 'Im Modell' || (d && d.grund === 'laden')) neu('bauteile'); knoepfeNeu(); kopfNeu(); pfadNeu(); teilNeu(); });
-  an_('auswahl', () => { infoDa(); neu('info', 'baum'); knoepfeNeu(); teilNeu(); }); an_('werkzeug', werkzeugNeu); an_('kontext', () => { pfadNeu(); neu('baum', 'info'); }); an_('status', d => hilfeText(d && d.text)); an_('mass', massNeu); an_('stil', () => neu('stil')); an_('material', () => { neu('material'); if (wzName === 'farbe') optionen(); }); an_('hinweis', d => d && O.hinweis(d.text, d.art)); an_('projekt', () => { kopfNeu(); }); an_('einst', () => { if (teilMal && teilM.el.isConnected) teilMal(); einstNeu(); optionen(); neu('info'); }); an_('kontextmenue', O.kontextmenue);
+  an_('modell', d => { if (d && d.grund === 'zwischen') return vorNeu(); mfNeu(); neu('info', 'ebenen', 'baum', 'szenen'); if (!d || d.meta) neu('material'); if (bGr === 'Im Modell' || (d && d.grund === 'laden')) neu('bauteile'); knoepfeNeu(); kopfNeu(); pfadNeu(); teilNeu(); });
+  an_('auswahl', () => { mfZu = false; mfNeu(); infoDa(); neu('info', 'baum'); knoepfeNeu(); teilNeu(); }); an_('werkzeug', werkzeugNeu); an_('kontext', () => { pfadNeu(); neu('baum', 'info'); }); an_('status', d => hilfeText(d && d.text)); an_('mass', massNeu); an_('stil', () => neu('stil')); an_('material', () => { neu('material'); if (wzName === 'farbe') optionen(); }); an_('hinweis', d => d && O.hinweis(d.text, d.art)); an_('projekt', () => { kopfNeu(); }); an_('einst', () => { mfNeu(); if (teilMal && teilM.el.isConnected) teilMal(); einstNeu(); optionen(); neu('info'); }); an_('kontextmenue', O.kontextmenue);
 
   O.start = async () => {
     setzeVoll(lies('z3_voll', false), true); infoDa(); paletteBau(); felderZeigen(schmal() ? voll() && lies('z3_felder_s', false) : lies('z3_felder', true), true); let geht = true;
     if (app.start && !app.ansicht) { try { app.start($('bild')); } catch (e) { console.error(e); geht = false; $('ueber').append(el('div', { stil: { position: 'absolute', inset: '30% 10% auto', textAlign: 'center', color: 'var(--leise)' }, text: 'Die 3D-Ansicht startet nicht: ' + e.message })); } }
     if (geht && Z3.Tablet) try { Z3.Tablet.start(); } catch (e) { console.error(e); }
+    if (geht) { const alt = app.ansicht.beiBild; app.ansicht.beiBild = () => { if (alt) alt(); mfBild(); }; }
     themaAn(); if (W.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themaAn); einstNeu(); massNeu(); kopfNeu(); knoepfeNeu(); werkzeugNeu(app.wzName || 'auswahl'); allesNeu(); document.addEventListener('gesturestart', e => e.preventDefault()); W.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }); let warS = schmal(); W.addEventListener('resize', () => { if (schmal() !== warS) { warS = schmal(); felderZeigen(warS ? lies('z3_felder_s', false) : lies('z3_felder', true), true); } });
     if (geht && D().start) { const r = await D().start(); if (r === 'liste') Z3.Werkstatt.anfang(); if (r === 'leer') { merk('z3_begruesst', true); }
       if (r === 'leer') Z3.Werkstatt.anfang(); } kopfNeu();
