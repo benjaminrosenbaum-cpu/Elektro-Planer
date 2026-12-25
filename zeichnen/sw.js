@@ -1,7 +1,7 @@
 /* Zeichnungstool ohne Internet. Online kommt immer die neueste Seite, offline (oder nach 4 s ohne Antwort) die gespeicherte.
    Erstellen.sh setzt den STAND. Zeichnungen liegen nicht hier, sondern in der Datenbank des Browsers. */
 'use strict';
-const VORRAT = 'zeichnungstool-9fdf266e22', DATEIEN = ['./', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
+const VORRAT = 'zeichnungstool-2ac9fe13ce', DATEIEN = ['./', 'lib/pdf.min.js', 'lib/pdf.worker.min.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 const echt = t => t.includes('<title>Zeichnungstool') && t.trimEnd().endsWith('</html>');      /* keine Anmeldeseite eines WLANs, nichts Abgebrochenes */
 self.addEventListener('install', e => e.waitUntil(caches.open(VORRAT).then(async c => {
   for (const d of DATEIEN) { const r = await fetch(d, { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error(d + ' ' + r.status); if (d === './' && !echt(await r.clone().text())) throw new Error('fremde Seite'); await c.put(d, r); }
