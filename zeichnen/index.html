@@ -1779,7 +1779,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     constructor(canvas, modell) {
       this.canvas = canvas; this.modell = modell; this.stil = Object.assign({}, STIL);
       this.kamera = { auge: [2500, -3300, 2300], ziel: [500, 300, 300], oben: [0, 0, 1], fov: 35, ortho: false, hoehe: 10000 };
-      this.auswahl = new Set(); this.schwebe = null; this.vorschau = []; this.beiKamera = null; this.beiBild = null; this.format = null; this.verloren = false;
+      this._grob = 1; this.auswahl = new Set(); this.schwebe = null; this.vorschau = []; this.beiKamera = null; this.beiBild = null; this.format = null; this.verloren = false;
       this._defC = new Map(); this._bilder = new Map(); this._S = null; this._ver = 0; this._neu = false; this._anim = null; this._kaesten = []; this.zeiten = {};
       const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, stencil: true, depth: true, powerPreference: 'high-performance' });
       if (!gl) throw new Error('Dieser Browser kann die 3D-Ansicht nicht anzeigen (WebGL 2 fehlt oder ist abgeschaltet). Bitte Safari oder Chrome auf den neuesten Stand bringen.');
@@ -1816,14 +1816,23 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     }
 
     /* ---------- Bild anfordern ---------- */
-    zeichne() { if (this._neu || this._ende) return; this._neu = true; requestAnimationFrame(() => { if (this._neu) this.zeichneJetzt(); }); }
+    zeichne() { if (this._neu || this._ende) return; this._neu = true; requestAnimationFrame(t => { if (!this._neu) return; this.zeichneJetzt(); requestAnimationFrame(z => this._takt(t, z)); }); }
+    /* Langsame Geräte: in Bewegung gröber zeichnen (_grob 1 → 0,75 → 0,55), im Stillstand wieder scharf. Gemessen wird, wie lange ein Bild wirklich braucht (t → z).
+       Bringt gröber nichts (Rechenzeit oder Bildschirm bremst), zurück und nach dem 2. Versuch nie wieder. Schilder bleiben immer scharf. */
+    _takt(t, z) {
+      const T = this._tempo || (this._tempo = { stufe: 0, n: 0, sum: 0, letzt: 0, vor: 0, fehl: 0, uhr: 0 }), d = z - t; if (this._ende || this.verloren || d <= 0 || d > 400) return; if (t - T.letzt > 150) T.n = T.sum = 0; T.letzt = t;
+      if (T.stufe && T.n === 1) this._setzeGrob([1, .75, .55][T.stufe]); if (T.fehl > 1) T.n++; else { T.sum += ++T.n > 2 ? d : 0;
+        if (T.n >= 10) { const m = T.sum / (T.n - 2); T.n = 2; T.sum = 0; if (T.vor) { if (m > T.vor * .85) { T.stufe--; T.fehl++; } T.vor = 0; } else if (m > 22 && T.stufe < 2) { T.vor = m; T.stufe++; } this._setzeGrob([1, .75, .55][T.stufe]); } }
+      clearTimeout(T.uhr); if (this._grob < 1) T.uhr = setTimeout(() => { if (!this._ende) this._setzeGrob(1); }, 160);
+    }
+    _setzeGrob(g) { if (g === this._grob) return; this._grob = g; this.groesse(); }
     zeichneJetzt() { this._neu = false; if (this._ende || this.verloren || !this.canvas.width) return; const t = performance.now(); this._male(this._kam(), null, {}); this.zeiten.bild = performance.now() - t; if (this.beiBild) this.beiBild(); }
     setzeStil(o) { Object.assign(this.stil, o); this.zeichne(); }
     get _px() { return Math.min(W.devicePixelRatio || 1, 2); }
     groesse() {
-      const c = this.canvas, w = c.clientWidth, h = c.clientHeight, d = this._px, b = Math.round(w * d), g = Math.round(h * d); this.b = w; this.h = h; if (!b || !g) return;
+      const c = this.canvas, w = c.clientWidth, h = c.clientHeight, d = this._px, B = Math.round(w * d), G = Math.round(h * d), b = Math.round(B * this._grob), g = Math.round(G * this._grob); this.b = w; this.h = h; if (!b || !g) return;
       const u = this.ueber.style; u.left = c.offsetLeft + 'px'; u.top = c.offsetTop + 'px'; u.width = w + 'px'; u.height = h + 'px';
-      if (c.width === b && c.height === g) return; c.width = b; c.height = g; this.ueber.width = b; this.ueber.height = g; this.zeichneJetzt();
+      if (c.width === b && c.height === g) return; c.width = b; c.height = g; if (this.ueber.width !== B || this.ueber.height !== G) { this.ueber.width = B; this.ueber.height = G; } this.zeichneJetzt();
     }
 
     /* ---------- Szene ---------- */
@@ -2150,7 +2159,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       /* Durchsichtiges von hinten nach vorne */
       if (durch.length) { durch.sort((a, b) => b.d - a.d); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); gl.enable(gl.BLEND); gl.depthMask(false); flaechen(durch); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); }
       if (!o.rein) { if (this.modell.schnitte.length && st.schnittZeigen) this._schnittRahmen(K); this._auswahlMalen(K, E); this._vorschauMalen(K); }
-      gl.bindVertexArray(null); if (!Z.ohneText) { const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ueber.width, this.ueber.height); this._texte(K, c, Z.s, o); }
+      gl.bindVertexArray(null); if (!Z.ohneText) { const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ueber.width, this.ueber.height); this._texte(K, c, Z.fb ? Z.s : this.ueber.width / K.b, o); }
     }
     /* größte Ausdehnung eines Teils auf dem Bild (ohne Verkürzung, damit beim Drehen nichts flackert) */
     _teilPx(K, I, fok) {
@@ -2422,7 +2431,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* ---------- Bild speichern ---------- */
     /* o: {transparent, stil:{…}, kamera:{…}, auswahl:bool, px:Gerätepixel je CSS-Pixel (Strichstärke)}. Der senkrechte Ausschnitt bleibt gleich (bei ortho genau kamera.hoehe). */
     bildSpeichern(b, h, o) {
-      o = o || {}; b = Math.round(b || this.canvas.width); h = Math.round(h || this.canvas.height);
+      o = o || {}; this._setzeGrob(1); b = Math.round(b || this.canvas.width); h = Math.round(h || this.canvas.height);
       const st = this.stil, ka = this.kamera, gl = this.gl; let c;
       try {
         if (this.verloren) throw new Error('Die 3D-Ansicht ist gerade nicht bereit. Bitte gleich noch einmal versuchen.'); if (o.stil) this.stil = Object.assign({}, st, o.stil); if (o.kamera) this.kamera = Object.assign({}, ka, o.kamera);
@@ -3256,7 +3265,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
   /* ---------- Kamera ---------- */
   class Nav extends Wz { get zeigF() { return false; } laeuft() { return false; } beweg(ev) { if (ev.unten && this.l) this.nav(ev.x - this.l.x, ev.y - this.l.y, ev); this.l = ev; } runter(ev) { this.l = ev; } hoch() { this.l = null; } taste() { return false; } }
-  dazu('orbit', 'Umkreisen', 'O', 'ansicht', 'Ziehen dreht die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen dreht die Ansicht. Geht immer auch mit der mittleren Maustaste.'; } get zeiger() { return 'grab'; } nav(x, y) { an().drehen(x, y); } });
+  dazu('orbit', 'Umkreisen', 'O', 'ansicht', 'Ziehen dreht die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen dreht die Ansicht. Vor und zurück mit den Knöpfen unten oder den Pfeiltasten.'; } get zeiger() { return 'grab'; } nav(x, y) { an().drehen(x, y); } });
   dazu('hand', 'Hand', 'H', 'ansicht', 'Ziehen verschiebt die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen verschiebt die Ansicht (sonst ⇧ + mittlere Maustaste).'; } get zeiger() { return 'grab'; } nav(x, y) { an().schieben(x, y); } });
   dazu('lupe', 'Lupe', 'Z', 'ansicht', 'Auf/ab ziehen vergrößert.', class extends Nav { get hilfe() { return 'Nach oben ziehen = näher, nach unten = weiter weg. Das Mausrad geht immer.'; } get zeiger() { return 'zoom-in'; } nav(x, y, ev) { an().zoom(Math.pow(1.01, -y), ev.x, ev.y); } });
   dazu('umsehen', 'Umsehen', '', 'ansicht', 'Kopf drehen.', class extends Nav { get hilfe() { return 'Ziehen dreht den Kopf, der Standpunkt bleibt.'; } get zeiger() { return 'grab'; } nav(x, y) { an().umsehen(x, y); } });
@@ -3325,7 +3334,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* der Browser selbst soll nie mitwandern (Zurück-Wischen, Seite zoomen); Listen und Fenster scrollen weiter */
     const rollt = (t, quer) => { for (; t && t !== document.body && t.nodeType === 1; t = t.parentElement) { const s = getComputedStyle(t); if (quer ? /auto|scroll/.test(s.overflowX) && t.scrollWidth > t.clientWidth + 1 : /auto|scroll/.test(s.overflowY) && t.scrollHeight > t.clientHeight + 1) return true; } return false; };
     document.addEventListener('wheel', e => { if (e.ctrlKey || !rollt(e.target, Math.abs(e.deltaX) > Math.abs(e.deltaY))) e.preventDefault(); }, { passive: false, capture: true }); for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
-    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (tp && !e.ctrlKey && !e.shiftKey && app.wz.padZug && app.wz.padZug(e.deltaX, e.deltaY, p)) return; if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) app.ansicht.schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else app.ansicht.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
+    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (e.altKey && !e.ctrlKey && Z3.Gehen) return Z3.Gehen.schritt(Math.max(-150, Math.min(150, e.deltaY * k)) * .0015, Math.max(-150, Math.min(150, e.deltaX * k)) * .0015, 1); if (tp && !e.ctrlKey && !e.shiftKey && app.wz.padZug && app.wz.padZug(e.deltaX, e.deltaY, p)) return; if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) app.ansicht.schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else app.ansicht.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
     let gs = 1, gz = false; c.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; gz = false; }); c.addEventListener('gesturechange', e => { e.preventDefault(); if (!zg.size) { const p = ort(e); if (!gz && app.wz.padDreh && app.wz.padDreh(e.rotation || 0, p)) return; if (Math.abs(e.scale - 1) > .08) gz = true; app.ansicht.zoom(e.scale / gs, p.x, p.y); gs = e.scale; } }); c.addEventListener('gestureend', e => e.preventDefault());
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5649,6 +5658,34 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
 </script>
 <script>
+/* Mit der Ansicht vor und zurück gehen (nicht zoomen): Pfeiltasten, ⌥ + zwei Finger auf dem Trackpad, Knöpfe bei „Umsehen“. Die Höhe bleibt gleich. */
+(function (W) {
+  'use strict';
+  const Z3 = W.Z3, app = Z3.app, G = Z3.Gehen = {}, V = Z3.V, an = () => app.ansicht;
+  const RI = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  /* Schrittweite richtet sich danach, wie weit man vom Bauteil weg ist */
+  const weite = () => { const k = an().kamera; return Math.max(400, Math.min(12000, k.ortho ? k.hoehe : V.dist(k.auge, k.ziel))); };
+  G.schritt = (vor, seite, teil) => an().gehen(vor * weite() * teil, seite * weite() * teil, 0);
+  /* gehaltene Richtungen: sofort ein kleiner Schritt, dann gleichmäßig weiter */
+  const da = new Set(); let lauf = 0, t0 = 0;
+  const weiter = () => { if (!lauf) return; clearTimeout(lauf.t); cancelAnimationFrame(lauf.r); lauf = 0; if (!da.size || !an()) return; const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; let a = 0, b = 0; for (const r of da) { a += RI[r][0]; b += RI[r][1]; } if (a || b) G.schritt(a, b, dt * .6); plane(); };
+  const plane = () => { lauf = lauf || { r: requestAnimationFrame(weiter), t: setTimeout(weiter, 60) }; };
+  G.los = r => { if (!RI[r] || da.has(r) || !an()) return; da.add(r); G.schritt(RI[r][0], RI[r][1], .04); t0 = performance.now(); plane(); };
+  G.halt = r => { if (r) da.delete(r); else da.clear(); };
+  /* Pfeiltasten nur, wenn sie gerade nichts anderes tun (Richtung sperren, Einsetzen drehen, Menüs) */
+  const frei = e => { const t = e.target; return /^(auswahl|orbit|farbe)$/.test(app.wzName) && !app.wz.laeuft() && !(t && t.closest && t.closest('input,select,textarea,summary,dialog,[role=menu],[role=listbox],[contenteditable=true]')) && !document.querySelector('dialog[open],[data-dialog="offen"],[role=menu]:not([hidden])'); };
+  W.addEventListener('keydown', e => { if (!RI[e.key] || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !an() || !frei(e)) return; e.preventDefault(); e.stopImmediatePropagation(); G.los(e.key); }, true);
+  W.addEventListener('keyup', e => { if (RI[e.key]) G.halt(e.key); }, true); for (const n of ['blur', 'pagehide']) W.addEventListener(n, () => G.halt()); app.an('werkzeug', () => G.halt());
+  /* Knöpfe zum Gedrückthalten */
+  G.knoepfe = () => [['ArrowUp', '↑ Vor', 'Nach vorne gehen'], ['ArrowDown', '↓ Zurück', 'Nach hinten gehen'], ['ArrowLeft', '←', 'Nach links gehen'], ['ArrowRight', '→', 'Nach rechts gehen']].map(([r, t, l]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tk'; b.textContent = t; b.setAttribute('aria-label', l); b.title = l + ' (gedrückt halten)'; b.style.touchAction = 'none';
+    b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* künstlich */ } G.los(r); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => G.halt(r)); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('click', e => { if (!e.detail) G.schritt(RI[r][0], RI[r][1], .12); }); return b;
+  });
+})(window);
+
+</script>
+<script>
 /* Symbole: 24er-Raster, eine Strichstärke. Klasse a = Akzentfarbe, f = zart gefüllt, p = voller Punkt, w = Griff (Füllung Hintergrund). */
 (function (W) {
   'use strict';
@@ -5819,6 +5856,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     if (!leiste) return; const fi = an(), v = app.voll, n = app.wzName, w = app.wz, l = [], lauf = w && w.laeuft();
     if (fi && (v || !/^(auswahl|schieben|drehen|strecken)$/.test(n))) l.push(knopf('Umsehen', () => { H.nav = !H.nav; }, { an: H.nav, sym: 'orbit', titel: 'Mit einem Finger drehen' }));
     if (fi && SHIFT[n] && (v || n === 'auswahl') && (v || !app.gewaehlt().i.size || H.shift)) l.push(knopf(v ? SHIFT[n] : 'Mehrere wählen', () => { H.shift = !H.shift; if (H.shift) H.alt = false; }, { an: H.shift }));
+    if (n === 'orbit' && !v && Z3.Gehen) return leiste.replaceChildren(...Z3.Gehen.knoepfe(), knopf('Fertig', () => app.werkzeug('auswahl'), { kl: 'haupt' }));
     if (n === 'reihe') return leiste.replaceChildren(knopf('Fertig', () => w.fertig(), { kl: 'haupt' }), knopf('Abbrechen', () => app.werkzeug('auswahl')));
     if (n === 'gesten') return leiste.replaceChildren(...fi ? [knopf('Umsehen', () => { H.nav = !H.nav; }, { an: H.nav, sym: 'orbit', titel: 'Mit den Fingern die Ansicht bewegen' })] : [], knopf('Fertig', () => app.werkzeug('auswahl'), { kl: 'haupt' }));
     if (n === 'auswahl' && !v && app.gewaehlt().i.size && !app.modell.kontext.length) { const b = knopf('Bearbeiten', () => rad ? radZu() : radAuf(b), { sym: 'stift', titel: 'Alles zum markierten Teil' }); b.setAttribute('aria-haspopup', 'menu'); return leiste.replaceChildren(...l, b, knopf('', () => app.befehl('loeschen'), { sym: 'loeschen', titel: 'Löschen' })); }
@@ -6210,7 +6248,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   O.png = async () => { const r = await O.dialog({ titel: 'Bild speichern', text: 'Der jetzige Bildausschnitt als PNG.', felder: [{ schluessel: 'b', name: 'Breite', typ: 'wahl', wert: '1920', wahl: [['1280', '1280 px'], ['1920', '1920 px'], ['3840', '3840 px (4K)']] }, { schluessel: 't', name: 'Hintergrund durchsichtig', typ: 'haken', wert: false }], knoepfe: [['nein', 'Abbrechen'], ['ja', 'Speichern', 'haupt']] }); if (r && r.knopf === 'ja') await D().png(+r.b, 0, { transparent: r.t }); };
 
   O.hilfe = () => {
-    const fi = grob() || document.documentElement.classList.contains('finger'), z = (n, k) => el('div.tz', null, el('span', { text: n }), el('kbd', { text: k })), sp = fi ? [el('div', null, el('h3', { text: 'Finger' }), z('Schieben und zoomen', '2 Finger'), z('Drehen', '3 Finger'), z('Drehen mit 1 Finger', 'Umsehen'), z('Menü zum Teil', 'lange drücken'), z('Punkt genau setzen', 'ziehen, loslassen')), el('div', null, el('h3', { text: 'Maß genau eingeben' }), z('Ziffernblock öffnen', 'Feld „Maß“'), z('Rechteck 800 × 300 mm', '800;300'), z('Nach dem Kopieren: 5 Stück', 'x5')), el('div', null, el('h3', { text: 'Knöpfe unten' }), z('Mehrere Teile wählen', 'Bearbeiten'), z('Teile einrahmen', 'Rahmen'), z('Richtung sperren', 'Breite Tiefe Höhe'))] : [el('div', null, el('h3', { text: 'Werkzeuge' }), ...(app.werkzeuge || []).filter(w => w.taste && (voll() || GE.some(g => g[0] === w.name))).map(w => z(w.titel, w.taste)), z('Auswählen', 'Leertaste')), el('div', null, el('h3', { text: 'Befehle' }), ...(app.befehle || []).filter(b => b.taste && (voll() || /^(rueck|vor|loeschen|kopieren|einfuegen|duplizieren|gruppieren|zoomAlles)$/.test(b.name))).map(b => z(b.titel, b.taste))), el('div', null, el('h3', { text: 'Beim Zeichnen' }), z('Maß eintippen', '800 ↩'), z('Rechteck: Breite; Tiefe', '800;300 ↩'), z('Nach dem Kopieren: 5 Stück', 'x5 ↩'), z('Richtung sperren', '← ↑ →'), z('Abbrechen', 'Esc')), el('div', null, el('h3', { text: 'Ansicht' }), z('Drehen', 'mittlere Taste'), z('Schieben', '⇧ + mittlere'), z('Näher / weiter', 'Mausrad'), z('Trackpad: drehen', '2 Finger'), z('Trackpad: schieben', '⇧ + 2 Finger'), z('Trackpad: zoomen', 'auf-/zuziehen'), z('iPad: drehen', '1 Finger*'), z('iPad: schieben, zoomen', '2 Finger'), z('iPad: Menü', 'lange drücken'))];
+    const fi = grob() || document.documentElement.classList.contains('finger'), z = (n, k) => el('div.tz', null, el('span', { text: n }), el('kbd', { text: k })), sp = fi ? [el('div', null, el('h3', { text: 'Finger' }), z('Schieben und zoomen', '2 Finger'), z('Drehen', '3 Finger'), z('Drehen mit 1 Finger', 'Umsehen'), z('Vor und zurück gehen', 'Umsehen'), z('Menü zum Teil', 'lange drücken'), z('Punkt genau setzen', 'ziehen, loslassen')), el('div', null, el('h3', { text: 'Maß genau eingeben' }), z('Ziffernblock öffnen', 'Feld „Maß“'), z('Rechteck 800 × 300 mm', '800;300'), z('Nach dem Kopieren: 5 Stück', 'x5')), el('div', null, el('h3', { text: 'Knöpfe unten' }), z('Mehrere Teile wählen', 'Bearbeiten'), z('Teile einrahmen', 'Rahmen'), z('Richtung sperren', 'Breite Tiefe Höhe'))] : [el('div', null, el('h3', { text: 'Werkzeuge' }), ...(app.werkzeuge || []).filter(w => w.taste && (voll() || GE.some(g => g[0] === w.name))).map(w => z(w.titel, w.taste)), z('Auswählen', 'Leertaste')), el('div', null, el('h3', { text: 'Befehle' }), ...(app.befehle || []).filter(b => b.taste && (voll() || /^(rueck|vor|loeschen|kopieren|einfuegen|duplizieren|gruppieren|zoomAlles)$/.test(b.name))).map(b => z(b.titel, b.taste))), el('div', null, el('h3', { text: 'Beim Zeichnen' }), z('Maß eintippen', '800 ↩'), z('Rechteck: Breite; Tiefe', '800;300 ↩'), z('Nach dem Kopieren: 5 Stück', 'x5 ↩'), z('Richtung sperren', '← ↑ →'), z('Abbrechen', 'Esc')), el('div', null, el('h3', { text: 'Ansicht' }), z('Drehen', 'mittlere Taste'), z('Schieben', '⇧ + mittlere'), z('Näher / weiter', 'Mausrad'), z('Vor und zurück gehen', '↑ ↓'), z('Seitlich gehen', '← →'), z('Trackpad: gehen', '⌥ + 2 Finger'), z('Trackpad: drehen', '2 Finger'), z('Trackpad: schieben', '⇧ + 2 Finger'), z('Trackpad: zoomen', 'auf-/zuziehen'), z('iPad: drehen', '1 Finger*'), z('iPad: schieben, zoomen', '2 Finger'), z('iPad: Menü', 'lange drücken'))];
     fenster({ titel: 'Kurzhilfe', art: 'mittel' }, el('div.di', null, el('ol.schritte', null, el('li', null, el('b', { text: 'Hinzufügen: ' }), 'Der grüne Knopf holt eine Vorlage, einzelne Bretter oder baut aus einer Idee.'), el('li', null, el('b', { text: 'Maße ändern: ' }), 'Teil ' + (fi ? 'antippen' : 'anklicken') + ' und Länge, Breite oder Dicke eintragen. „Ganzes wählen“ ändert das ganze Möbel.'), el('li', null, el('b', { text: 'Verschieben: ' }), '„Bewegen“ und das Teil ziehen. In der Nähe anderer Teile haftet es an, die Berührung leuchtet grün.'), el('li', null, el('b', { text: 'Strecken: ' }), 'Teil länger, breiter oder dicker ziehen, an den grünen Punkten.'), el('li', null, el('b', { text: 'Erklärung: ' }), 'Das „?“ oben erklärt immer das Werkzeug, das gerade gewählt ist.'), el('li', null, el('b', { text: 'Holz: ' }), 'Holzart aussuchen und die Teile ' + (fi ? 'antippen.' : 'anklicken.')), el('li', null, el('b', { text: 'Zuschnitt: ' }), 'zeigt alle Teile mit Maßen und was du einkaufen musst.')), el('div.tasten', null, sp), el('p', { text: (fi ? 'Mit einem Zeichenwerkzeug zeichnet ein Finger, mit dem Auswahl-Werkzeug dreht er die Ansicht.' : '* mit dem Auswahl-Werkzeug. Mit einem Zeichenwerkzeug zeichnet ein Finger.') + '\nAlle Projekte bleiben auf diesem Gerät. Zum Weitergeben oder Sichern: Datei → Als Datei sichern.', stil: { marginTop: '14px', fontSize: '13px' } })));
   };
 
@@ -7524,7 +7562,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
     farbe: ['Holz', ['Oben die Holzart aussuchen, dann die Teile antippen.', '„Farben …“ zeigt auch Lack, Glas und Metall.']],
     kette: ['Messen', ['Zwei Punkte antippen: Das Maß bleibt in der Zeichnung stehen. An Ecken und Kanten rastet es ein.', '„Maßkette“ unten: weitere Punkte antippen, alle Maße stehen in einer Reihe. Beginnst du am Ende des letzten Maßes, geht es dort weiter. „Fertig“ beendet sie.', 'Steht ein Maß im Weg: Zahl oder Linie anfassen und wegziehen, die ganze Kette geht mit.', 'Ändert sich ein Teil, ändert sich das Maß mit.', 'Löschen: mit „Wählen“ die Zahl antippen, dann „Löschen“.']],
     reihe: ['Reihe', ['Anzahl, Abstand und Richtung wählen. Die Teile erscheinen sofort.', '„Gleichmäßig bis …“ verteilt sie mit gleichem Abstand bis zum nächsten Teil.', '„Fertig“ übernimmt, „Abbrechen“ nimmt alles zurück.']],
-    orbit: ['Umsehen', ['Ziehen dreht die Ansicht um dein Bauteil.', 'Zwei Finger verschieben und vergrößern.', 'Das Symbol oben mit dem Rahmen zeigt wieder alles.']],
+    orbit: ['Umsehen', ['Ziehen dreht die Ansicht um dein Bauteil.', 'Mit „Vor“ und „Zurück“ gehst du durch das Bild, statt nur zu vergrößern. Knopf gedrückt halten. Am Mac gehen auch die Pfeiltasten.', 'Zwei Finger verschieben und vergrößern.', 'Das Symbol oben mit dem Rahmen zeigt wieder alles.']],
     verbinder: ['Verbindungsmaterial', ['Auf das Holz tippen, für jedes Stück einmal. Winkel und Balkenschuhe rutschen von selbst an die richtige Stelle.', 'Dübel und Schrauben im Holz sichtbar machen: Taste K oder Ansicht, Röntgen.', 'Alle Stücke stehen unter „Zuschnitt“ beim Einkauf.']],
     einsetzen: ['Teil einsetzen', ['Auf die Stelle tippen, an die das Teil soll.', 'An anderen Teilen haftet es von selbst, die Berührung leuchtet grün.', '„Drehen“ unten dreht es vorher um 90°.']],
     rechteck: ['Rechteck', ['Eine Ecke und die Gegenecke antippen.', 'Danach mit „Hochziehen“ zum Körper machen.']], linie: ['Linie', ['Punkte nacheinander antippen.', 'Schließt sich die Linie, entsteht eine Fläche.']], kreis: ['Kreis', ['Mitte antippen, dann den Rand.']], druecken: ['Hochziehen', ['Fläche anfassen und ziehen, so wird sie zum Körper.', 'In einen Körper hinein gedrückt entsteht eine Vertiefung oder ein Loch.']]
