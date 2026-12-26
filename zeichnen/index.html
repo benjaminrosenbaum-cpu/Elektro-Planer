@@ -222,6 +222,11 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
 .st-d summary { cursor: pointer; padding: 6px 0; } .st-d p { white-space: pre-line; font-size: 13px; margin: 0 0 6px; } .mf-s { width: 100%; justify-content: center; margin-top: 4px; }
 @media (max-width: 560px) { .st-w { display: flex; flex-direction: column; } .st-w > [aria-live] { order: -1; } .st-r { margin-top: 4px; } .st-b { grid-template-columns: 1fr; gap: 2px; } .st-f { grid-template-columns: 1fr 100px auto; } }
 
+/* Statik in Farbe */
+.schwebe.sf { display: block; padding: 8px 10px; width: min(430px, 100%); } .sf-z { display: flex; align-items: center; gap: 6px; } .sf-z select.feld { flex: 1; min-width: 0; width: auto; } .schwebe .sf-z input[type=text] { width: 62px; } .sf-z input.falsch { outline: 2px solid var(--rot); } .sf-z span { white-space: nowrap; font-size: 13px; }
+.sf-l { display: flex; align-items: center; gap: 8px; margin: 8px 2px 4px; font-size: 12.5px; } .sf-l i { flex: 1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #1ad043, #a5bd1a 38%, #d0a51a 55%, #d11f1a 78%, #8d1511); } .sf-t { margin: 0 2px; font-size: 14px; line-height: 1.35; } .sf-h { margin: 3px 2px 0; font-size: 12px; color: var(--leise); }
+@media (max-width: 559px) { .sf-z { flex-wrap: wrap; } .sf-z select.feld { flex: 1 1 calc(100% - 52px); order: -2; } .sf-z .sk { order: -1; } .sf-z span { flex: 1; } body:has(.mfen:not([hidden])) .sf-l { display: none; } }
+
 </style>
 </head>
 <body>
@@ -2074,7 +2079,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       const nebel = farbe(st.himmel || st.boden ? F.h1 : F.leer), bl = farbe(st.himmel || st.boden ? F.b1 : F.leer), durch = [];
       /* Material je Seite; ist nur eine Seite durchsichtig bemalt, gilt es für beide */
       const seiten = (t, I) => {
-        let a = this._mat(t.mat || I.mat), b = this._mat(t.matR); if (st.art === 'weiss' || linie) a = b = null; else { if (a && !b && a.alpha < 1) b = a; else if (b && !a && b.alpha < 1) a = b; }
+        let a = this._mat(t.mat || I.mat), b = this._mat(t.matR); if (this.faerbe) a = b = { farbe: this.faerbe.get(I.pfad.join()) || '#8d939c', alpha: 1 }; else if (st.art === 'weiss' || linie) a = b = null; else { if (a && !b && a.alpha < 1) b = a; else if (b && !a && b.alpha < 1) a = b; }
         return [a, b, (a && a.alpha < 1) || (b && b.alpha < 1)];
       };
       const flaechen = liste => {
@@ -2695,7 +2700,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   };
   app.eingabe = t => { t = String(t || '').trim(); if (!t || !app.wz) return false; let ok = false; try { ok = app.wz.eingabe(t); } catch (e) { console.error(e); app.hinweis(e.message, 'fehler'); return false; } if (ok && app.wz.laeuft()) { app.wz.f = null; app.wz.bild(); } if (!ok) app.hinweis('„' + t + '“ passt hier nicht.', 'warn'); return ok; };
   app.start = canvas => {
-    app.ansicht = new Z3.Ansicht(canvas, app.modell); app.ansicht.auswahl = app.auswahl; app.ansicht.zusatz = () => Z3.Abstand ? Z3.Abstand.jetzt() : []; app.canvas = canvas;
+    app.ansicht = new Z3.Ansicht(canvas, app.modell); app.ansicht.auswahl = app.auswahl; app.ansicht.zusatz = () => (Z3.Abstand ? Z3.Abstand.jetzt() : []).concat(Z3.Statik && Z3.Statik.schilder ? Z3.Statik.schilder() : []); app.canvas = canvas;
     if (Z3.Eingaben) Z3.Eingaben(canvas); app.werkzeug('auswahl');
     const gr = () => app.ansicht.groesse(); if (W.ResizeObserver) new ResizeObserver(gr).observe(canvas.parentElement); else W.addEventListener('resize', gr);
   };
@@ -4081,6 +4086,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const kasten = t => { const c = [0, 1, 2].map(k => (t.g.min[k] + t.g.max[k]) / 2); return { c: M.punkt(t.m, c), a: [0, 1, 2].map(i => V.norm([t.m[i * 4], t.m[i * 4 + 1], t.m[i * 4 + 2]])), h: t.mass.map(x => x / 2), t }; };
   /* Abstand zweier Kästen über die Trennachsen: > 0 = Luft, < 0 = so tief ineinander */
   const luft = (p, q) => { const D = V.sub(q.c, p.c); let best = -1e300; const pr = n => { const l = V.len(n); if (l < 1e-6) return; n = V.mul(n, 1 / l); let s = Math.abs(V.dot(D, n)); for (let i = 0; i < 3; i++) s -= p.h[i] * Math.abs(V.dot(p.a[i], n)) + q.h[i] * Math.abs(V.dot(q.a[i], n)); if (s > best) best = s; }; p.a.forEach(pr); q.a.forEach(pr); for (const x of p.a) for (const y of q.a) pr(V.cross(x, y)); return best; };
+  H.luft = luft;
   const inseln = (k, tol) => { const el = k.map((_, i) => i), w = x => { while (el[x] !== x) x = el[x]; return x; }; for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) if (w(i) !== w(j) && V.dist(k[i].c, k[j].c) <= V.len(k[i].h) + V.len(k[j].h) + tol && luft(k[i], k[j]) <= tol) el[w(j)] = w(i); const r = new Map(); k.forEach((x, i) => { const z = w(i); if (!r.has(z)) r.set(z, []); r.get(z).push(x.t); }); return [...r.values()].sort((a, b) => b.length - a.length); };
   /* alle Teile, die mit diesem zusammenhängen → oberste Instanz-ids */
   H.zusammen = id => { const l = inseln(H.teile(app.modell, null, true).map(kasten), 2).filter(x => x.some(t => t.id === id)); return [...new Set([id].concat(...l.map(x => x.map(t => t.id))))]; };
@@ -5947,7 +5953,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const blicke = [['iso', 'Schräg'], ['oben', 'Oben'], ['unten', 'Unten'], ['vorne', 'Vorne'], ['hinten', 'Hinten'], ['links', 'Links'], ['rechts', 'Rechts']];
   const blick = a => { if (app.befehl) bef('blick', a); else if (an()) an().blick(a); };
   const kamera = o => { const a = an(); if (!a) return; a.setzeKamera(Object.assign({}, a.kamera, o)); ruf('melde', 'stil'); };
-  const ansichtMenue = e => { const k = (an() && an().kamera) || {}, s = (an() && an().stil) || {}; if (!voll()) return menue(e, [...blicke.filter(x => x[0] !== 'unten').map(([a, t]) => ({ t, sym: a === 'iso' ? 'ansichten' : 'wuerfel', fn: () => blick(a) })), '-', { t: 'Alles zeigen', sym: 'zoomAlles', fn: () => bef('zoomAlles') }, { t: 'Boden …', sym: 'boden', fn: () => Z3.Boden.fenster() }, { t: 'Schatten', an: !!s.schatten, fn: () => stil({ schatten: !s.schatten }) }, { t: 'Durchsichtig', an: !!s.roentgen, fn: () => bef('roentgen') }]); menue(e, [...blicke.map(([a, t]) => ({ t, sym: a === 'iso' ? 'ansichten' : 'wuerfel', fn: () => blick(a) })), '-', { t: 'Alles zeigen', k: '⇧Z', sym: 'zoomAlles', fn: () => bef('zoomAlles') }, kann('zoomAuswahl') && bpunkt('zoomAuswahl'), { t: 'Boden …', sym: 'boden', fn: () => Z3.Boden.fenster() }, '-', { t: 'Perspektive', an: !k.ortho, fn: () => k.ortho && (app.befehl ? bef('ortho') : kamera({ ortho: false })) }, { t: 'Parallelansicht', an: !!k.ortho, fn: () => !k.ortho && (app.befehl ? bef('ortho') : kamera({ ortho: true })) }, { t: 'Röntgen', k: 'K', an: !!s.roentgen, fn: () => bef('roentgen') }]); };
+  const ansichtMenue = e => { const k = (an() && an().kamera) || {}, s = (an() && an().stil) || {}; if (!voll()) return menue(e, [...blicke.filter(x => x[0] !== 'unten').map(([a, t]) => ({ t, sym: a === 'iso' ? 'ansichten' : 'wuerfel', fn: () => blick(a) })), '-', { t: 'Alles zeigen', sym: 'zoomAlles', fn: () => bef('zoomAlles') }, { t: 'Boden …', sym: 'boden', fn: () => Z3.Boden.fenster() }, { t: 'Schatten', an: !!s.schatten, fn: () => stil({ schatten: !s.schatten }) }, { t: 'Durchsichtig', an: !!s.roentgen, fn: () => bef('roentgen') }, { t: 'Statik in Farbe', sym: 'statik', an: Z3.Statik.an(), fn: () => Z3.Statik.ansicht(!Z3.Statik.an()) }]); menue(e, [...blicke.map(([a, t]) => ({ t, sym: a === 'iso' ? 'ansichten' : 'wuerfel', fn: () => blick(a) })), '-', { t: 'Alles zeigen', k: '⇧Z', sym: 'zoomAlles', fn: () => bef('zoomAlles') }, kann('zoomAuswahl') && bpunkt('zoomAuswahl'), { t: 'Boden …', sym: 'boden', fn: () => Z3.Boden.fenster() }, { t: 'Statik in Farbe', sym: 'statik', an: Z3.Statik.an(), fn: () => Z3.Statik.ansicht(!Z3.Statik.an()) }, '-', { t: 'Perspektive', an: !k.ortho, fn: () => k.ortho && (app.befehl ? bef('ortho') : kamera({ ortho: false })) }, { t: 'Parallelansicht', an: !!k.ortho, fn: () => !k.ortho && (app.befehl ? bef('ortho') : kamera({ ortho: true })) }, { t: 'Röntgen', k: 'K', an: !!s.roentgen, fn: () => bef('roentgen') }]); };
   const dateiMenue = e => !voll() ? menue(e, [{ t: 'Neues Projekt', sym: 'dateiNeu', fn: O.neuesProjekt }, { t: 'Projekte …', sym: 'ordner', fn: O.projekte }, '-', { t: 'Aus einer Idee bauen …', u: 'Bild oder Text, mit KI', sym: 'bild', fn: () => Z3.Werkstatt.idee() }, { t: 'Datei öffnen …', u: 'Sicherung oder 3D-Datei', sym: 'import', fn: () => waehleDatei() }, '-', { t: 'Zuschnittliste …', sym: 'mass', fn: () => Z3.Werkstatt.zuschnitt() }, { t: 'Zeichnung als PDF …', sym: 'pdf', fn: O.pdf }, { t: 'Als Bild …', sym: 'bild', fn: O.png }, { t: 'Für SketchUp', u: '.dae', sym: 'export', fn: () => D().dae() }, { t: 'Sicherung als Datei', u: 'zum Aufheben oder Weitergeben', sym: 'sichern', fn: () => D().alsDatei() }]) : menue(e, [{ t: 'Neues Projekt', sym: 'dateiNeu', fn: O.neuesProjekt }, { t: 'Projekte …', sym: 'ordner', fn: O.projekte }, '-', { t: 'Einlesen …', u: 'DAE, OBJ, STL, DXF, Bild, PDF', sym: 'import', fn: () => waehleDatei() }, { t: 'Als Datei sichern', u: '.z3d, zum Weitergeben oder Aufheben', sym: 'sichern', fn: () => D().alsDatei() }, { t: 'Jetzt speichern', k: '⌘S', sym: 'haken', fn: async () => { await D().speichere(); O.hinweis('Gespeichert'); } }, '-', { t: 'Umbenennen …', sym: 'stift', fn: umbenennen }, W.innerWidth < 700 && { t: 'Export …', sym: 'export', fn: () => exportMenue(kopf) }]);
   const exportMenue = e => menue(e, [{ t: 'PDF mit Maßstab …', sym: 'pdf', fn: O.pdf }, { t: 'Bild (PNG) …', sym: 'bild', fn: O.png }, '-', { t: 'SketchUp / Collada', u: '.dae', sym: 'export', fn: () => D().dae() }, { t: 'OBJ', u: '.obj mit Materialien (ZIP)', sym: 'export', fn: () => D().obj() }, { t: 'glTF', u: '.glb, z. B. für Web und AR', sym: 'export', fn: () => D().glb() }, { t: 'STL', u: '3D-Druck, mm', sym: 'export', fn: () => D().stl() }, { t: 'DXF', u: 'CAD, 3D-Linien und Flächen, mm', sym: 'export', fn: () => D().dxf() }]);
   const mehrMenue = e => menue(e, [...ein([{ t: 'Einrasten', an: app.einst.fangen !== false, fn: () => ruf('setzeEinst', { fangen: app.einst.fangen === false }) }, { t: 'Abstand anzeigen', an: Z3.Abstand.an(), fn: () => ruf('setzeEinst', { abstand: !Z3.Abstand.an() }) }, { t: 'Unter dem Boden bauen', an: app.einst.boden === false, fn: () => ruf('setzeEinst', { boden: app.einst.boden === false }) }, 'Einheit', ...[['m', 'Meter'], ['cm', 'Zentimeter'], ['mm', 'Millimeter']].map(([x, t]) => ({ t, an: (app.einst.einheit || 'm') === x, fn: () => ruf('setzeEinst', { einheit: x }) }))], []), 'Darstellung', { t: 'Wie das Gerät', an: thema() === 'system', fn: () => setzeThema('system') }, { t: 'Hell', an: thema() === 'hell', fn: () => setzeThema('hell') }, { t: 'Dunkel', an: thema() === 'dunkel', fn: () => setzeThema('dunkel') }, '-', { t: 'Alle Funktionen zeigen', an: voll(), fn: () => setzeVoll(!voll()) }, { t: 'Kurzhilfe', sym: 'hilfe', fn: O.hilfe }]);
@@ -6816,33 +6822,45 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
 
   /* ================= Teil und Auflager aus der Zeichnung ================= */
   const spanne = (k, r) => { const c = V.dot(k.c, r), e = k.a.reduce((s, a, i) => s + k.h[i] * Math.abs(V.dot(a, r)), 0); return [c - e, c + e]; }, Z = [0, 0, 1];
-  const kasten = t => ({ t, c: M.punkt(t.m, [0, 1, 2].map(i => (t.g.min[i] + t.g.max[i]) / 2)), a: [0, 1, 2].map(i => V.norm([t.m[i * 4], t.m[i * 4 + 1], t.m[i * 4 + 2]])), h: t.mass.map(x => x / 2) });
+  const kasten = t => {
+    const K = grob(t), alt = K.h[0] * K.h[1] * K.h[2] * 8; let v = alt; try { v = Math.abs(Z3.Kern.koerper(t.d.geo).volumen) * t.s[0] * t.s[1] * t.s[2]; } catch (e) { v = 0; } K.v = v; if (!(v > 0) || v > alt * .95 || H.formVon(t.d).rund >= 0) return K;
+    /* schräg zugeschnitten (z. B. Sparren als Umriss): Kasten entlang der längsten Kantenrichtung */
+    const P = new Map([...t.d.geo.v].map(([id, p]) => [id, M.punkt(t.m, [p.x, p.y, p.z])])), R = []; for (const e of t.d.geo.e.values()) { const d = V.sub(P.get(e.b), P.get(e.a)), l = V.len(d); if (l < 1) continue; const n = V.mul(d, 1 / l), r = R.find(x => Math.abs(V.dot(x.n, n)) > .99995); if (r) r.l += l; else R.push({ n, l }); }
+    let best = K, bv = alt * .92; for (const r of R.sort((x, y) => y.l - x.l).slice(0, 6)) { const s = K.a.find(x => Math.abs(V.dot(x, r.n)) < .001); if (!s) continue; const a = [r.n, s, V.norm(V.cross(r.n, s))], g = a.map(n => { let u = 1e300, o = -1e300; for (const p of P.values()) { const d = V.dot(p, n); u = Math.min(u, d); o = Math.max(o, d); } return [u, o]; }), h = g.map(x => (x[1] - x[0]) / 2), w = h[0] * h[1] * h[2] * 8; if (w < bv) { bv = w; best = { t, v, a, h, c: a.reduce((c, n, i) => V.add(c, V.mul(n, (g[i][0] + g[i][1]) / 2)), [0, 0, 0]) }; } }
+    return best;
+  };
+  const grob = t => ({ t, c: M.punkt(t.m, [0, 1, 2].map(i => (t.g.min[i] + t.g.max[i]) / 2)), a: [0, 1, 2].map(i => V.norm([t.m[i * 4], t.m[i * 4 + 1], t.m[i * 4 + 2]])), h: t.mass.map(x => x / 2) });
   const holzVon = (mo, t) => { const m = mo.material(t.mat) || [...t.d.geo.f.values()].map(f => mo.material(f.mat)).find(Boolean); const x = m && H.HOLZ.find(h => h[1] === m.name); return x ? x[0] : null; };
   S.teil = (mo, id) => {
-    const l = H.teile(mo).map(kasten), P = l.filter(x => x.t.id === id); if (P.length !== 1) return null; const p = P[0], i = p.h.indexOf(Math.max(...p.h)), achse = p.a[i], steil = Math.abs(achse[2]), rest = [0, 1, 2].filter(j => j !== i).sort((x, y) => Math.abs(p.a[y][2]) - Math.abs(p.a[x][2]));
-    const ru = H.formVon(p.t.d).rund, rund = ru === i, voll = p.t.mass[0] * p.t.mass[1] * p.t.mass[2], fak = p.t.s[0] * p.t.s[1] * p.t.s[2]; let v = voll; try { v = Math.abs(Z3.Kern.koerper(p.t.d.geo).volumen) * fak; } catch (e) { v = 0; }
+    const l = H.teile(mo).map(kasten), P = l.filter(x => x.t.id === id); if (P.length !== 1) return null; const o = S._lage(mo, P[0], l); delete o.p; delete o.sup; return o;
+  };
+  /* p, l = Kästen; zusätzlich: sup = Auflager [von, bis, Kasten…], achse, A = Bereich längs, q, Q quer */
+  S._lage = (mo, p, l) => {
+    const i = p.h.indexOf(Math.max(...p.h)), achse = p.a[i], steil = Math.abs(achse[2]), rest = [0, 1, 2].filter(j => j !== i).sort((x, y) => Math.abs(p.a[y][2]) - Math.abs(p.a[x][2]));
+    const ru = H.formVon(p.t.d).rund, rund = ru === i, voll = p.h[0] * p.h[1] * p.h[2] * 8, v = p.v;
     const o = { name: p.t.k.name || p.t.d.name || 'Teil', holz: holzVon(mo, p.t), b: p.h[rest[1]] * 2, h: p.h[rest[0]] * 2, l: p.h[i] * 2, rund, steht: steil > .9, schraeg: steil > .05 && steil <= .9, steil: steil > .71 && steil <= .9, ausschnitt: !rund && v < voll * .985, faelle: [], text: '' };
-    if (o.steht) return o; if (o.schraeg) { o.faelle = [{ art: 'feld', l: o.l }]; o.text = 'Schräges Teil: gerechnet, als läge es nur an beiden Enden auf.'; return o; }
+    Object.assign(o, { p, achse, i, rest, sup: [], A: spanne(p, achse), fuell: rund ? 1 : v / voll }); if (o.steht) return o; if (o.schraeg) { o.faelle = [{ art: 'feld', l: o.l }]; o.text = 'Schräges Teil: gerechnet, als läge es nur an beiden Enden auf.'; return o; }
     /* verdreht um die Längsachse: Höhe und Breite vorsichtig wie flach */
     if (Math.abs(p.a[rest[0]][2]) < .996 && !rund) { const d = Math.min(o.b, o.h), g = Math.max(o.b, o.h); o.h = d; o.b = g; }
-    const q = V.norm(V.cross(Z, achse)), A = spanne(p, achse), Q = spanne(p, q), U = spanne(p, Z), auf = [], laengs = [];
+    const q = V.norm(V.cross(Z, achse)), A = spanne(p, achse), Q = spanne(p, q), U = spanne(p, Z), auf = [], laengs = []; o.q = q; o.Q = Q;
     for (const k of l) { if (k === p) continue; const a = spanne(k, achse), c = spanne(k, q), z = spanne(k, Z), breit = Math.min(c[1], Q[1]) - Math.max(c[0], Q[0]), lang = [Math.max(a[0], A[0]), Math.min(a[1], A[1])], hoch = Math.min(z[1], U[1]) - Math.max(z[0], U[0]);
-      if (Math.abs(z[1] - U[0]) < 2 && breit > 5 && lang[1] - lang[0] > 5) { /* Leiste unter der Längskante: trägt quer */ if (lang[1] - lang[0] > o.l * .5 && breit < o.b * .5) laengs.push([Math.max(c[0], Q[0]), Math.min(c[1], Q[1])]); else auf.push(lang); }
-      else if (breit > 5 && hoch > Math.min(5, o.h * .3) && (Math.abs(a[1] - A[0]) < 2 || Math.abs(a[0] - A[1]) < 2)) auf.push(Math.abs(a[1] - A[0]) < 2 ? [A[0], A[0]] : [A[1], A[1]]);
-      else if (hoch > o.h * .9 && z[0] < U[0] - 20 && lang[1] - lang[0] > 5 && a[1] - a[0] <= 300 && (Math.abs(c[1] - Q[0]) < 2 || Math.abs(c[0] - Q[1]) < 2)) auf.push(lang); }
+      if (Math.abs(z[1] - U[0]) < 2 && breit > 5 && lang[1] - lang[0] > 5) { /* Leiste unter der Längskante: trägt quer */ if (lang[1] - lang[0] > o.l * .5 && breit < o.b * .5) laengs.push([Math.max(c[0], Q[0]), Math.min(c[1], Q[1]), k]); else auf.push(lang.concat(k)); }
+      else if (breit > 5 && hoch > Math.min(5, o.h * .3) && (Math.abs(a[1] - A[0]) < 2 || Math.abs(a[0] - A[1]) < 2)) auf.push(Math.abs(a[1] - A[0]) < 2 ? [A[0], A[0], k] : [A[1], A[1], k]);
+      else if (hoch > o.h * .9 && z[0] < U[0] - 20 && lang[1] - lang[0] > 5 && a[1] - a[0] <= 300 && (Math.abs(c[1] - Q[0]) < 2 || Math.abs(c[0] - Q[1]) < 2)) auf.push(lang.concat(k)); }
     if (U[0] < 1 && U[0] > -1) { o.boden = true; o.text = 'Das Teil liegt auf dem Boden. Gerechnet, als läge es nur an beiden Enden auf.'; o.faelle = [{ art: 'feld', l: o.l }]; return o; }
-    const reihe = (l, m) => { l.sort((x, y) => x[0] - y[0]); for (const x of l) { const y = m[m.length - 1]; if (y && x[0] <= y[1] + 1) y[1] = Math.max(y[1], x[1]); else m.push(x.slice()); } return m; }, tief = x => Math.min(x[1] - x[0], o.h) / 2;
+    const reihe = (l, m) => { l.sort((x, y) => x[0] - y[0]); for (const x of l) { const y = m[m.length - 1]; if (y && x[0] <= y[1] + 1) { y[1] = Math.max(y[1], x[1]); y.push(...x.slice(2)); } else m.push(x.slice()); } return m; }, tief = x => Math.min(x[1] - x[0], o.h) / 2;
     const spannen = (m, A) => { const fl = []; for (let j = 0; j + 1 < m.length; j++) { const w = m[j + 1][0] - m[j][1] + tief(m[j]) + tief(m[j + 1]); fl.push(w); if (w > 20) o.faelle.push({ art: 'feld', l: w }); } const li = m[0][0] - A[0], re = A[1] - m[m.length - 1][1]; if (li > 20) o.faelle.push({ art: 'krag', l: li, rueck: fl[0] || 0 }); if (re > 20) o.faelle.push({ art: 'krag', l: re, rueck: fl[fl.length - 1] || 0 }); };
-    const q2 = reihe(laengs, []); if (q2.length > 1) { spannen(q2, Q); o.quer = Math.min(o.l, Math.max(100, ...o.faelle.map(f => f.l))); o.text = 'Liegt längs auf ' + q2.length + ' Leisten oder Balken, trägt also quer.'; if (!o.faelle.length) o.text = 'Das Teil liegt überall auf und kann sich nicht durchbiegen.'; return o; }
-    const m = []; reihe(auf, m); o.auflager = m.length;
+    const q2 = reihe(laengs, []); if (q2.length > 1) { o.sup = q2; spannen(q2, Q); o.quer = Math.min(o.l, Math.max(100, ...o.faelle.map(f => f.l))); o.text = 'Liegt längs auf ' + q2.length + ' Leisten oder Balken, trägt also quer.'; if (!o.faelle.length) o.text = 'Das Teil liegt überall auf und kann sich nicht durchbiegen.'; return o; }
+    const m = []; reihe(auf, m); o.auflager = m.length; o.sup = m;
     if (!m.length) { o.faelle = [{ art: 'feld', l: o.l }]; o.text = 'Kein Auflager gefunden: gerechnet, als läge es nur an beiden Enden auf.'; return o; }
     spannen(m, A);
     o.text = o.faelle.length ? (m.length === 1 ? 'Ein Auflager' : m.length + ' Auflager') + ' in der Zeichnung gefunden.' : 'Das Teil liegt überall auf und kann sich nicht durchbiegen.'; return o;
   };
+  S._kasten = kasten; S._spanne = spanne; S._gemerkt = {};
   if (typeof document === 'undefined') return;
 
   /* ================= Fenster ================= */
-  const app = Z3.app, gemerkt = {}; let lastId = 'buch', klima = 'innen';
+  const app = Z3.app, gemerkt = S._gemerkt; let lastId = 'buch', klima = 'innen';
   S.moeglich = () => { const i = [...app.gewaehlt().i]; if (i.length !== 1 || app.auswahl.size !== 1 || app.modell.kontext.length) return false; const t = H.teile(app.modell, i); return t.length === 1 && t[0].id === i[0]; };
   S.fenster = () => {
     const O = Z3.Oberflaeche, el = O.el, mo = app.modell, t = S.moeglich() && S.teil(mo, [...app.gewaehlt().i][0]); if (!t) return O.dialog({ titel: 'Statische Vorbemessung', text: 'Markiere zuerst ein einzelnes Holzteil. Geprüft wird immer ein Teil für sich.', knoepfe: [['ok', 'Verstanden', 'haupt']] });
@@ -6868,8 +6886,114 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
           : [block('Belastung', ...lasten.map(x => chip(x.name, x.id === lastId, () => { lastId = x.id; if (x.art === 'flaeche') klima = 'aussen'; zeig(); }))), el('p.bm-f', { text: L.text }), feld('Gewicht', zahl(gemerkt[lastId] == null ? L.wert : gemerkt[lastId], 1), x => { const n = num(x, 0, 1e5); if (n === null) return false; gemerkt[lastId] = n; return true; }, { lauf: 'kg je m', punkt: 'kg', flaeche: 'kg je m²' }[L.art]), L.art === 'flaeche' && !(wie === 'auto' && t.quer) && feld('Trägt eine Breite von', mm(breite), x => { const n = app.lese(x); if (!(n >= 10 && n <= 2e4)) return false; breite = n; return true; }), L.art === 'flaeche' && !(wie === 'auto' && t.quer) && el('p.bm-f', { text: 'Bei Brettern die Brettbreite, bei Balken der Abstand von Balken zu Balken.' }),
             block('Auflage', chip('Wie gezeichnet', wie === 'auto', () => { wie = 'auto'; zeig(); }), chip('An beiden Enden', wie === 'feld', () => { wie = 'feld'; zeig(); }), chip('Nur an einer Seite fest', wie === 'krag', () => { wie = 'krag'; zeig(); })), wie === 'auto' ? el('p.bm-f', { text: t.text }) : feld('Freie Länge', mm(lang), x => { const n = app.lese(x); if (!(n >= 10 && n <= 3e4)) return false; lang = n; return true; }), kl]].filter(Boolean)); rechne();
     };
-    const D = O.fenster({ titel: 'Statische Vorbemessung', art: 'mittel' }, el('div.di.st-w', null, oben, erg, el('p.bm-f', { text: 'Überschlag nur für dieses eine Teil, ohne Schrauben, Verbinder und die Teile darunter. Das ersetzt keine Statik: Bei Balkon, Carport, Dach, Hochbett oder allem, wo jemand zu Schaden kommen kann, muss ein Fachmann rechnen.' }))); zeig(); return D;
+    const D = O.fenster({ titel: 'Statische Vorbemessung', art: 'mittel' }, el('div.di.st-w', null, oben, erg, el('button.kn', { text: 'Ganze Konstruktion farbig zeigen', stil: { width: '100%', margin: '4px 0 10px' }, onclick: () => { D.zu(null); S.ansicht(true, lastId, klima); } }), el('p.bm-f', { text: 'Überschlag nur für dieses eine Teil, ohne Schrauben, Verbinder und die Teile darunter. Das ersetzt keine Statik: Bei Balkon, Carport, Dach, Hochbett oder allem, wo jemand zu Schaden kommen kann, muss ein Fachmann rechnen.' }))); zeig(); return D;
   };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Statik in Farbe: Lasten wandern vom obersten Teil über die Auflager nach unten, jedes Teil bekommt eine Auslastung (0 = nichts, 1 = Grenze).
+   Überschlag wie in statik.js: Einfeldträger zwischen den Auflagern, Überstände als Kragarm, Pfosten auf Knicken. Was unklar ist, wird grau, nie grün. */
+(function (W) {
+  'use strict';
+  const Z3 = W.Z3, V = Z3.V, H = Z3.Holz, S = Z3.Statik, G9 = 9.81, GM = 1.3, Z = [0, 0, 1], spanne = S._spanne, key = k => k.t.pfad.join();
+  const RHO = { metall: 7800, glas: 2500 };
+  /* Kraft g/q gleichmäßig von a bis b → einzelne Kräfte innerhalb [lo, hi] */
+  const stuecke = (segs, lo, hi) => { const r = []; for (const s of segs) { if (s.b - s.a < 1) { const x = (s.a + s.b) / 2; if (x > lo && x < hi) r.push([x, s.g, s.q]); continue; } const u = Math.max(lo, s.a), v = Math.min(hi, s.b); if (v - u < 1e-6) continue; const n = 30, d = (v - u) / n, f = d / (s.b - s.a); for (let i = 0; i < n; i++) r.push([u + d * (i + .5), s.g * f, s.q * f]); } return r; };
+  /* ein Abschnitt mit Einzelkräften: feld zwischen x0 und x1 oder krag (x0 = Einspannung, x1 = freies Ende) */
+  S._abschnitt = (t, k, u, last, f, kr, P) => {
+    const L = Math.abs(f.x1 - f.x0), sec = t.rund ? { A: Math.PI * t.h * t.h / 4, W: Math.PI * Math.pow(t.h, 3) / 32, I: Math.PI * Math.pow(t.h, 4) / 64, ks: 4 / 3 } : { A: t.b * t.h, W: t.b * t.h * t.h / 6, I: t.b * Math.pow(t.h, 3) / 12, ks: 1.5 }, EI = k.E * sec.I, krag = f.art === 'krag';
+    const l = kr.map(x => [Math.abs(x[0] - f.x0), x[1], x[2]]); if (P) l.push([krag ? L : L / 2, 0, P]);
+    const lauf = (fg, fq) => { let m = 0, v = 0, w = 0; const F = l.map(x => [x[0], x[1] * fg + x[2] * fq]), ges = F.reduce((s, x) => s + x[1], 0), RB = F.reduce((s, x) => s + x[1] * x[0] / L, 0), RA = ges - RB, n = 60; v = krag ? ges : Math.max(RA, RB); let m0 = 0;
+      for (let i = 0; i <= n; i++) { const x = L * i / n; let M = 0; if (krag) { for (const y of F) if (y[0] > x) M += y[1] * (y[0] - x); if (!i) m0 = M; } else { M = RA * x; for (const y of F) if (y[0] < x) M -= y[1] * (x - y[0]); } m = Math.max(m, M); w += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * M * (krag ? x : Math.min(x, L - x) / 2); }
+      return { m, v, w: w * L / n / 3 / EI + (krag ? m0 * (f.rueck || 0) * L / (3 * EI) : 0) }; };
+    let kk = 1; if (!t.rund && t.h > t.b) { const s = .78 * t.b * t.b * k.E05 / (t.h * ((krag ? 1 : .9) * L + 2 * t.h)), r = Math.sqrt(k.fm / s); kk = r <= .75 ? 1 : r <= 1.4 ? 1.56 - .75 * r : 1 / (r * r); }
+    const mod = u.mod[last.dauer], b = lauf(1.35, 1.5), wg = lauf(1, 0).w, wq = lauf(0, 1).w, w = wg * (1 + u.def) + wq * (1 + last.psi * u.def), grenze = L / (krag ? 100 : 200);
+    return { fest: Math.max(b.m / sec.W / (kk * k.fm * mod / GM), sec.ks * b.v / sec.A / (k.fv * mod / GM)), weg: w / grenze, w, l: L, krag };
+  };
+
+  S.system = (mo, last, klima) => {
+    const l = H.teile(mo).map(S._kasten), T = new Map(), auf = new Map(), nah = new Map(l.map(k => [k, []]));
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const p = l[i], q = l[j]; if (V.dist(p.c, q.c) > V.len(p.h) + V.len(q.h) + 2 || H.luft(p, q) > 2) continue; nah.get(p).push(q); nah.get(q).push(p); }
+    const bereich = (k, r, A) => { const s = spanne(k, r); return [Math.max(A[0], Math.min(A[1], s[0])), Math.max(A[0], Math.min(A[1], s[1]))]; };
+    for (const p of l) {
+      const o = S._lage(mo, p, l), u = spanne(p, Z); o.unten = u[0]; o.oben = u[1]; o.grund = u[0] < 1; o.up = p.a[o.rest[0]]; if (o.up[2] < 0) o.up = V.mul(o.up, -1); o.neig = 1 - o.up[2]; o.kn = S.KENN[o.holz] || null; o.rho = o.kn ? o.kn.rho : RHO[o.holz] || 700; o.segs = []; o.ein = 0; o.decke = false; T.set(p, o);
+      if (o.grund) o.sup = [];
+      else if (o.steht) { const v = nah.get(p).filter(k => Math.abs(spanne(k, Z)[1] - u[0]) < 2); o.sup = v.length ? [[o.A[0], o.A[0], ...v]] : []; }
+      else if (o.schraeg || !o.sup.length || o.neig > .002) { /* geneigt: es trägt, was unter der eigenen (schrägen) Unterseite liegt oder unter der Mittellinie angeschlossen ist */ const a = o.achse, up = o.up, cu = V.dot(p.c, up); const neu = nah.get(p).map(k => { const b = bereich(k, a, o.A), m = (b[0] + b[1]) / 2; if (spanne(k, up)[1] < cu) { (o.drunter = o.drunter || new Set()).add(k); return [b[0], b[1], k, true]; } if (!o.schraeg) return [0, 0, k, false]; const z = p.c[2] + (m - V.dot(p.c, a)) * a[2], s = spanne(k, Z); return [m, m, k, Math.min((s[0] + s[1]) / 2, s[1] - 1) < z]; }).filter(x => x[3]).map(x => x.slice(0, 3)).sort((x, y) => x[0] - y[0]).reduce((r, x) => { const y = r[r.length - 1]; if (y && x[0] - y[1] < 20) y.push(x[2]); else { r.push(x); } return r; }, []); if (neu.length) o.sup = neu; }
+    }
+    /* Kopfbänder und Streben helfen, zählen aber nicht als Auflager, sobald es zwei richtige gibt */
+    for (const p of l) { const o = T.get(p); if (o.steht || o.quer) continue; const g = o.sup.map(s => { const k = s.slice(2).filter(x => { const y = T.get(x); return !(y.fuell < .6 || y.schraeg && !o.schraeg); }); return k.length ? [Math.max(s[0], Math.min(...k.map(x => bereich(x, o.achse, o.A)[0]))), Math.min(s[1], Math.max(...k.map(x => bereich(x, o.achse, o.A)[1]))), ...k] : null; }).filter(s => s && s[1] >= s[0]); if (g.length > 1 && g.length <= o.sup.length) o.sup = g; }
+    /* sonst: seitlich angeschraubt an allem, was es berührt und nicht selbst darauf liegt */
+    const traegt = (q, p) => T.get(q).sup.some(s => s.indexOf(p) > 1);
+    for (const p of l) { const o = T.get(p); if (o.grund || o.sup.length) continue; const v = nah.get(p).filter(q => !traegt(q, p)); if (!v.length) continue; o.schraub = true; if (o.steht) o.sup = [[o.A[0], o.A[0], ...v]]; else o.sup = v.map(k => { const b = bereich(k, o.achse, o.A); return [b[0], b[1], k]; }).sort((x, y) => x[0] - y[0]).reduce((r, x) => { const y = r[r.length - 1]; if (y && x[0] <= y[1] + 1) { y[1] = Math.max(y[1], x[1]); y.push(x[2]); } else r.push(x); return r; }, []); if (o.quer) delete o.quer; }
+    for (const p of l) { const o = T.get(p); for (const s of o.sup) for (const q of s.slice(2)) { const z = T.get(q); z.ein++; if (!o.steht && Math.abs(spanne(q, Z)[1] - o.unten) < 2 || o.drunter && o.drunter.has(q)) z.decke = true; } }
+    /* Last von außen: auf alles Liegende, auf dem nichts mehr liegt; bei Flächenlast mit halbem Abstand zum Nachbarn */
+    const flach = o => !o.steht && (o.b >= 60 || o.b >= o.h || o.rund), oberste = l.filter(p => { const o = T.get(p); return flach(o) && !o.decke; });
+    for (const p of l) {
+      const o = T.get(p), g = o.b * o.h * (o.rund ? Math.PI / 4 : 1) * o.l * o.rho * 1e-9 * G9; o.g = g; let q = 0; const hoehe = w => 60 + (o.neig > .002 ? 1.2 * (w + o.b) : 0); o.last = oberste.includes(p) || o.decke && !o.steht;
+      if (oberste.includes(p)) { if (last.art === 'lauf') q = last.wert * G9 / 1000 * o.l; else if (last.art === 'flaeche') { let br = o.b; if (o.q && last.art === 'flaeche') for (const r of [1, -1]) { let d = 1e9; for (const k of oberste) { const x = T.get(k); if (k === p || Math.abs(V.dot(x.achse, o.achse)) < .99 ) continue; const a = spanne(k, o.achse), c = spanne(k, o.q), w = r > 0 ? c[0] - o.Q[1] : o.Q[0] - c[1]; if (w > -1 && Math.abs(x.oben - o.oben) < hoehe(w) && Math.min(a[1], o.A[1]) - Math.max(a[0], o.A[0]) > o.l * .3) d = Math.min(d, w); } if (d < 2000) br += Math.max(0, d) / 2; }
+        else if (!o.q) for (const r of [1, -1]) { const n = V.norm(V.cross(Z, o.achse)), Q = spanne(p, n); let d = 1e9; for (const k of oberste) { const x = T.get(k); if (k === p || Math.abs(V.dot(x.achse, o.achse)) < .99) continue; const c = spanne(k, n), w = r > 0 ? c[0] - Q[1] : Q[0] - c[1]; if (w > -1 && Math.abs(x.oben - o.oben) < hoehe(w)) d = Math.min(d, w); } if (d < 2000) br += Math.max(0, d) / 2; } q = last.wert * G9 * 1e-6 * br * o.l; } }
+      o.eigenQ = q;
+    }
+    /* von oben nach unten */
+    const offen = new Set(l), erg = new Map(), P = (last.art === 'punkt' ? last.wert : last.mp || 0) * G9;
+    while (offen.size) {
+      let p = null; for (const k of offen) if (T.get(k).ein <= 0) { p = k; break; } let unklar = false; if (!p) { unklar = true; for (const k of offen) if (!p || T.get(k).oben > T.get(p).oben) p = k; } offen.delete(p);
+      const o = T.get(p), sum = o.segs.reduce((s, x) => [s[0] + x.g, s[1] + x.q], [o.g, o.eigenQ]), kn = o.kn, u = kn && kn[klima], r = { id: p.t.id, pfad: p.t.pfad, name: o.name, c: p.c, nutz: null, text: '', o };
+      const gib = (s, g, q, von) => { const ks = s.slice(2); for (const k of ks) { const z = T.get(k); z.ein--; if (z.steht) { z.segs.push({ a: 0, b: 0, g: g / ks.length, q: q / ks.length }); continue; } const n = z.quer ? z.q : z.achse, A = z.quer ? z.Q : z.A, b = von ? bereich(p, n, A) : bereich(p, n, A); z.segs.push({ a: b[0], b: b[1], g: g / ks.length, q: q / ks.length, fremd: true }); } };
+      if (o.steht) {
+        for (const s of o.sup) gib(s, sum[0], sum[1]);
+        if (u) { const kon = nah.get(p).filter(k => !T.get(k).steht), enden = [spanne(p, Z)[0], spanne(p, Z)[1]], fest = o.grund || o.sup.length > 0;
+          const lang = dir => { const h = [enden[0]]; for (const k of kon) { const a = o.p.a[dir], c = spanne(k, a), e = spanne(p, a); if (o.rund || c[0] > e[1] - 2 || c[1] < e[0] + 2) { const z = spanne(k, Z); h.push(Math.max(enden[0], Math.min(enden[1], (z[0] + z[1]) / 2))); } } h.sort((x, y) => x - y); let m = 0; for (let i = 1; i < h.length; i++) m = Math.max(m, h[i] - h[i - 1]); const rest = enden[1] - h[h.length - 1]; return Math.max(m, rest * (kon.some(k => spanne(k, Z)[1] > enden[0] + o.l * .5) ? 1 : 2)); };
+          const Nd = 1.35 * sum[0] + 1.5 * Math.max(sum[1], o.segs.length ? P : 0), A = o.rund ? Math.PI * o.h * o.h / 4 : o.b * o.h; let kc = 1; for (const [d, dir] of o.rund ? [[o.h, o.rest[0]]] : [[o.h, o.rest[0]], [o.b, o.rest[1]]]) { const lr = lang(dir) / (d / (o.rund ? 4 : Math.sqrt(12))) / Math.PI * Math.sqrt(kn.fc / kn.E05); if (lr <= .3) continue; const k = .5 * (1 + .2 * (lr - .3) + lr * lr); kc = Math.min(kc, 1 / (k + Math.sqrt(k * k - lr * lr))); }
+          r.nutz = Nd / A / (kc * kn.fc * u.mod[last.dauer] / GM); r.text = 'trägt etwa ' + Math.round((sum[0] + Math.max(sum[1], o.segs.length ? P : 0)) / G9) + ' kg'; if (!fest) { r.nutz = null; r.text = 'steht auf nichts'; } }
+      } else if (o.grund) { r.nutz = kn ? 0 : null; r.text = 'liegt auf dem Boden'; }
+      else if (!o.sup.length) r.text = 'hat keine Verbindung zu einem anderen Teil';
+      else {
+        const quer = !!o.quer, A = quer ? o.Q : o.A, m = o.sup, h = o.h, tief = x => Math.min(x[1] - x[0], h) / 2, sec = { b: quer ? o.l : o.b, h, rund: o.rund }, segs = [{ a: A[0], b: A[1], g: o.g, q: o.eigenQ }].concat(o.segs), punktSec = quer ? Object.assign({}, sec, { b: o.quer }) : sec;
+        /* einzelne Kräfte auf einer breiten Platte wirken nur auf einen Streifen */
+        const rs = quer ? segs.map(s => s.fremd ? Object.assign({}, s, { g: s.g * o.l / o.quer, q: s.q * o.l / o.quer }) : s) : segs, R = m.map(() => [0, 0]), f = [];
+        for (let j = 0; j + 1 < m.length; j++) { const x0 = m[j][1] - tief(m[j]), x1 = m[j + 1][0] + tief(m[j + 1]); if (m[j + 1][0] - m[j][1] < .5) continue; f.push({ art: 'feld', x0, x1, i: j, k: j + 1 }); }
+        const fl = f.map(x => x.x1 - x.x0); if (m[0][0] - A[0] > .5) f.push({ art: 'krag', x0: m[0][0], x1: A[0], i: 0, rueck: m.length > 1 ? fl[0] || 0 : 0 }); if (A[1] - m[m.length - 1][1] > .5) f.push({ art: 'krag', x0: m[m.length - 1][1], x1: A[1], i: m.length - 1, rueck: m.length > 1 ? fl[fl.length - 1] || 0 : 0 });
+        let best = null; for (const x of f) { const lo = Math.min(x.x0, x.x1), hi = Math.max(x.x0, x.x1), kr = stuecke(rs, lo, hi); if (!u) continue; const e = [S._abschnitt(sec, kn, u, last, x, kr, 0)]; if (P && o.last) e.push(S._abschnitt(punktSec, kn, u, last, x, stuecke([segs[0]], lo, hi).map(y => [y[0], y[1] * (quer ? o.quer / o.l : 1), 0]), P)); for (const y of e) if (!best || Math.max(y.fest, y.weg) > Math.max(best.fest, best.weg)) best = y; }
+        /* Auflagerkräfte: je Kraft Hebel zwischen den Nachbarn, am Überstand mit Hebelwirkung */
+        for (const [x, g, q] of stuecke(segs, A[0] - 1, A[1] + 1)) { let j = 0; const mi = m.map(s => (s[0] + s[1]) / 2); while (j < m.length && mi[j] < x) j++; if (j === 0 || j === m.length) { const e = j ? m.length - 1 : 0, n = j ? e - 1 : 1, a = Math.abs(x - mi[e]), B = m[n] ? Math.abs(mi[n] - mi[e]) : 0, fa = B > 1 ? 1 + a / B : 1; R[e][0] += g * fa; R[e][1] += q * fa; } else { const w = (x - mi[j - 1]) / (mi[j] - mi[j - 1] || 1); R[j - 1][0] += g * (1 - w); R[j - 1][1] += q * (1 - w); R[j][0] += g * w; R[j][1] += q * w; } }
+        m.forEach((s, j) => gib(s, R[j][0], R[j][1]));
+        if (u) { r.nutz = best ? Math.max(best.fest, best.weg) : 0; if (best) { r.w = best.w; r.text = best.fest > 1 ? 'zu schwach' : 'biegt sich ' + (best.w < 10 ? Math.round(best.w * 10) / 10 : Math.round(best.w)).toString().replace('.', ',') + ' mm durch'; } else r.text = 'liegt überall auf'; }
+      }
+      if (!u) { r.nutz = null; r.text = kn ? 'ist draußen für tragende Teile nicht geeignet' : 'Material wird nicht gerechnet'; }
+      else if (unklar) { r.nutz = r.nutz > 1 ? r.nutz : null; if (r.nutz === null) r.text = 'Lastweg unklar'; } else if (o.fuell < .6 && !o.grund) { r.nutz = null; r.text = 'Form wird nicht gerechnet'; } else if (o.ausschnitt && r.nutz !== null && !o.grund) { r.nutz = Math.max(r.nutz * 1.6, .25); r.text += ', wegen der Schnitte nur grob'; }
+      if (r.nutz !== null && !isFinite(r.nutz)) r.nutz = 9; erg.set(key(p), r);
+    }
+    return erg;
+  };
+  /* 0 grün, Mitte gelb, ab 1 rot und darüber immer dunkler */
+  S.farbe = n => { if (n === null || n === undefined) return '#8d939c'; const x = Math.max(0, n), hue = x < .5 ? 132 - x * 2 * 62 : x < 1 ? 70 - (x - .5) * 2 * 68 : 2, hell = x < 1 ? 46 : Math.max(31, 46 - (x - 1) * 10), s = .78, li = hell / 100, a = s * Math.min(li, 1 - li), f = k => { const q = (k + hue / 30) % 12; return Math.round(255 * (li - a * Math.max(-1, Math.min(q - 3, 9 - q, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  if (typeof document === 'undefined') return;
+
+  /* ================= Ansicht ================= */
+  const app = Z3.app; let an = false, erg = new Map(), lastId = 'buch', klima = 'innen', karte = null, uhr = 0, text = null;
+  S.an = () => an; const pz = n => n > 9.99 ? 'über 999 %' : Math.round(n * 100) + ' %';
+  S.schilder = () => { if (!an) return []; const w = app.gewaehlt().i; return [...erg.values()].filter(r => r.nutz !== null && (r.nutz > .85 || w.has(r.id))).sort((a, b) => b.nutz - a.nutz).slice(0, 14).map(r => ({ art: 'text', p: r.c, text: pz(r.nutz) })); };
+  const last = () => { const L = S.LASTEN.find(x => x.id === lastId), w = S._gemerkt[lastId]; return Object.assign({}, L, w == null ? {} : { wert: w }); };
+  const rechne = () => {
+    uhr = 0; if (!an || !app.ansicht) return; try { erg = S.system(app.modell, last(), klima); } catch (e) { console.error(e); erg = new Map(); } app.ansicht.faerbe = new Map([...erg].map(([k, r]) => [k, S.farbe(r.nutz)])); app.ansicht.zeichne(); sage();
+  };
+  const sage = () => {
+    if (!an || !text) return; const l = [...erg.values()], w = app.gewaehlt().i, g = l.filter(r => w.has(r.id)).sort((a, b) => (b.nutz === null ? -1 : b.nutz) - (a.nutz === null ? -1 : a.nutz))[0], rot = l.filter(r => r.nutz > 1), grau = l.filter(r => r.nutz === null).length, s = l.filter(r => r.nutz !== null).sort((a, b) => b.nutz - a.nutz)[0], satz = r => '„' + r.name + '“: ' + (r.nutz === null ? 'nicht bewertet, ' : pz(r.nutz) + ' ausgelastet, ') + r.text + '.';
+    text.textContent = !l.length ? 'Noch kein Holzteil in der Zeichnung.' : g ? satz(g) : (rot.length ? (rot.length === 1 ? 'Ein Teil ist' : rot.length + ' Teile sind') + ' überlastet. ' : '') + (s ? (rot.length ? 'Am schlimmsten ' : 'Am stärksten ') + satz(s) : '') + (grau ? ' Grau: ' + grau + ' nicht bewertet.' : '');
+  };
+  const bald = () => { if (an && !uhr) uhr = setTimeout(rechne, 60); };
+  app.an('modell', bald); app.an('auswahl', () => { if (an) sage(); });
+  const bau = () => {
+    const O = Z3.Oberflaeche, el = O.el, L = last(), einh = { lauf: 'kg je m', punkt: 'kg', flaeche: 'kg je m²' }[L.art], wahl = el('select.feld', { 'aria-label': 'Belastung', onchange: e => { lastId = e.target.value; if (S.LASTEN.find(x => x.id === lastId).art === 'flaeche') klima = 'aussen'; e.target.blur(); bau(); rechne(); } }, S.LASTEN.map(x => el('option', { value: x.id, text: x.name }))); wahl.value = lastId;
+    const zahl = el('input.feld', { type: 'text', inputMode: 'decimal', maxLength: 7, value: String(L.wert).replace('.', ','), 'aria-label': 'Gewicht in ' + einh }); zahl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') zahl.blur(); }); zahl.addEventListener('focus', () => zahl.select()); zahl.addEventListener('input', () => { const x = parseFloat(zahl.value.replace(',', '.')), ok = x >= 0 && x <= 1e5; zahl.classList.toggle('falsch', !ok); if (ok) { S._gemerkt[lastId] = x; bald(); } });
+    const ort = el('button.chip', { text: klima === 'innen' ? 'Drinnen' : 'Draußen', 'aria-label': 'Ort umschalten', onclick: () => { klima = klima === 'innen' ? 'aussen' : 'innen'; bau(); rechne(); } }); text = el('div.sf-t', { role: 'status' });
+    const neu = el('section.schwebe.sf', { 'aria-label': 'Statik in Farbe' }, el('div.sf-z', null, wahl, zahl, el('span', { text: einh }), ort, el('button.sk', { 'aria-label': 'Statik in Farbe beenden', sym: 'zu', onclick: () => S.ansicht(false) })), el('div.sf-l', null, el('span', { text: 'hält' }), el('i'), el('span', { text: 'zu schwach' })), text, el('div.sf-h', { text: 'Überschlag ohne Schrauben und Aussteifung, kein Statiknachweis.' }));
+    if (karte) karte.replaceWith(neu); else document.getElementById('oben-mitte').append(neu); karte = neu; sage();
+  };
+  S.ansicht = (ja, l, k) => { an = !!ja; if (l) lastId = l; if (k) klima = k; if (!an) { if (karte) karte.remove(); karte = text = null; erg = new Map(); if (app.ansicht) { app.ansicht.faerbe = null; app.ansicht.zeichne(); } return; } bau(); rechne(); };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
