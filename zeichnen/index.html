@@ -216,6 +216,12 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
 .bo-foto { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto; border-radius: 12px; } .bo-zieh { touch-action: none; cursor: grab; } .bo-weg { display: block; width: 100%; text-align: left; background: var(--feld); border-radius: 12px; padding: 12px 14px; } .bo-weg b { display: block; color: var(--akz); font-size: 16px; font-weight: 600; } .bo-weg span, .bo-i { color: var(--leise); font-size: 13px; line-height: 1.4; }
 .bo-gross { height: 120px; border-radius: 12px; flex: none; } .bo-z { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .bo-z .feld { width: 130px; } .bo-f { background: var(--feld); border-left: 4px solid var(--rot); border-radius: 10px; padding: 10px 12px; } .bo-lauf { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 34px 10px; } .bo-lauf .rad { width: 46px; height: 46px; border-width: 5px; }
 
+/* Vorbemessung */
+.st-b, .st-f { display: grid; grid-template-columns: 136px 1fr; gap: 8px; align-items: start; margin: 10px 0; } .st-b > span, .st-f > span:first-child { color: var(--text2, inherit); padding-top: 8px; } .st-f { grid-template-columns: 136px 120px 1fr; align-items: center; } .st-f > span:first-child { padding: 0; } .st-f .feld { min-width: 0; width: 100%; } .st-f .feld.falsch { outline: 2px solid var(--rot); } .st-b .chip.an { background: var(--akz); color: var(--akz-text); }
+.st-r { margin: 14px 0 8px; padding: 12px 14px; border-radius: 12px; border-left: 6px solid var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); } .st-r b { font-size: 18px; } .st-r p { margin: 5px 0 0; } .st-r.gut { --c: #1f9d57; } .st-r.knapp, .st-r.biegt { --c: #e08a00; } .st-r.rot { --c: #e5484d; }
+.st-d summary { cursor: pointer; padding: 6px 0; } .st-d p { white-space: pre-line; font-size: 13px; margin: 0 0 6px; } .mf-s { width: 100%; justify-content: center; margin-top: 4px; }
+@media (max-width: 560px) { .st-w { display: flex; flex-direction: column; } .st-w > [aria-live] { order: -1; } .st-r { margin-top: 4px; } .st-b { grid-template-columns: 1fr; gap: 2px; } .st-f { grid-template-columns: 1fr 100px auto; } }
+
 </style>
 </head>
 <body>
@@ -4030,6 +4036,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const eigen = (mo, pfad) => { let d = mo.wurzel; for (const i of pfad) { const k = d.kinder.find(x => x.id === i); let u = mo.defs.get(k.def); if (mo.anzahl(u.id) > 1) { u = mo.kopiereDef(u); u.art = 'gruppe'; mo.aendereInst(d, i, { def: u.id }); } d = u; } return d; };
   const NAMEN = ['Länge', 'Breite', 'Dicke'];
   /* Auswahl = genau ein Holzteil → {t, felder:[{achse, name, wert}], gleiche:[Teile]} */
+  H.formVon = d => formVon(d);
   H.gewaehlt = () => {
     const mo = app.modell; if (!mo || !app.auswahl || app.auswahl.size !== 1) return null; const s = [...app.gewaehlt().i][0]; if (!s) return null; const pf = mo.kontext.concat(s), alle = H.teile(mo), t = alle.find(x => x.pfad.length === pf.length && x.pfad.every((y, i) => y === pf[i])); if (!t) return null;
     const ru = formVon(t.d).rund, o = [0, 1, 2].sort((a, b) => t.mass[b] - t.mass[a] || a - b), felder = ru >= 0 ? [{ achse: ru, name: 'Länge', wert: t.mass[ru] }, { achse: (ru + 1) % 3, rund: ru, name: 'Durchmesser', wert: t.mass[(ru + 1) % 3] }] : o.map((a, i) => ({ achse: a, name: NAMEN[i], wert: t.mass[a] })), sig = x => [x.mass.map(q => Math.round(q * 10)), x.d.geo.v.size, x.d.geo.f.size, x.mat].join(); const z = sig(t); return { t, felder, gleiche: alle.filter(x => x !== t && sig(x) === z) };
@@ -5703,6 +5710,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     magnet: '<path class="f" d="M5 4h4.5v8a2.5 2.5 0 005 0V4H19v8a7 7 0 01-14 0z"/><path class="a" d="M5 8h4.5M14.5 8H19"/>',
     info: '<circle class="f" cx="12" cy="12" r="8.7"/><path d="M12 11v5.5"/><circle class="p" cx="12" cy="7.8" r="1"/>',
     verbinder: '<path class="f" d="M5 4h4v11h11v4H5z"/><path class="a" d="M7 8v.01M7 12v.01M12 17v.01M16 17v.01"/>',
+    statik: '<path class="f" d="M3 10c6 3.4 12 3.4 18 0v3c-6 3.4-12 3.4-18 0z"/><path class="a" d="M12 3v6M9.5 6.8L12 9.3l2.5-2.5"/><path d="M5 15.5L3 20h4zM19 15.5L17 20h4z"/>',
     bauteile: '<path class="f" d="M4 13h7v7H4zM13 13h7v7h-7z"/><path class="a f" d="M8.5 4h7v7h-7z"/>',
     ebenen: '<path class="f" d="M12 4l9 4.5-9 4.5-9-4.5z"/><path class="a" d="M3.5 12.5L12 16.8l8.5-4.3"/><path d="M3.5 16.3L12 20.5l8.5-4.2"/>',
     baum: '<path d="M4 4h6v4H4zM13 10h7v4h-7zM13 17h7v4h-7z"/><path class="a" d="M7 8v11h6M7 12h6"/>',
@@ -5748,7 +5756,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const radZu = () => { if (rad) { const r = rad; rad = null; r.e.remove(); } };
   const mehrTeil = b => {
     const O = Z3.Oberflaeche, r = app.canvas.getBoundingClientRect(), bf = (n, t, s) => app.kannBefehl(n) && { t, sym: s, fn: () => app.befehl(n) };
-    O.menue(b, [app.gewaehlt().i.size > 1 && ganz() && bf('ganzes', 'Ganzes wählen', 'alles'), bf('aufBoden', 'Auf den Boden', 'hinlegen'), an() && { t: 'Mehrere wählen', sym: 'auswahl', fn: () => { H.shift = true; H.alt = false; app.status('Weitere Teile antippen.'); neu(); } }, { t: 'Gesten', sym: 'gesten', fn: () => app.werkzeug('gesten') }, O.masseZu && O.masseZu() && { t: 'Maße', sym: 'massband', fn: () => O.masseAuf() }, { t: 'Weiteres …', sym: 'punkte', fn: () => setTimeout(() => app.melde('kontextmenue', { x: r.width / 2 - 110, y: r.height * .2 }), 0) }], '.teilm');
+    O.menue(b, [app.gewaehlt().i.size > 1 && ganz() && bf('ganzes', 'Ganzes wählen', 'alles'), bf('aufBoden', 'Auf den Boden', 'hinlegen'), an() && { t: 'Mehrere wählen', sym: 'auswahl', fn: () => { H.shift = true; H.alt = false; app.status('Weitere Teile antippen.'); neu(); } }, Z3.Statik.moeglich() && { t: 'Vorbemessung', sym: 'statik', fn: () => Z3.Statik.fenster() }, { t: 'Gesten', sym: 'gesten', fn: () => app.werkzeug('gesten') }, O.masseZu && O.masseZu() && { t: 'Maße', sym: 'massband', fn: () => O.masseAuf() }, { t: 'Weiteres …', sym: 'punkte', fn: () => setTimeout(() => app.melde('kontextmenue', { x: r.width / 2 - 110, y: r.height * .2 }), 0) }], '.teilm');
   };
   const ganz = () => { const i = [...app.gewaehlt().i], h = Z3.Holz.zusammen(i[0]); return h && h.length > i.length; };
   const radAuf = (b, still) => {
@@ -6027,7 +6035,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* gerade benutztes Feld bleibt stehen, die anderen zeigen den neuen Stand */
     if (mfFokus() && !mfE.hidden && mfSig.split('|')[0] === wer) { if (sig === mfSig) for (const f of la) { const z = mfZeilen.get(f.schluessel); if (z && !z.contains(document.activeElement)) { const n = mfFeld(f); z.replaceWith(n); mfZeilen.set(f.schluessel, n); } } return; }
     if (mfFokus()) { document.activeElement.blur(); app.tippeEnde(); } if (mfSig.split('|')[0] !== wer || war) mfNeuLage = true; mfSig = sig; mfZeilen.clear(); mfK.replaceChildren(el('b', { text: i.titel }), el('button.sk', { 'aria-label': 'Maßfenster schließen', onclick: () => { mfZu = true; mfBau(); app.melde('status', { text: app.wz && app.wz.hilfe }); } }, '✕'));
-    mfF.replaceChildren(...la.map(f => { const z = mfFeld(f); mfZeilen.set(f.schluessel, z); return z; })); mfE.querySelectorAll('.gleiche').forEach(x => x.remove()); if (g) mfE.append(el('label.gleiche', null, el('input.schalter', { type: 'checkbox', role: 'switch', checked: !!g.wert, onchange: e => ruf('setzeFeld', 'gleiche', e.target.checked) }), el('span', { text: g.name })));
+    mfF.replaceChildren(...la.map(f => { const z = mfFeld(f); mfZeilen.set(f.schluessel, z); return z; })); mfE.querySelectorAll('.gleiche,.mf-s').forEach(x => x.remove()); if (Z3.Statik && Z3.Statik.moeglich()) mfE.append(el('button.sk.mf-s', { onclick: () => Z3.Statik.fenster() }, sy('statik'), el('span', { text: 'Vorbemessung' }))); if (g) mfE.append(el('label.gleiche', null, el('input.schalter', { type: 'checkbox', role: 'switch', checked: !!g.wert, onchange: e => ruf('setzeFeld', 'gleiche', e.target.checked) }), el('span', { text: g.name })));
     mfE.hidden = false; mfPlatz();
   };
   const mfNeu = () => { if (!mfUhr) mfUhr = setTimeout(mfBau, 25); };
@@ -6750,6 +6758,122 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
 
 </script>
 <script>
+/* „Vorbemessung“ – überschlägige Prüfung eines einzelnen Holzteils nach dem Verfahren des Eurocode 5 (Biegung mit Kippen, Schub, Durchbiegung mit Kriechen, Knicken).
+   Kennwerte bewusst vorsichtig: Nadelholz C16 (unsortiertes Baumarktholz), Laubholz D30, Platten in der schwachen Richtung. Kein Standsicherheitsnachweis. */
+(function (W) {
+  'use strict';
+  const Z3 = W.Z3, V = Z3.V, M = Z3.M, H = Z3.Holz, S = Z3.Statik = {}, G9 = 9.81, GM = 1.3;
+  /* N/mm², kg/m³; kmod je Lastdauer [lang, mittel, kurz], kdef; aussen fehlt = nicht für draußen. fv ist schon wegen Rissen abgemindert */
+  const VH = { innen: { mod: [.7, .8, .9], def: .6 }, aussen: { mod: [.55, .65, .7], def: 2 } };
+  const NADEL = Object.assign({ art: 'Nadelholz C16', fm: 16, fv: 2, fc: 17, E: 8000, E05: 5400, rho: 370 }, VH), LAUB = Object.assign({ art: 'Laubholz D30', fm: 30, fv: 2.6, fc: 24, E: 11000, E05: 9200, rho: 640 }, VH);
+  const MPX = { art: 'Sperrholz, vorsichtig', fm: 25, fv: 2, fc: 15, E: 5500, E05: 4400, rho: 680, innen: { mod: [.7, .8, .9], def: .8 }, aussen: { mod: [.55, .65, .7], def: 2.5 } };
+  const OSB = { art: 'OSB/3, schwache Richtung', fm: 7.4, fv: 1, fc: 12, E: 1980, E05: 1680, rho: 600, innen: { mod: [.5, .7, .9], def: 1.5 } }, MDF = { art: 'MDF', fm: 18, fv: 1, fc: 9, E: 2100, E05: 1780, rho: 750, innen: { mod: [.4, .6, .8], def: 2.25 } };
+  const KENN = S.KENN = { fichte: NADEL, kiefer: NADEL, laerche: NADEL, douglasie: NADEL, eiche: LAUB, buche: LAUB, esche: LAUB, nuss: LAUB, birke: LAUB, multiplex: MPX, osb: OSB, mdf: MDF, weiss: MDF, schwarz: MDF };
+  /* Lasten: art lauf (kg je m), punkt (kg in der Mitte), flaeche (kg je m² × Breite), druck (kg von oben); dauer 0 lang, 1 mittel, 2 kurz; psi = Anteil, der auf Dauer wirkt; mp = zusätzlich allein geprüfte Einzellast */
+  S.LASTEN = [
+    ['leicht', 'Regal, leicht', 'lauf', 15, 0, 1, 'Deko, Geschirr, Kleidung'], ['buch', 'Bücher, Ordner', 'lauf', 40, 0, 1, 'Eine volle Reihe wiegt etwa 40 kg je Meter.'],
+    ['sitz', 'Jemand sitzt darauf', 'punkt', 120, 1, .3, 'Volle Last auf diesem einen Teil.'], ['steht', 'Jemand steht darauf', 'punkt', 150, 1, .3, 'Mit Zuschlag für kräftiges Auftreten.'],
+    ['terrasse', 'Terrasse, Podest', 'flaeche', 400, 1, .3, 'Üblicher Ansatz für Balkone und Terrassen: 400 kg je m². Dazu wird eine Einzellast von 200 kg geprüft.', 200], ['dach', 'Dach mit Schnee', 'flaeche', 100, 2, 0, 'Schnee ist je nach Ort sehr verschieden, dazu kommt die Dacheindeckung. Den Wert für deinen Ort kennt das Bauamt.'],
+    ['eigen', 'Eigene Last', 'punkt', 50, 0, 1, 'In der Mitte aufgelegt, das ist der ungünstigste Fall.']
+  ].map(a => ({ id: a[0], name: a[1], art: a[2], wert: a[3], dauer: a[4], psi: a[5], text: a[6], mp: a[7] || 0 }));
+
+  /* ================= Rechnung (mm, N) =================
+     t = {b, h, rund, holz}, f = {art: feld|krag, l, rueck (Feld daneben)}, last = {art, wert (kg…), breite, dauer, psi, mp}, klima innen|aussen */
+  const quer = t => t.rund ? { A: Math.PI * t.h * t.h / 4, W: Math.PI * Math.pow(t.h, 3) / 32, I: Math.PI * Math.pow(t.h, 4) / 64, ks: 4 / 3 } : { A: t.b * t.h, W: t.b * t.h * t.h / 6, I: t.b * Math.pow(t.h, 3) / 12, ks: 1.5 };
+  S.balken = (t, f, last, klima) => {
+    const k = KENN[t.holz], u = k && k[klima]; if (!u) return null; const q = quer(t), L = f.l, kr = f.art === 'krag', mod = u.mod[last.dauer], g = q.A * k.rho * 1e-9 * G9, fmd = k.fm * mod / GM, fvd = k.fv * mod / GM;
+    const qn = last.art === 'lauf' ? last.wert * G9 / 1000 * (last.faktor || 1) : last.art === 'flaeche' ? last.wert * G9 * 1e-6 * last.breite : 0, P0 = last.art === 'punkt' ? last.wert * G9 : 0;
+    /* schmal und hoch: seitliches Kippen */
+    let kk = 1; if (!t.rund && t.h > t.b) { const s = .78 * t.b * t.b * k.E05 / (t.h * ((kr ? 1 : .9) * L + 2 * t.h)), r = Math.sqrt(k.fm / s); kk = r <= .75 ? 1 : r <= 1.4 ? 1.56 - .75 * r : 1 / (r * r); }
+    const fall = (qk, P) => {
+      const qd = 1.35 * g + 1.5 * qk, Pd = 1.5 * P, Md = kr ? qd * L * L / 2 + Pd * L : qd * L * L / 8 + Pd * L / 4, Vd = kr ? qd * L + Pd : qd * L / 2 + Math.max(Pd / 2, P ? Pd * .9 : 0), a = L, B = f.rueck || 0, EI = k.E * q.I;
+      const wq = x => kr ? x * a * a * a * (4 * B + 3 * a) / (24 * EI) : 5 * x * Math.pow(L, 4) / (384 * EI), wp = x => kr ? x * a * a * (B + a) / (3 * EI) : x * L * L * L / (48 * EI);
+      const sig = Md / q.W, tau = q.ks * Vd / q.A, w0 = wq(g) + wq(qk) + wp(P), w = wq(g) * (1 + u.def) + (wq(qk) + wp(P)) * (1 + last.psi * u.def), grenze = L / (kr ? 100 : 200); return { sig, tau, w0, w, grenze, bieg: sig / (kk * fmd), schub: tau / fvd, weg: w / grenze };
+    };
+    let r = fall(qn, P0); if (last.mp) { const x = fall(0, last.mp * G9); if (Math.max(x.bieg, x.schub, x.weg) > Math.max(r.bieg, r.schub, r.weg)) r = Object.assign(x, { einzel: true }); }
+    r.fest = Math.max(r.bieg, r.schub); return Object.assign(r, { f, fmd: fmd * kk, fvd, kipp: kk, k });
+  };
+  /* Pfosten: Knicken um die schwache Achse; frei = oben nicht gehalten */
+  S.pfosten = (t, l, kg, frei, klima) => {
+    const k = KENN[t.holz], u = k && k[klima]; if (!u) return null; const q = quer(t), i = t.rund ? t.h / 4 : Math.min(t.b, t.h) / Math.sqrt(12), lam = l * (frei ? 2 : 1) / i, lr = lam / Math.PI * Math.sqrt(k.fc / k.E05), kk = .5 * (1 + .2 * (lr - .3) + lr * lr), kc = lr <= .3 ? 1 : Math.min(1, 1 / (kk + Math.sqrt(kk * kk - lr * lr)));
+    const N = 1.5 * kg * G9 + 1.35 * q.A * l * k.rho * 1e-9 * G9, sig = N / q.A, fcd = kc * k.fc * u.mod[0] / GM; return { sig, lam, kc, fcd, fest: sig / fcd, weg: 0, w: 0, grenze: 0, k };
+  };
+  S.urteil = r => r.fest > 1 ? 'rot' : r.weg > 1 ? 'biegt' : r.fest > .85 || r.weg > .9 ? 'knapp' : 'gut';
+  /* größter Wert x, für den ok(x) noch gilt */
+  const groesst = (ok, hi) => { if (!ok(0)) return 0; let a = 0, b = hi; if (ok(b)) return b; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; } return a; }, ab = x => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, x))) - 1)); return Math.floor(x / p + 1e-9) * p; };
+  const DICKEN = [18, 21, 24, 27, 28, 30, 35, 38, 40, 45, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240];
+  const gut = r => r && r.fest <= .85 && r.weg <= .9;
+  /* e = {t, faelle | pfosten: {l, frei}, last, klima} → alles für die Anzeige */
+  S.pruefe = e => {
+    const k = KENN[e.t.holz]; if (!k) return { nein: 'Für dieses Material rechnet das Programm nicht, nur für Holz und Holzplatten.' }; if (!k[e.klima]) return { nein: k.art.split(',')[0] + ' ist draußen für tragende Teile nicht geeignet. Nimm Vollholz, zum Beispiel Lärche oder Douglasie.' };
+    const re = (t, wert, fak) => { if (e.pfosten) return S.pfosten(t, e.pfosten.l * (fak || 1), wert, e.pfosten.frei, e.klima); let s = null; for (const f of e.faelle) { const r = S.balken(t, fak ? Object.assign({}, f, { l: f.l * fak }) : f, Object.assign({}, e.last, { wert }), e.klima); if (!s || Math.max(r.fest, r.weg) > Math.max(s.fest, s.weg)) s = r; } return s; };
+    const r = re(e.t, e.last.wert), o = { r, urteil: S.urteil(r), tipps: [] }; o.bis = ab(groesst(x => gut(re(e.t, x)), 1e5));
+    if (o.urteil !== 'gut') { const d = e.t.rund ? DICKEN.find(x => x > e.t.h && gut(re({ b: x, h: x, rund: true, holz: e.t.holz }, e.last.wert))) : e.pfosten ? DICKEN.find(x => x > Math.min(e.t.b, e.t.h) && gut(re({ b: x, h: Math.max(x, e.t.b, e.t.h), holz: e.t.holz }, e.last.wert))) : DICKEN.find(x => x > e.t.h && gut(re({ b: e.t.b, h: x, holz: e.t.holz }, e.last.wert)));
+      if (d) o.tipps.push({ art: e.pfosten || e.t.rund ? 'dick' : 'hoch', wert: d }); if (!e.t.rund && !e.pfosten && !e.t.quer && e.t.b > e.t.h && gut(re({ b: e.t.h, h: e.t.b, holz: e.t.holz }, e.last.wert))) o.tipps.push({ art: 'kante' });
+      const l = groesst(x => x === 0 || gut(re(e.t, e.last.wert, x)), 1); if (l > .15 && l < 1) o.tipps.push({ art: 'kurz', wert: Math.floor((e.pfosten ? e.pfosten.l : r.f.l) * l / 10) * 10, krag: !e.pfosten && r.f.art === 'krag' }); }
+    return o;
+  };
+
+  /* ================= Teil und Auflager aus der Zeichnung ================= */
+  const spanne = (k, r) => { const c = V.dot(k.c, r), e = k.a.reduce((s, a, i) => s + k.h[i] * Math.abs(V.dot(a, r)), 0); return [c - e, c + e]; }, Z = [0, 0, 1];
+  const kasten = t => ({ t, c: M.punkt(t.m, [0, 1, 2].map(i => (t.g.min[i] + t.g.max[i]) / 2)), a: [0, 1, 2].map(i => V.norm([t.m[i * 4], t.m[i * 4 + 1], t.m[i * 4 + 2]])), h: t.mass.map(x => x / 2) });
+  const holzVon = (mo, t) => { const m = mo.material(t.mat) || [...t.d.geo.f.values()].map(f => mo.material(f.mat)).find(Boolean); const x = m && H.HOLZ.find(h => h[1] === m.name); return x ? x[0] : null; };
+  S.teil = (mo, id) => {
+    const l = H.teile(mo).map(kasten), P = l.filter(x => x.t.id === id); if (P.length !== 1) return null; const p = P[0], i = p.h.indexOf(Math.max(...p.h)), achse = p.a[i], steil = Math.abs(achse[2]), rest = [0, 1, 2].filter(j => j !== i).sort((x, y) => Math.abs(p.a[y][2]) - Math.abs(p.a[x][2]));
+    const ru = H.formVon(p.t.d).rund, rund = ru === i, voll = p.t.mass[0] * p.t.mass[1] * p.t.mass[2], fak = p.t.s[0] * p.t.s[1] * p.t.s[2]; let v = voll; try { v = Math.abs(Z3.Kern.koerper(p.t.d.geo).volumen) * fak; } catch (e) { v = 0; }
+    const o = { name: p.t.k.name || p.t.d.name || 'Teil', holz: holzVon(mo, p.t), b: p.h[rest[1]] * 2, h: p.h[rest[0]] * 2, l: p.h[i] * 2, rund, steht: steil > .9, schraeg: steil > .05 && steil <= .9, steil: steil > .71 && steil <= .9, ausschnitt: !rund && v < voll * .985, faelle: [], text: '' };
+    if (o.steht) return o; if (o.schraeg) { o.faelle = [{ art: 'feld', l: o.l }]; o.text = 'Schräges Teil: gerechnet, als läge es nur an beiden Enden auf.'; return o; }
+    /* verdreht um die Längsachse: Höhe und Breite vorsichtig wie flach */
+    if (Math.abs(p.a[rest[0]][2]) < .996 && !rund) { const d = Math.min(o.b, o.h), g = Math.max(o.b, o.h); o.h = d; o.b = g; }
+    const q = V.norm(V.cross(Z, achse)), A = spanne(p, achse), Q = spanne(p, q), U = spanne(p, Z), auf = [], laengs = [];
+    for (const k of l) { if (k === p) continue; const a = spanne(k, achse), c = spanne(k, q), z = spanne(k, Z), breit = Math.min(c[1], Q[1]) - Math.max(c[0], Q[0]), lang = [Math.max(a[0], A[0]), Math.min(a[1], A[1])], hoch = Math.min(z[1], U[1]) - Math.max(z[0], U[0]);
+      if (Math.abs(z[1] - U[0]) < 2 && breit > 5 && lang[1] - lang[0] > 5) { /* Leiste unter der Längskante: trägt quer */ if (lang[1] - lang[0] > o.l * .5 && breit < o.b * .5) laengs.push([Math.max(c[0], Q[0]), Math.min(c[1], Q[1])]); else auf.push(lang); }
+      else if (breit > 5 && hoch > Math.min(5, o.h * .3) && (Math.abs(a[1] - A[0]) < 2 || Math.abs(a[0] - A[1]) < 2)) auf.push(Math.abs(a[1] - A[0]) < 2 ? [A[0], A[0]] : [A[1], A[1]]);
+      else if (hoch > o.h * .9 && z[0] < U[0] - 20 && lang[1] - lang[0] > 5 && a[1] - a[0] <= 300 && (Math.abs(c[1] - Q[0]) < 2 || Math.abs(c[0] - Q[1]) < 2)) auf.push(lang); }
+    if (U[0] < 1 && U[0] > -1) { o.boden = true; o.text = 'Das Teil liegt auf dem Boden. Gerechnet, als läge es nur an beiden Enden auf.'; o.faelle = [{ art: 'feld', l: o.l }]; return o; }
+    const reihe = (l, m) => { l.sort((x, y) => x[0] - y[0]); for (const x of l) { const y = m[m.length - 1]; if (y && x[0] <= y[1] + 1) y[1] = Math.max(y[1], x[1]); else m.push(x.slice()); } return m; }, tief = x => Math.min(x[1] - x[0], o.h) / 2;
+    const spannen = (m, A) => { const fl = []; for (let j = 0; j + 1 < m.length; j++) { const w = m[j + 1][0] - m[j][1] + tief(m[j]) + tief(m[j + 1]); fl.push(w); if (w > 20) o.faelle.push({ art: 'feld', l: w }); } const li = m[0][0] - A[0], re = A[1] - m[m.length - 1][1]; if (li > 20) o.faelle.push({ art: 'krag', l: li, rueck: fl[0] || 0 }); if (re > 20) o.faelle.push({ art: 'krag', l: re, rueck: fl[fl.length - 1] || 0 }); };
+    const q2 = reihe(laengs, []); if (q2.length > 1) { spannen(q2, Q); o.quer = Math.min(o.l, Math.max(100, ...o.faelle.map(f => f.l))); o.text = 'Liegt längs auf ' + q2.length + ' Leisten oder Balken, trägt also quer.'; if (!o.faelle.length) o.text = 'Das Teil liegt überall auf und kann sich nicht durchbiegen.'; return o; }
+    const m = []; reihe(auf, m); o.auflager = m.length;
+    if (!m.length) { o.faelle = [{ art: 'feld', l: o.l }]; o.text = 'Kein Auflager gefunden: gerechnet, als läge es nur an beiden Enden auf.'; return o; }
+    spannen(m, A);
+    o.text = o.faelle.length ? (m.length === 1 ? 'Ein Auflager' : m.length + ' Auflager') + ' in der Zeichnung gefunden.' : 'Das Teil liegt überall auf und kann sich nicht durchbiegen.'; return o;
+  };
+  if (typeof document === 'undefined') return;
+
+  /* ================= Fenster ================= */
+  const app = Z3.app, gemerkt = {}; let lastId = 'buch', klima = 'innen';
+  S.moeglich = () => { const i = [...app.gewaehlt().i]; if (i.length !== 1 || app.auswahl.size !== 1 || app.modell.kontext.length) return false; const t = H.teile(app.modell, i); return t.length === 1 && t[0].id === i[0]; };
+  S.fenster = () => {
+    const O = Z3.Oberflaeche, el = O.el, mo = app.modell, t = S.moeglich() && S.teil(mo, [...app.gewaehlt().i][0]); if (!t) return O.dialog({ titel: 'Statische Vorbemessung', text: 'Markiere zuerst ein einzelnes Holzteil. Geprüft wird immer ein Teil für sich.', knoepfe: [['ok', 'Verstanden', 'haupt']] });
+    if (t.steil) return O.dialog({ titel: 'Statische Vorbemessung', text: 'Für so steile Teile rechnet das Programm nicht, nur für liegende, leicht schräge und senkrechte.', knoepfe: [['ok', 'Verstanden', 'haupt']] });
+    const zahl = (x, n) => x.toLocaleString('de-DE', { maximumFractionDigits: n == null ? 1 : n }), mm = x => app.format(x), lasten = S.LASTEN; let wie = 'auto', lang = Math.max(0, ...t.faelle.map(f => f.l)) || t.l, breite = t.b > t.h ? t.b : 500, frei = false, druck = 200, hoehe = t.l;
+    const chip = (text, an, fn) => el('button.chip' + (an ? '.an' : ''), { text, 'aria-pressed': String(an), onclick: fn }), feld = (name, wert, fn, einh, titel) => { const i = el('input.feld', { type: 'text', inputMode: 'decimal', enterKeyHint: 'done', autocomplete: 'off', maxLength: 9, value: wert, 'aria-label': titel || name }); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }); i.addEventListener('focus', () => i.select()); i.addEventListener('input', () => { const ok = fn(i.value); i.classList.toggle('falsch', !ok); if (ok) rechne(); }); return el('label.st-f', null, el('span', { text: name }), i, el('span.st-e', { text: einh || '' })); };
+    const num = (t, a, b) => { const x = parseFloat(String(t).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return x >= a && x <= b ? x : null; }, oben = el('div'), erg = el('div', { 'aria-live': 'polite' });
+    const rechne = () => {
+      const L = lasten.find(x => x.id === lastId), wert = gemerkt[lastId] == null ? L.wert : gemerkt[lastId], quer = wie === 'auto' && t.quer, q = { quer, b: quer || t.b, h: t.h, rund: t.rund, holz: t.holz }, e = t.steht ? { t: q, pfosten: { l: hoehe, frei }, last: { wert: druck }, klima } : { t: q, faelle: wie === 'auto' ? t.faelle : [{ art: wie, l: lang }], last: Object.assign({}, L, { wert, breite: quer || breite, faktor: quer ? quer / t.b : 1 }), klima };
+      if (!t.steht && !e.faelle.length) { erg.replaceChildren(el('div.st-r.gut', null, el('b', { text: 'Liegt voll auf' }), el('p', { text: t.text }))); return; }
+      const o = S.pruefe(e); if (o.nein) { erg.replaceChildren(el('div.st-r.rot', null, el('b', { text: 'Nicht prüfbar' }), el('p', { text: o.nein }))); return; }
+      let u = o.urteil; const r = o.r, einh = t.steht ? 'kg' : { lauf: 'kg je Meter', punkt: 'kg in der Mitte', flaeche: 'kg je m²' }[L.art], w = r.w < 10 ? zahl(r.w) : zahl(r.w, 0), wo = t.steht ? '' : (r.f.art === 'krag' ? 'am überstehenden Ende (' : 'in der Mitte (') + mm(r.f.l) + ' frei)';
+      const T = { gut: ['Tragfähigkeit voraussichtlich ausreichend', t.steht ? 'Der Pfosten knickt unter dieser Last nicht aus.' : `Biegt sich etwa ${w} mm durch, ${wo}.`], knapp: ['Tragfähigkeit fast ausgeschöpft', t.steht ? 'Wenig Reserve. Nimm besser einen dickeren Pfosten.' : `Biegt sich etwa ${w} mm durch, ${wo}. Wenig Reserve.`], biegt: ['Durchbiegung zu groß', `Bricht voraussichtlich nicht, biegt sich aber etwa ${w} mm durch, ${wo}. Gut wären höchstens ${zahl(r.grenze)} mm.`], rot: ['Tragfähigkeit nicht ausreichend', t.steht ? 'Der Pfosten kann unter dieser Last ausknicken.' : 'Unter dieser Last kann das Teil brechen.'] }[u];
+      if (t.ausschnitt && u !== 'rot') { T[0] = 'Nur grob prüfbar'; if (u === 'gut') u = 'knapp'; }
+      const tipp = o.tipps.map(x => x.art === 'hoch' ? 'Dicke ' + mm(x.wert) + ' statt ' + mm(t.h) : x.art === 'dick' ? 'Dicke ' + mm(x.wert) : x.art === 'kante' ? 'Hochkant stellen' : (t.steht ? 'Höchstens ' + mm(x.wert) + ' hoch' : x.krag ? 'Höchstens ' + mm(x.wert) + ' überstehen lassen' : 'Auflager höchstens alle ' + mm(x.wert)));
+      const pz = x => zahl(x * 100, 0) + ' %'; erg.replaceChildren(el('div.st-r.' + u, null, el('b', { text: T[0] }), el('p', { text: T[1] }), t.ausschnitt && el('p', { text: 'Das Teil hat Ausschnitte oder eine besondere Form. Gerechnet ist der volle Querschnitt, in Wirklichkeit trägt es weniger.' }), tipp.length ? el('p', null, el('strong', { text: 'So würde es reichen: ' }), tipp.join(' oder ') + '.') : u === 'rot' || u === 'biegt' ? el('p', { text: 'Mit einem dickeren Teil allein ist das nicht zu lösen. Kürzer spannen oder weniger belasten.' }) : null, !t.ausschnitt && o.bis > 0 && el('p', { text: 'Mit Reserve bis etwa ' + zahl(o.bis, 0) + ' ' + einh + '.' })),
+        el('details.st-d', null, el('summary', { text: 'Rechenwerte' }), el('p', { text: (t.steht ? [`Druck ${zahl(r.sig, 2)} von ${zahl(r.fcd, 2)} N/mm² (${pz(r.fest)})`, `Schlankheit ${zahl(r.lam, 0)}, Knickbeiwert ${zahl(r.kc, 2)}`] : [`Biegung ${zahl(r.sig, 2)} von ${zahl(r.fmd, 2)} N/mm² (${pz(r.bieg)})`, `Schub ${zahl(r.tau, 2)} von ${zahl(r.fvd, 2)} N/mm² (${pz(r.schub)})`, `Durchbiegung sofort ${zahl(r.w0)} mm, auf Dauer ${zahl(r.w)} mm, Grenze ${zahl(r.grenze)} mm (${pz(r.weg)})`, r.einzel ? 'Maßgebend ist die Einzellast.' : '']).concat('Holz: ' + r.k.art, 'Mit Eigengewicht und den Sicherheiten des Eurocode 5 (Last × 1,5, Holz ÷ 1,3).').filter(Boolean).join('\n') })));
+    };
+    const zeig = () => {
+      const L = lasten.find(x => x.id === lastId), holz = (H.HOLZ.find(h => h[0] === t.holz) || [0, 'Material unbekannt'])[1], block = (n, ...k) => el('div.st-b', null, el('span', { text: n }), el('div.bm-l', null, k)), kl = block('Ort', chip('Drinnen', klima === 'innen', () => { klima = 'innen'; zeig(); }), chip('Draußen', klima === 'aussen', () => { klima = 'aussen'; zeig(); }));
+      oben.replaceChildren(...[el('p', null, el('b', { text: t.name }), ' · ' + holz + ' · ' + (t.rund ? '⌀ ' + mm(t.h) : t.steht ? mm(t.b) + ' × ' + mm(t.h) : mm(t.b) + ' breit, ' + mm(t.h) + ' hoch')),
+        ...t.steht ? [feld('Last von oben', zahl(druck, 0), x => { const n = num(x, 0, 1e5); if (n === null) return false; druck = n; return true; }, 'kg'), feld('Freie Höhe', mm(hoehe), x => { const n = app.lese(x); if (!(n >= 10 && n <= 3e4)) return false; hoehe = n; return true; }), block('Oben', chip('Seitlich gehalten', !frei, () => { frei = false; zeig(); }), chip('Steht frei', frei, () => { frei = true; zeig(); })), kl, el('p.bm-f', { text: 'Gilt, wenn die Last mittig auf dem Pfosten sitzt.' })]
+          : [block('Belastung', ...lasten.map(x => chip(x.name, x.id === lastId, () => { lastId = x.id; if (x.art === 'flaeche') klima = 'aussen'; zeig(); }))), el('p.bm-f', { text: L.text }), feld('Gewicht', zahl(gemerkt[lastId] == null ? L.wert : gemerkt[lastId], 1), x => { const n = num(x, 0, 1e5); if (n === null) return false; gemerkt[lastId] = n; return true; }, { lauf: 'kg je m', punkt: 'kg', flaeche: 'kg je m²' }[L.art]), L.art === 'flaeche' && !(wie === 'auto' && t.quer) && feld('Trägt eine Breite von', mm(breite), x => { const n = app.lese(x); if (!(n >= 10 && n <= 2e4)) return false; breite = n; return true; }), L.art === 'flaeche' && !(wie === 'auto' && t.quer) && el('p.bm-f', { text: 'Bei Brettern die Brettbreite, bei Balken der Abstand von Balken zu Balken.' }),
+            block('Auflage', chip('Wie gezeichnet', wie === 'auto', () => { wie = 'auto'; zeig(); }), chip('An beiden Enden', wie === 'feld', () => { wie = 'feld'; zeig(); }), chip('Nur an einer Seite fest', wie === 'krag', () => { wie = 'krag'; zeig(); })), wie === 'auto' ? el('p.bm-f', { text: t.text }) : feld('Freie Länge', mm(lang), x => { const n = app.lese(x); if (!(n >= 10 && n <= 3e4)) return false; lang = n; return true; }), kl]].filter(Boolean)); rechne();
+    };
+    const D = O.fenster({ titel: 'Statische Vorbemessung', art: 'mittel' }, el('div.di.st-w', null, oben, erg, el('p.bm-f', { text: 'Überschlag nur für dieses eine Teil, ohne Schrauben, Verbinder und die Teile darunter. Das ersetzt keine Statik: Bei Balkon, Carport, Dach, Hochbett oder allem, wo jemand zu Schaden kommen kann, muss ein Fachmann rechnen.' }))); zeig(); return D;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Boden der Zeichnung: Auswahl für innen und Garten (selbst gezeichnet), eigener Boden aus einem Foto. Maße in mm.
    Ablage: stil.belag = {id} (Auswahl) | {art, name, farbe, fuge, …} (nachgezeichnet) | {bild, b, name} (Fotoausschnitt); dazu quer. Fremde Daten nur über pruefe(). */
 (function (W) {
@@ -7161,7 +7285,7 @@ So greift es ineinander: Die Seiten enden bei z = 430, dort beginnt die Sitzflä
   };
   /* Kurze Erklärung zum Werkzeug: nur über das „?“ oben */
   const ERK = {
-    auswahl: ['Wählen', ['Teil antippen: oben stehen seine Maße, unten die passenden Knöpfe.', '„Bearbeiten“ unten öffnet ein Auswahlrad: drehen, kippen, kopieren, Reihe und mehr. In die Mitte tippen schließt es.', '„Ganzes wählen“ nimmt alle Teile, die sich berühren.', '„Kippen“ wechselt zwischen liegend und hochkant. „Aufstellen“ stellt das Teil aufrecht wie einen Pfosten, „Hinlegen“ legt es wieder flach.', '„Mehrere wählen“: weitere Teile nacheinander antippen.', 'Orange Zahl antippen und den gewünschten Abstand eintragen: Das Teil rückt an die richtige Stelle.', '„Reihe …“ stellt mehrere gleiche Teile mit gleichem Abstand hin. Mehrere Teile markiert: „Ausrichten …“ stellt sie bündig oder verteilt sie gleichmäßig.']],
+    auswahl: ['Wählen', ['Teil antippen: oben stehen seine Maße, unten die passenden Knöpfe.', '„Bearbeiten“ unten öffnet ein Auswahlrad: drehen, kippen, kopieren, Reihe und mehr. In die Mitte tippen schließt es.', '„Ganzes wählen“ nimmt alle Teile, die sich berühren.', '„Vorbemessung“ im Maßfenster prüft überschlägig, ob das Teil eine Last trägt.', '„Kippen“ wechselt zwischen liegend und hochkant. „Aufstellen“ stellt das Teil aufrecht wie einen Pfosten, „Hinlegen“ legt es wieder flach.', '„Mehrere wählen“: weitere Teile nacheinander antippen.', 'Orange Zahl antippen und den gewünschten Abstand eintragen: Das Teil rückt an die richtige Stelle.', '„Reihe …“ stellt mehrere gleiche Teile mit gleichem Abstand hin. Mehrere Teile markiert: „Ausrichten …“ stellt sie bündig oder verteilt sie gleichmäßig.']],
     schieben: ['Bewegen', ['Teil anfassen, ziehen, loslassen.', 'Kommt es einem anderen Teil nahe, haftet es daran: Die Berührung leuchtet grün.', 'Über einer Fläche legt es sich genau an diese Fläche.', 'Nur nach oben oder zur Seite: Teil antippen, unten Breite, Tiefe oder Höhe wählen, dann ziehen.', 'Genauer Abstand zum Nachbarn: orange Zahl antippen und eintragen.', 'Am Boden ist unten Schluss. Darunter bauen: oben auf ⋯ tippen und „Unter dem Boden bauen“ einschalten.']],
     gesten: ['Gesten', ['Teil antippen, dann mit den Fingern bewegen.', 'Ein Finger auf dem Teil: verschieben. An anderen Teilen haftet es.', 'Zwei Finger seitlich wischen oder verdrehen: drehen.', 'Zwei Finger hoch oder runter: kippen. Es rastet in 15°-Schritten ein, vor allem wenn es gerade steht.', 'Blauer Griff über dem Teil: anheben oder absenken.', 'Ein Finger daneben dreht die Ansicht, zwei Finger auf- und zuziehen zoomt.']],
     gesten_maus: ['Gesten', ['Teil anklicken und den Zeiger darauf lassen.', 'Ziehen: verschieben. An anderen Teilen haftet es.', 'Zwei Finger seitlich wischen: drehen. In Safari auch mit zwei Fingern verdrehen.', 'Zwei Finger hoch oder runter: kippen. Es rastet in 15°-Schritten ein, vor allem wenn es gerade steht.', 'Blauer Griff über dem Teil: anheben oder absenken.', 'Zeiger neben dem Teil: Zwei Finger drehen wie immer die Ansicht.']],
