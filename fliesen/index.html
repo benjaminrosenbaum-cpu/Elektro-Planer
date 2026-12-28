@@ -93,10 +93,15 @@ summary::before{content:"";width:8px;height:8px;border:solid;border-width:0 2px 
 details[open]>summary::before{transform:rotate(45deg)}
 details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 .nurdruck{display:none}
-#bild3{display:block;width:100%;height:min(62vh,560px);border-radius:16px;touch-action:none;cursor:grab;background:linear-gradient(var(--well),transparent)}
-@media (max-width:939px){#bild3{height:340px}}
+#buehne{position:relative;height:min(62vh,560px)}#linien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#griffe{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:16px}
+#griffe button{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;min-height:40px;border:2px solid #fff;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:.84rem;padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#griffe button.blau{background:#1f6fd6}
+#griffe button.zieht{background:var(--fg);color:var(--base)}
+#wahl3{display:flex;flex-direction:column;gap:12px}#wahl3 .chips{display:flex;flex-wrap:wrap;gap:8px}#wahl3 .chips button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;min-width:46px;min-height:46px;font-weight:700;font-size:1rem}
+#bild3{display:block;width:100%;height:100%;border-radius:16px;touch-action:none;cursor:grab;background:linear-gradient(var(--well),transparent)}
+@media (max-width:939px){#buehne{height:340px}}
 #drei.gross{position:fixed;inset:0;z-index:20;border-radius:0;background:var(--base);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 12px)}
-#drei.gross #bild3{flex:1 0 220px;height:0}
+#drei.gross #buehne{flex:1 0 58vh;height:0}
 .farben{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .farben label{align-items:stretch;font-size:.82rem}
 .farben input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--well);padding:4px;cursor:pointer}
@@ -119,7 +124,7 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
   body::after,.topbar,.leiste,#zuschnitt,#ein,.nichtdruck,h1{display:none!important}.nurdruck{display:block}
   main{display:block;padding:0}.panel{border:0;box-shadow:none;padding:0;margin-bottom:14px;backdrop-filter:none}
   .result{background:#fff;color:#000;border:2px solid #000;print-color-adjust:exact;margin-bottom:12px}
-  .plan{break-inside:avoid}.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact}#drei{break-inside:avoid}#bild3{height:85mm;background:none;object-fit:contain}h2,h3,.leg{break-after:avoid}.plan svg{max-height:92mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .plan{break-inside:avoid}.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact}#drei{break-inside:avoid}#buehne{height:85mm}#bild3{background:none;object-fit:contain}h2,h3,.leg{break-after:avoid}.plan svg{max-height:92mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
 </head>
@@ -130,14 +135,15 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
   <div class="sp" id="ein"></div>
   <div class="sp" id="aus"><div class="sp" id="a1"></div>
   <section class="panel" id="drei"><div class="kopf"><h2>3D-Ansicht</h2><button type="button" class="mini nichtdruck" id="gross">Vollbild</button></div>
-    <canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas>
+    <div id="buehne"><canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas><svg id="linien" class="nichtdruck" aria-hidden="true"></svg><div id="griffe" class="nichtdruck"></div></div>
+    <button type="button" class="mini voll nichtdruck" id="bearb" aria-pressed="false">Fliesenhöhe, Wandhöhe, Dachschräge ziehen</button><div id="wahl3" class="nichtdruck" hidden></div>
     <div class="seg nichtdruck" id="blick"><button type="button" data-b="schraeg">Schräg</button><button type="button" data-b="oben">Von oben</button><button type="button" data-b="innen">Im Raum</button></div>
     <div class="farben nichtdruck" id="farben"></div>
     <div class="row nichtdruck" id="fotos"></div><p class="hint nichtdruck" id="fmsg" role="status"></p>
     <label class="check nichtdruck"><input type="checkbox" id="zeigS">Zugeschnittene Fliesen markieren</label>
     <p class="hint nichtdruck" id="hin3">Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.</p></section>
   <div class="sp" id="a2"></div>
-  <p class="hint nichtdruck">Fassung 4 vom 28.12.2026: Maße Schritt für Schritt, Grundriss selbst ziehen, Dachschräge</p></div>
+  <p class="hint nichtdruck">Fassung 5 vom 28.12.2026: Fliesenhöhe, Wandhöhe und Dachschräge in 3D ziehen</p></div>
 </main>
 <button type="button" class="leiste" id="leiste"><b id="lz"></b><span>3D und Plan ansehen</span></button>
 <div id="zuschnitt" role="dialog" aria-modal="true" aria-label="Foto zuschneiden" hidden><h2>Fliese auf dem Foto markieren</h2><p class="hint">Zieh die vier Punkte auf die Ecken einer einzelnen Fliese. Ist auf dem Bild nur die Fliese zu sehen, kannst du direkt übernehmen.</p>
@@ -502,9 +508,9 @@ const Fotos = (() => {
    Jede Fläche bekommt ein Bild ihrer Fliesen. Wände sind nur von innen sichtbar, von außen schaut man hindurch. Einheit im Raum: Meter. */
 const Raum3 = (() => {
   const cv = $('bild3'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
-  if (!gl) { cv.hidden = $('blick').hidden = $('gross').hidden = true; $('hin3').textContent = 'Dieser Browser kann keine 3D-Ansicht zeigen.'; return { neu() {} }; }
+  if (!gl) { cv.hidden = $('bearb').hidden = $('blick').hidden = $('gross').hidden = true; $('hin3').textContent = 'Dieser Browser kann keine 3D-Ansicht zeigen.'; return { neu() {} }; }
   let prog, uM, uL, puf, netze = [], mass = [3, 2.5, 2.5], auge = [1.5, 1.6, 1.25], mitte = [1.5, 1.25], bestellt = false, weg = false;
-  let blick = 'schraeg', gier = .6, nick = .75, zoom = 1;
+  let mvp = null, kam = [0, 0, 0], blick = 'schraeg', gier = .6, nick = .75, zoom = 1;
   function start() {
     const sh = (t, q) => { const x = gl.createShader(t); gl.shaderSource(x, q); gl.compileShader(x); return x; }; prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec3 p;in vec2 t;uniform mat4 m;out vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}'));
@@ -539,7 +545,7 @@ const Raum3 = (() => {
     for (const p of form || [[[0, 0], [b, 0], [b, h], [0, h]]]) for (let i = 1; i + 1 < p.length; i++) { ort(p[0]); ort(p[i + 1]); ort(p[i]); } netze.push({ t, d: new Float32Array(d), licht, vorn, n: d.length / 5 });
   }
   function neu() {
-    const r = R(); farben(r); Fotos.knoepfe(r); if (weg) return;
+    const r = R(); farben(r); if (!zug3) { Fotos.knoepfe(r); if (!$('wahl3').contains(document.activeElement)) tafel(); } if (weg) return;
     netze.forEach(n => gl.deleteTexture(n.t)); netze = [];
     const M = masse(r), ok = M.L > 0 && M.B > 0 && Math.max(M.L, M.B) <= 10000 && einfach(ecken(r)); $('drei').hidden = !ok; if (!ok) return;
     const bo = rechneTeil(r, 'boden'), wa = rechneTeil(r, 'wand'), AU = wandAufbau(r), H = AU.HV, L = M.L / 100, B = M.B / 100, h = H / 1000;
@@ -562,20 +568,71 @@ const Raum3 = (() => {
     if (innen) { S = sicht(auge, auge.map((a, i) => a - ri[i]), [0, 1, 0]); fern = rad * 4 + 5; }
     else { const m = [mass[0] / 2, mass[1] * .38, mass[2] / 2], ab = rad * 1.02 / Math.sin(fov / 2) / Math.min(1, v) / zoom; ka = m.map((a, i) => a + ri[i] * ab); S = sicht(ka, m, [0, 1, 0]); nah = Math.max(.03, ab - rad * 1.6); fern = ab + rad * 3; }
     const P = new Float32Array([f / v, 0, 0, 0, 0, f, 0, 0, 0, 0, (fern + nah) / (nah - fern), -1, 0, 0, 2 * fern * nah / (nah - fern), 0]);
-    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.useProgram(prog); gl.uniformMatrix4fv(uM, false, mal(P, S));
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.useProgram(prog); mvp = mal(P, S); kam = ka; gl.uniformMatrix4fv(uM, false, mvp);
     gl.bindBuffer(gl.ARRAY_BUFFER, puf); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     for (const n of netze) { if (n.vorn && [0, 2].reduce((s, i) => s + (ka[i] - n.vorn[0][i]) * (n.vorn[1][i] - n.vorn[0][i]), 0) <= 0) continue;   /* Laibung einer Wand, durch die man gerade hindurchschaut */
       gl.bufferData(gl.ARRAY_BUFFER, n.d, gl.STREAM_DRAW); gl.bindTexture(gl.TEXTURE_2D, n.t); gl.uniform1f(uL, n.licht); gl.drawArrays(gl.TRIANGLES, 0, n.n); }
+    griffe();
   }
   const zeichne = () => { if (!bestellt) { bestellt = true; requestAnimationFrame(bildAuf); } };
-  function stelle(b) { blick = b; zoom = 1; [gier, nick] = b === 'oben' ? [0, 1.5607] : b === 'innen' ? [Math.atan2(auge[0] - mitte[0], auge[2] - mitte[1]) || .6, .22] : [.6, .75]; document.querySelectorAll('#blick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b)); zeichne(); }
+  function stelle(b) { blick = b; zoom = 1; [gier, nick] = b === 'oben' ? [0, 1.5607] : b === 'innen' ? [Math.atan2(auge[0] - mitte[0], auge[2] - mitte[1]) || .6, .22] : [.6, .75]; document.querySelectorAll('#blick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b)); tafel(); zeichne(); }
+  /* ---------- Höhen und Dachschräge an Griffen ziehen ---------- */
+  let an = false, wand = '', zug3 = null, letzt = 0, warte = 0; const GR = {};
+  const RHoehe = r => r.RH > 0 ? r.RH : 250, dachVon = (r, k) => r.dach.find(d => d.w === k);
+  const proj = p => { const m = mvp, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) , (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]), w]; };
+  const px = q => [(q[0] / q[2] + 1) / 2 * cv.clientWidth, (1 - q[1] / q[2]) / 2 * cv.clientHeight];
+  /* Vieleck im Raum auf den Bildschirm; was hinter der Kamera liegt, wird abgeschnitten */
+  function flach(ps) { const q = ps.map(proj), o = [], g = .05; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (a[2] >= g) o.push(a); if ((a[2] > g) !== (b[2] > g)) { const t = (g - a[2]) / (b[2] - a[2]); o.push(a.map((x, k) => x + (b[k] - x) * t)); } }); return o.map(px); }
+  const imRaum = q => { const [A, B, , D] = q.ecken; return (q.um || q.sicht || [[0, 0], [q.b, 0], [q.b, q.hv], [0, q.hv]]).map(p => A.map((a, i) => a + (B[i] - a) * p[0] / q.b + (D[i] - a) * p[1] / q.hv)); };
+  function rahmen(r, k) { const E = eckpunkte(r), i = k.charCodeAt(0) - 65, a = E[i], b = E[(i + 1) % E.length], l = lang(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return (t, y, q) => [a[0] + u[0] * l * t - u[1] * q, y, a[1] + u[1] * l * t + u[0] * q]; }
+  /* Griffe: Ort, Zugrichtung in Metern, Wert lesen und setzen (cm) */
+  const ART = {
+    raum: { n: 'Raumhöhe', y: -1, ri: () => [0, 1, 0], wert: r => RHoehe(r), min: 100, max: 1000,
+      ort(r) { const h = RHoehe(r) / 100, E = eckpunkte(r), n = E.length, frei = E.filter((e, i) => ![buch(i), buch((i + n - 1) % n)].some(k => dachVon(r, k))); const c = (frei.length ? frei : [[mass[0] / 2, mass[2] / 2]]).reduce((a, b) => lang(b, [kam[0], kam[2]]) > lang(a, [kam[0], kam[2]]) ? b : a); return [c[0], h, c[1]]; },
+      setz(r, x) { const alt = RHoehe(r); if (Math.abs(r.H - alt) < .5 || r.H > x) r.H = x; r.RH = x; for (const w of Object.values(r.wand.lst)) if (w.h > x) w.h = 0; r.dach.forEach(d => { d.kh = Math.min(d.kh, x - 10); }); } },
+    knie: { n: 'Wandhöhe', y: -1, wand: true, ri: () => [0, 1, 0], wert: r => (dachVon(r, wand) || { kh: RHoehe(r) }).kh, min: 0, max: r => RHoehe(r), ort(r) { return rahmen(r, wand)(.66, this.wert(r) / 100, 0); },
+      setz(r, x) { let d = dachVon(r, wand); if (x > RHoehe(r) - 5) { if (d) r.dach.splice(r.dach.indexOf(d), 1); return; } if (!d) { r.dach.push(d = { w: wand, kh: x, t: 100, an: false }); if (zug3) zug3.neu = d; } d.kh = x; if (zug3 && (zug3.neu === d || zug3.t)) d.t = zug3.t || Math.max(50, RHoehe(r) - x); } },
+    tiefe: { n: 'Schräge', y: -.5, wand: true, ri: r => { const f = rahmen(r, wand), a = f(0, 0, 0), b = f(0, 0, 1); return b.map((x, i) => x - a[i]); }, da: r => !!dachVon(r, wand), wert: r => dachVon(r, wand).t, min: 10, max: 1000, ort(r) { return rahmen(r, wand)(.5, RHoehe(r) / 100, dachVon(r, wand).t / 100); }, setz(r, x) { dachVon(r, wand).t = x; } },
+    fliese: { n: 'Fliesenhöhe', y: 0, ri: () => [0, 1, 0], da: r => !wand || (r.wand.lst[wand] && r.wand.lst[wand].an), min: 5, max(r) { const d = wand && dachVon(r, wand); return d ? d.kh : RHoehe(r); },   /* ohne gewählte Wand für alle Wände zusammen */
+      wert(r) { const w = wand && r.wand.lst[wand]; return Math.min(w && w.h > 0 ? w.h : r.H, this.max(r)); }, ort(r) { if (wand) return rahmen(r, wand)(.3, this.wert(r) / 100, 0); const o = ART.raum.ort(r); return [o[0], this.wert(r) / 100, o[2]]; },
+      setz(r, x) { if (wand) r.wand.lst[wand].h = Math.abs(x - r.H) < .5 ? 0 : x; else { r.H = x; waende(r).forEach(w => { w.w.h = 0; }); } } } };
+  const aend = (k, x) => { const r = R(), g = ART[k], max = typeof g.max === 'function' ? g.max(r) : g.max; g.setz(r, Math.min(max, Math.max(g.min, Math.round(x / 5) * 5))); };
+  for (const k in ART) { const b = GR[k] = document.createElement('button'); b.type = 'button'; if (k === 'fliese') b.className = 'blau'; b.hidden = true; $('griffe').append(b);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); if (zug3) return; b.setPointerCapture(e.pointerId); const d = k === 'knie' && dachVon(R(), wand); zug3 = { k, x: e.clientX, y: e.clientY, w: ART[k].wert(R()), t: d ? d.t : 0 }; b.classList.add('zieht'); });
+    b.addEventListener('pointermove', e => { if (!zug3 || zug3.k !== k) return; const r = R(), g = ART[k]; if (g.da && !g.da(r)) return; const o = g.ort(r), v = g.ri(r), a = proj(o), c = proj(o.map((q, i) => q + v[i] * .1)); if (a[2] < .05 || c[2] < .05) return; const A = px(a), C = px(c), s = [(C[0] - A[0]) * 10, (C[1] - A[1]) * 10], l = s[0] * s[0] + s[1] * s[1]; const dx = e.clientX - zug3.x, dy = e.clientY - zug3.y; zug3.x = e.clientX; zug3.y = e.clientY; if (l < 100) return;
+      zug3.w += (dx * s[0] + dy * s[1]) / l * 100; const alt = g.wert(r); aend(k, zug3.w); if (!g.da || g.da(r)) { if (g.wert(r) !== alt) bald(); } });
+    const los = () => { if (!zug3 || zug3.k !== k) return; zug3 = null; b.classList.remove('zieht'); clearTimeout(warte); warte = 0; alles(); tafel(); };
+    b.addEventListener('pointerup', los); b.addEventListener('pointercancel', los); b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('keydown', e => { const p = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[e.key]; if (!p) return; e.preventDefault(); aend(k, ART[k].wert(R()) + p); alles(); tafel(); }); }
+  /* beim Ziehen Linien sofort, Fliesen höchstens so oft, wie das Gerät es schafft */
+  function bald() { griffe(); if (warte) return; warte = setTimeout(() => { warte = 0; const t = performance.now(); neu(); letzt = performance.now() - t; }, Math.min(400, 40 + letzt * 1.5)); }
+  function griffe() { const r = R(), zeig = an && mvp && !$('drei').hidden; if (wand && !waende(r).some(w => w.k === wand)) { wand = ''; tafel(); } let o = '';
+    if (zeig && wand) for (const q of wandAufbau(r).alle) if (q.id === wand || (q.dach && q.name === 'Dachschräge ' + wand)) { const f = flach(imRaum(q)); if (f.length > 2) o += `<path d="M${f.map(p => p.map(x => x.toFixed(1)).join(' ')).join('L')}Z" fill="var(--accent-2)" fill-opacity="${q.dach ? .2 : .08}" stroke="var(--accent-2)" stroke-width="2.5" stroke-linejoin="round"${q.dach ? '' : ' stroke-dasharray="7 5"'}/>`; }
+    if (zeig) for (const q of wandAufbau(r).alle) { if (!q.haupt || !q.an || (wand && q.id !== wand) || !q.poly && !(q.h > 0)) continue; const oben = q.poly && q.poly.length ? Math.max(0, q.h - Math.min(...q.poly.map(p => p[1]))) : q.poly ? 0 : q.h, y = Math.min(q.h, oben) / 1000; if (!(y > 0)) continue;   /* bei Schrägen nur so weit, wie die Wand dort reicht */
+      const P = q.poly || [[0, 0], [q.b, 0], [q.b, q.h], [0, q.h]], yo = Math.min(...P.map(p => p[1])), x = P.filter(p => p[1] < yo + 1).map(p => p[0]), F = rahmen(r, q.id), f = flach([F(Math.min(...x) / q.b, y, 0), F(Math.max(...x) / q.b, y, 0)]); if (f.length > 1) o += `<path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#1f6fd6" stroke-width="4" stroke-linecap="round"/>`; }
+    const belegt = [];
+    for (const k in ART) { const g = ART[k], b = GR[k]; let ok = zeig && (!g.wand || wand) && (!g.da || g.da(r)), A, l = 0; if (ok) { const p = g.ort(r), v = g.ri(r), a = proj(p), c = proj(p.map((x, i) => x + v[i] * .1)); ok = a[2] > .05 && c[2] > .05; if (ok) { A = px(a); const C = px(c); l = lang(A, C) * 10; ok = l > 12 || (zug3 && zug3.k === k); } }
+      b.hidden = !ok; if (!ok) continue; const senk = k !== 'tiefe', t = `${senk ? '↕' : '↔'} ${g.n} ${fmt(g.wert(r))}`; if (b.textContent !== t) { b.textContent = t; b.setAttribute('aria-label', `${g.n} ${fmt(g.wert(r))} cm, ziehen oder Pfeiltasten`); }
+      const W = cv.clientWidth, H = cv.clientHeight, bw = b.offsetWidth, bh = b.offsetHeight; let best = null; for (const [vx, vy] of [[0, g.y < 0 ? -1 : 1], [0, g.y < 0 ? -2 : 2], [.6, 0], [-.6, 0], [0, g.y < 0 ? 1 : -1], [.7, 1], [-.7, 1], [.7, -1], [-.7, -1], [.7, 2], [-.7, 2], [0, 3], [.7, 3], [-.7, 3]]) { const x = Math.min(W - bw - 4, Math.max(4, A[0] + vx * (bw + 14) - bw / 2)), y = Math.min(H - bh - 4, Math.max(4, A[1] + vy * (bh + 4) - bh / 2 + Math.sign(vy) * -6)), n = [x, y, x + bw, y + bh]; if (!best) best = n; if (!belegt.some(q => n[0] < q[2] + 2 && n[2] > q[0] - 2 && n[1] < q[3] + 2 && n[3] > q[1] - 2)) { best = n; break; } }
+      belegt.push(best); b.style.transform = `translate(${best[0]}px,${best[1]}px)`; const fa = k === 'fliese' ? '#1f6fd6' : 'var(--accent)'; o += `<path d="M${A.join(' ')}L${best[0] + bw / 2} ${best[1] + bh / 2}" stroke="${fa}" stroke-width="2"/><circle cx="${A[0]}" cy="${A[1]}" r="6" fill="${fa}" stroke="#fff" stroke-width="2"/>`; }
+    $('linien').innerHTML = o; }
+  function tafel() { const e = $('wahl3'), r = R(); e.hidden = !an; if (!an) return; const d = wand && dachVon(r, wand);
+    e.innerHTML = `<p class="hint">Tippe im Bild auf eine Wand oder wähle sie hier:</p><div class="chips">${waende(r).map(w => `<button type="button" data-w3="${w.k}" aria-pressed="${w.k === wand}">${w.k}</button>`).join('')}</div>${wand ? `<p class="hint">${d ? 'Zieh „Wandhöhe“ für die niedrige Seite und „Schräge“ für die Tiefe in den Raum.' : 'Zieh „Wandhöhe“ nach unten, dann entsteht an dieser Wand eine Dachschräge.'} Die blaue Linie ist die Fliesenhöhe dieser Wand.</p>${d ? `<label class="check"><input type="checkbox" id="d3an"${d.an ? ' checked' : ''}>Schräge mitfliesen</label><button type="button" class="mini del" data-d3="weg">Dachschräge entfernen</button>` : '<button type="button" class="mini" data-d3="neu">+ Dachschräge an dieser Wand</button>'}` : '<p class="hint">Ohne gewählte Wand ziehst du mit der blauen Linie die Fliesenhöhe für alle Wände zusammen.</p>'}${blick === 'oben' ? '<p class="hint">Von oben lassen sich keine Höhen ziehen. Wechsle dafür zu „Schräg“ oder „Im Raum“.</p>' : ''}`; }
+  $('bearb').addEventListener('click', () => { an = !an; $('bearb').setAttribute('aria-pressed', an); $('bearb').textContent = an ? 'Bearbeiten beenden' : 'Fliesenhöhe, Wandhöhe, Dachschräge ziehen'; tafel(); griffe(); });
+  $('wahl3').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const r = R(); if (b.dataset.w3) wand = b.dataset.w3 === wand ? '' : b.dataset.w3; else { if (b.dataset.d3 === 'weg') r.dach = r.dach.filter(d => d.w !== wand); else { const h = RHoehe(r), kh = Math.min(100, Math.round(h / 2)); r.dach.push({ w: wand, kh, t: Math.max(50, h - kh), an: false }); } alles(); } tafel(); griffe(); });
+  $('wahl3').addEventListener('change', e => { if (e.target.id === 'd3an') { dachVon(R(), wand).an = e.target.checked; alles(); } });
+  /* Wand antippen: vorderste sichtbare Fläche unter dem Finger */
+  function tippe(x, y) { const drin = f => { let i = false; f.forEach((a, k) => { const b = f[(k + 1) % f.length]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) i = !i; }); return i; }, flaeche = f => f.reduce((s, a, i) => { const b = f[(i + 1) % f.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0); let best = null;
+    for (const q of wandAufbau(R()).alle) if (q.haupt || q.dach) { const R3 = imRaum(q), f = flach(R3); if (f.length < 3 || flaeche(f) <= 0 || !drin(f)) continue;   /* Rückseiten sind unsichtbar */
+      const m = R3.reduce((s, p) => s.map((v, i) => v + p[i] / R3.length), [0, 0, 0]), d = Math.hypot(...m.map((v, i) => v - kam[i])); if (!best || d < best.d) best = { d, k: q.dach ? q.name.slice(-1) : q.id }; }
+    if (best) { wand = best.k; tafel(); griffe(); } }
   /* Drehen und Zoomen */
-  const fin = new Map(); let weite = 0; const abst = () => { const [a, b] = [...fin.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, zoome = f => { zoom = Math.min(6, Math.max(.6, zoom * f)); zeichne(); };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); fin.set(e.pointerId, [e.clientX, e.clientY]); if (fin.size === 2) weite = abst(); });
-  cv.addEventListener('pointermove', e => { const a = fin.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fin.set(e.pointerId, [e.clientX, e.clientY]);
+  const fin = new Map(); let weite = 0, tipp = null; const abst = () => { const [a, b] = [...fin.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, zoome = f => { zoom = Math.min(6, Math.max(.6, zoom * f)); zeichne(); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); fin.set(e.pointerId, [e.clientX, e.clientY]); tipp = fin.size === 1 ? [e.clientX, e.clientY] : null; if (fin.size === 2) weite = abst(); });
+  cv.addEventListener('pointermove', e => { const a = fin.get(e.pointerId); if (!a) return; if (tipp) { if (Math.hypot(e.clientX - tipp[0], e.clientY - tipp[1]) < 7) return; tipp = null; } const dx = e.clientX - a[0], dy = e.clientY - a[1]; fin.set(e.pointerId, [e.clientX, e.clientY]);
     if (fin.size === 2) { const n = abst(); if (weite > 0) zoome(n / weite); weite = n; return; } if (fin.size > 2) return;
     const s = blick === 'innen' ? .004 / zoom : .008; gier += blick === 'innen' ? dx * s : -dx * s; nick = Math.min(1.5607, Math.max(blick === 'innen' ? -1.2 : .05, nick + dy * s * (blick === 'innen' ? -1 : 1))); zeichne(); });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => fin.delete(e.pointerId));
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { fin.delete(e.pointerId); if (tipp && an && n === 'pointerup') { const b = cv.getBoundingClientRect(); tippe(e.clientX - b.left, e.clientY - b.top); } tipp = null; });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoome(Math.exp(-e.deltaY * .0015)); }, { passive: false });
   $('blick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stelle(b.dataset.b); });
   const gross = an => { $('drei').classList.toggle('gross', an); $('gross').textContent = an ? 'Schließen' : 'Vollbild'; document.documentElement.style.overflow = an ? 'hidden' : ''; };
