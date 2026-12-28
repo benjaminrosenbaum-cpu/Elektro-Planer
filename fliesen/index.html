@@ -61,6 +61,7 @@ button{font-family:var(--body);cursor:pointer}
 .art button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;font-size:.88rem;line-height:1.15}
 .art svg{width:52px;height:40px;display:block}
 .mini{min-height:44px;padding:6px 14px;font-size:.92rem;align-self:flex-start}
+.voll{align-self:stretch;width:100%}
 .del{color:var(--accent-2)}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
 .hint{color:var(--muted);font-size:.9rem;margin:0}
@@ -98,6 +99,10 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 .farben{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .farben label{align-items:stretch;font-size:.82rem}
 .farben input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--well);padding:4px;cursor:pointer}
+#fmsg:empty,#zmsg:empty{display:none}
+.fo{display:flex;flex-direction:column;gap:8px;min-width:0;justify-content:flex-end}.fo img{width:100%;max-height:90px;object-fit:contain;object-position:left;border-radius:8px}
+#zuschnitt{position:fixed;inset:0;z-index:30;background:var(--base);display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 14px)}
+#zcv{flex:1 1 0;min-height:0;width:100%;touch-action:none;cursor:grab}
 .leiste{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--accent);color:#fff;border:0;width:100%;min-height:58px;font-size:1.05rem;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .leiste b,.leiste span{white-space:nowrap}
 .leiste b{font-size:1.35rem;font-variant-numeric:tabular-nums}
@@ -107,7 +112,7 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 @media (max-width:350px){.row{grid-template-columns:1fr}}
 @media print{
   :root{--fg:#000;--muted:#444;--line:#bbb;--surface:#fff;--voll:#fff;--schnitt:#e3e3e3;--fuge:#555;--offen:#f4f4f4;--plan:#000}
-  body::after,.topbar,.leiste,#ein,.nichtdruck,h1{display:none!important}.nurdruck{display:block}
+  body::after,.topbar,.leiste,#zuschnitt,#ein,.nichtdruck,h1{display:none!important}.nurdruck{display:block}
   main{display:block;padding:0}.panel{border:0;box-shadow:none;padding:0;margin-bottom:14px;backdrop-filter:none}
   .result{background:#fff;color:#000;border:2px solid #000;print-color-adjust:exact;margin-bottom:12px}
   .plan{break-inside:avoid}.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact}#drei{break-inside:avoid}#bild3{height:85mm;background:none;object-fit:contain}h2,h3,.leg{break-after:avoid}.plan svg{max-height:92mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -124,11 +129,15 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
     <canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas>
     <div class="seg nichtdruck" id="blick"><button type="button" data-b="schraeg">Schräg</button><button type="button" data-b="oben">Von oben</button><button type="button" data-b="innen">Im Raum</button></div>
     <div class="farben nichtdruck" id="farben"></div>
+    <div class="row nichtdruck" id="fotos"></div><p class="hint nichtdruck" id="fmsg" role="status"></p>
     <label class="check nichtdruck"><input type="checkbox" id="zeigS">Zugeschnittene Fliesen markieren</label>
     <p class="hint nichtdruck" id="hin3">Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.</p></section>
   <div class="sp" id="a2"></div></div>
 </main>
 <button type="button" class="leiste" id="leiste"><b id="lz"></b><span>3D und Plan ansehen</span></button>
+<div id="zuschnitt" role="dialog" aria-modal="true" aria-label="Foto zuschneiden" hidden><h2>Fliese auf dem Foto markieren</h2><p class="hint">Zieh die vier Punkte auf die Ecken einer einzelnen Fliese. Ist auf dem Bild nur die Fliese zu sehen, kannst du direkt übernehmen.</p>
+  <canvas id="zcv"></canvas><p class="hint" id="zmsg" role="status"></p><div class="seg"><button type="button" id="zab">Abbrechen</button><button type="button" class="big go" id="zok">Übernehmen</button></div></div>
+<input type="file" id="fdatei" accept="image/*" hidden>
 <input type="file" id="datei" accept=".json,application/json,text/plain" hidden>
 
 <script id="rechner">
@@ -183,12 +192,12 @@ const Fliesen = (() => {
   }
   /* eine Fläche mit fester Ausrichtung ax/ay belegen */
   function lege(fx, f, ax, ay) {
-    const { r, teile } = zerlege(fx, f.rf, fx.oben), quer = f.ri === 'quer', cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, W = quer && !gemischt(f) ? f.B : f.L, Ho = quer && !gemischt(f) ? f.L : f.B;
+    const { r, teile } = zerlege(fx, fx.rf ?? f.rf, fx.oben), quer = f.ri === 'quer', cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, W = quer && !gemischt(f) ? f.B : f.L, Ho = quer && !gemischt(f) ? f.L : f.B;
     const an = (m, a, e, c, g) => m === 'start' ? a : m === 'ende' ? e - g : m === 'fliese' ? c - g / 2 : c + f.f / 2;
     let ox, oy, M, I; const w = Math.SQRT1_2;
     if (f.ri === 'diag') { const lx = ax === 'fliese' ? -f.L / 2 : f.f / 2, ly = ay === 'fliese' ? -f.B / 2 : f.f / 2;
       ox = cx + f.sx; oy = cy + f.sy; M = (x, y) => { x += lx; y += ly; return [ox + (x - y) * w, oy + (x + y) * w]; }; I = (x, y) => { x -= ox; y -= oy; return [(x + y) * w - lx, (y - x) * w - ly]; };
-    } else { ox = an(ax, r[0], r[2], cx, W) + f.sx; oy = an(ay, r[1], r[3], cy, Ho) + f.sy; if (quer) { M = (x, y) => [ox + y, oy + x]; I = (x, y) => [y - oy, x - ox]; } else { M = (x, y) => [ox + x, oy + y]; I = (x, y) => [x - ox, y - oy]; } }
+    } else { ox = an(ax, r[0], r[2], cx, W) + f.sx; oy = an(ay, r[1], r[3], cy, Ho) + f.sy; if (fx.ox !== undefined) ox = fx.ox; if (fx.oy !== undefined) oy = fx.oy; if (quer) { M = (x, y) => [ox + y, oy + x]; I = (x, y) => [y - oy, x - ox]; } else { M = (x, y) => [ox + x, oy + y]; I = (x, y) => [x - ox, y - oy]; } }
     const kb = kasten([[I(r[0], r[1]), I(r[2], r[1]), I(r[2], r[3]), I(r[0], r[3])]]), A = f.L * f.B, voll = [], schnitt = []; let minS = Infinity, netto = 0;
     for (const t of teile) netto += (t[2] - t[0]) * (t[3] - t[1]);
     for (const m of muster(f, kb)) {
@@ -200,12 +209,12 @@ const Fliesen = (() => {
       const o = p[0], U = [(p[1][0] - o[0]) / f.L, (p[1][1] - o[1]) / f.L], Vv = [(p[3][0] - o[0]) / f.B, (p[3][1] - o[1]) / f.B];
       const lok = st.map(c => c.map(q => [(q[0] - o[0]) * U[0] + (q[1] - o[1]) * U[1], (q[0] - o[0]) * Vv[0] + (q[1] - o[1]) * Vv[1]])), b = kasten(lok), l = b[2] - b[0], h = b[3] - b[1];
       if (Math.min(l, h) < 2) continue;   /* unter 2 mm verschwindet in der Fuge */
-      minS = Math.min(minS, l, h); schnitt.push({ st, lok, s, l, h, eckig: Math.abs(l * h - s) < 2 });
+      minS = Math.min(minS, l, h); schnitt.push({ p, st, lok, s, l, h, eckig: Math.abs(l * h - s) < 2 });
     }
-    return { r, teile, voll, schnitt, minS, netto, ax, ay };
+    return { r, teile, voll, schnitt, minS, netto, ax, ay, ox, oy };
   }
   function lageBeste(fx, f) {
-    const fr = frei(f), M = ['fuge', 'fliese'], X = fr || f.ax === 'auto' ? M : [f.ax], Y = fr || f.ay === 'auto' ? M : [f.ay]; let best = null;
+    const fr = frei(f), M = ['fuge', 'fliese'], X = fx.ax ? [fx.ax] : fr || f.ax === 'auto' ? M : [f.ax], Y = fx.ay ? [fx.ay] : fr || f.ay === 'auto' ? M : [f.ay]; let best = null;
     const ziel = Math.min(f.L, f.B) / 3;
     for (const x of X) for (const y of Y) { const e = lege(fx, f, x, y), q = fr ? 0 : Math.min(e.minS, ziel), n = e.voll.length + e.schnitt.length;
       if (!best || q > best.q + 1 || (q > best.q - 1 && n < best.n)) { best = e; best.q = q; best.n = n; } }
@@ -229,7 +238,10 @@ const Fliesen = (() => {
   }
   /* mehrere Flächen mit derselben Fliese */
   function rechne(flaechen, f) {
-    const e = flaechen.map(x => ({ ...lageBeste(x, f), fx: x })), alle = e.flatMap(x => x.schnitt), voll = e.reduce((s, x) => s + x.voll.length, 0), netto = e.reduce((s, x) => s + x.netto, 0);
+    /* Laibung, Nische, Vorwand: Fugen laufen von der Wand weiter (nachX/nachY = [Bezugsfläche, Versatz]); schmale Flächen immer gerade mit Kreuzfuge */
+    const e = [], fr = frei(f), klein = { ...f, art: 'kreuz', ri: f.ri === 'diag' ? 'laengs' : f.ri, sx: 0, sy: 0 };
+    for (const q of flaechen) { const x = { ...q }; if (!fr) for (const [n, o] of [['nachX', 'ox'], ['nachY', 'oy']]) if (q[n]) { const b = e.find(z => z.fx.id === q[n][0]); if (b) x[o] = b[o] - q[n][1]; } e.push({ ...lageBeste(x, q.klein ? klein : f), fx: x }); }
+    const alle = e.flatMap(x => x.schnitt), voll = e.reduce((s, x) => s + x.voll.length, 0), netto = e.reduce((s, x) => s + x.netto, 0);
     const angeschnitten = f.rest === false ? alle.length : packe(alle, f), bedarf = voll + angeschnitten, bestell = Math.ceil(bedarf * (1 + (f.res || 0) / 100) - 1e-9);
     const pak = f.paket > 0 ? Math.ceil(bestell / f.paket) : 0, stueck = pak ? pak * f.paket : bestell;
     return { e, voll, schnitt: alle.length, angeschnitten, gespart: alle.length - angeschnitten, bedarf, bestell, pak, stueck, netto, qm: stueck * f.L * f.B / 1e6, verschnitt: bedarf ? 1 - alle.reduce((s, x) => s + x.s, voll * f.L * f.B) / (bedarf * f.L * f.B) : 0,
@@ -246,14 +258,14 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Num
 const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('de-DE', { maximumFractionDigits: d });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fliese = (L, B, f, ay, kl) => ({ L, B, f, rf: 5, art: 'kreuz', ri: 'laengs', ax: 'auto', ay, sx: 0, sy: 0, res: 10, paket: 0, preis: 0, dicke: 9, kleber: kl, rest: true, muster: false, saat: 0, farbe: ay === 'auto' ? '#b5aea2' : '#f0ede6', ffarbe: ay === 'auto' ? '#77726a' : '#b9b5ac' });
+const fliese = (L, B, f, ay, kl) => ({ L, B, f, rf: 5, art: 'kreuz', ri: 'laengs', ax: 'auto', ay, sx: 0, sy: 0, res: 10, paket: 0, preis: 0, dicke: 9, kleber: kl, foto: '', rest: true, muster: false, saat: 0, farbe: ay === 'auto' ? '#b5aea2' : '#f0ede6', ffarbe: ay === 'auto' ? '#77726a' : '#b9b5ac' });
 const neuerRaum = name => ({ id: neueId(), name, form: 'r', L: 300, B: 250, nL: 100, nB: 100, H: 250, RH: 250, boden: { fl: fliese(60, 60, 3, 'auto', 4), aus: [] }, wand: { fl: fliese(60, 30, 2, 'start', 3), lst: {}, extra: [] } });
 function heil(r) { const n = neuerRaum('Raum'), o = { ...n, ...r }; o.boden = { ...n.boden, ...(r.boden || {}) }; o.wand = { ...n.wand, ...(r.wand || {}) }; o.boden.fl = { ...n.boden.fl, ...o.boden.fl }; o.wand.fl = { ...n.wand.fl, ...o.wand.fl }; return o; }
 let S = null; try { S = JSON.parse(localStorage.getItem(SCH)); } catch (e) { /* kein Speicher */ }
 if (!S || !Array.isArray(S.raeume) || !S.raeume.length) S = { raeume: [neuerRaum('Raum 1')], teil: 'boden' };
-S.raeume = S.raeume.map(heil); if (!S.raeume.some(r => r.id === S.akt)) S.akt = S.raeume[0].id;
+S.fotos = S.fotos || {}; S.raeume = S.raeume.map(heil); if (!S.raeume.some(r => r.id === S.akt)) S.akt = S.raeume[0].id;
 const R = () => S.raeume.find(r => r.id === S.akt), T = () => R()[S.teil];
-let voll = false; const sichern = () => { try { localStorage.setItem(SCH, JSON.stringify(S)); voll = false; } catch (e) { voll = true; } };
+let voll = false; const sichern = () => { const da = new Set(S.raeume.flatMap(r => [r.boden.fl.foto, r.wand.fl.foto])); for (const k of Object.keys(S.fotos)) if (!da.has(k)) delete S.fotos[k]; try { localStorage.setItem(SCH, JSON.stringify(S)); voll = false; } catch (e) { voll = true; } };
 
 const ARTEN = [['kreuz', 'Kreuzfuge'], ['halb', 'Halbverband'], ['drittel', 'Drittelverband'], ['wild', 'Wilder Verband'], ['fisch', 'Fischgrät'], ['wuerfel', 'Würfelmuster']];
 const RICHT = { laengs: 'längs', quer: 'quer', diag: 'diagonal' };
@@ -266,13 +278,43 @@ const bild = art => { const re = []; const q = (x, y, b, h) => re.push(`<rect x=
 
 /* Wände aus dem Grundriss, im Uhrzeigersinn ab oben links */
 function waende(r) { const l = r.form === 'l' ? [['A', r.L - r.nL], ['B', r.nB], ['C', r.nL], ['D', r.B - r.nB], ['E', r.L], ['F', r.B]] : [['A', r.L], ['B', r.B], ['C', r.L], ['D', r.B]];
-  return l.map(([k, b]) => { const w = r.wand.lst[k] || (r.wand.lst[k] = { an: true, h: 0, off: [] }); return { k, name: 'Wand ' + k, b, h: w.h > 0 ? w.h : r.H, w }; }); }
+  return l.map(([k, b]) => { const w = r.wand.lst[k] || (r.wand.lst[k] = { an: true, h: 0, off: [] }); w.vor = w.vor || []; w.off.forEach(o => { if (!o.art) o.art = /tür/i.test(o.name) ? 't' : /fenster/i.test(o.name) ? 'f' : 'o'; }); return { k, name: 'Wand ' + k, b, h: w.h > 0 ? w.h : r.H, w }; }); }
+/* Alle Wandflächen in mm samt Lage im Raum. ecken = oben links, oben rechts, unten rechts, unten links vom Raum aus gesehen, in Metern [x, Höhe, z].
+   hv = sichtbare Höhe, h = geflieste Höhe (von unten), teil: glas/tuer/putz = nur für 3D */
+function eckpunkte(r) { const L = r.L / 100, B = r.B / 100, x = (r.L - r.nL) / 100, z = r.nB / 100; return r.form === 'l' ? [[0, 0], [x, 0], [x, z], [L, z], [L, B], [0, B]] : [[0, 0], [L, 0], [L, B], [0, B]]; }
+function wandAufbau(r) {
+  const W = waende(r), E = eckpunkte(r), n = W.length, out = [], boden = [], HV = Math.max(r.RH > 0 ? r.RH : 250, ...W.filter(w => w.w.an).map(w => w.h), ...W.flatMap(w => w.w.vor.map(v => v.h))) * 10, stumpf = i => r.form === 'l' && i === 2;   /* Ecke 2 der L-Form steht in den Raum */
+  const vor = W.map(w => w.w.vor.filter(v => v.b > 0 && v.h > 0 && v.t > 0).map(v => { const x0 = Math.max(0, v.x) * 10, x1 = Math.min(w.b, v.x + v.b) * 10; return { x: x0, b: x1 - x0, h: v.h * 10, t: v.t * 10, oben: v.oben !== false, name: v.name || 'Vorwand', raus: v.x < 0 || v.x + v.b > w.b + .05 }; }).filter(v => v.b > 0));
+  W.forEach((w, i) => {
+    const a = E[i], b = E[(i + 1) % n], len = w.b / 100, dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, P = (s, y, q) => [a[0] + dx * s / 1000 - dz * q / 1000, y / 1000, a[1] + dz * s / 1000 + dx * q / 1000];   /* s an der Wand entlang, q in den Raum */
+    const h = w.h * 10, an = w.w.an, lo = [], tief = [], id = w.k, licht = Math.abs(dx) > .5 ? .93 : .84, dazu = (o) => out.push({ rf: 0, oben: false, loch: [], an, ...o });
+    const L = (x, b, y, hh, name, mehr) => lo.push({ x, y: h - y - hh, b, h: hh, r: 0, name, ...mehr });
+    for (const v of vor[i]) L(v.x, v.b, 0, Math.min(v.h, h), v.name, { vor: true, raus: v.raus });
+    for (const v of vor[(i + n - 1) % n]) if (!stumpf(i) && v.x + v.b >= W[(i + n - 1) % n].b * 10 - 1) L(0, v.t, 0, Math.min(v.h, h), v.name, { vor: true });
+    for (const v of vor[(i + 1) % n]) if (!stumpf((i + 1) % n) && v.x < 1) L(w.b * 10 - v.t, v.t, 0, Math.min(v.h, h), v.name, { vor: true });
+    for (const o of w.w.off) if (o.b > 0 && o.h > 0) { const q = { x: o.x * 10, y0: o.y * 10, b: o.b * 10, h: o.h * 10, t: Math.max(0, o.t || 0) * 10, art: o.art, bank: o.art === 'n' || (o.art === 'f' && o.bank), name: o.name || 'Öffnung' }; L(q.x, q.b, q.y0, q.h, q.name, { art: o.art, tief: q.t > 0 }); if (q.t > 0) tief.push(q); }
+    out.push({ id, name: w.name, b: w.b * 10, h, hv: HV, oben: false, loch: lo, an, haupt: true, licht, ecken: [P(0, HV, 0), P(w.b * 10, HV, 0), P(w.b * 10, 0, 0), P(0, 0, 0)] });
+    for (const q of tief) { const g = `${w.name}, ${q.name}`, x1 = q.x + q.b, y1 = q.y0 + q.h, hs = Math.min(q.h, h - q.y0), oy = [id, h - q.y0 - hs], T = -q.t, vorn = [P(0, 0, 0), P(0, 0, 1000)], kl = { klein: true, gruppe: g, vorn };
+      dazu({ ...kl, name: g + ' links', b: q.t, h: hs, hv: q.h, ax: 'start', ay: 'start', nachY: oy, licht: .8, ecken: [P(q.x, y1, 0), P(q.x, y1, T), P(q.x, q.y0, T), P(q.x, q.y0, 0)] });
+      dazu({ ...kl, name: g + ' rechts', b: q.t, h: hs, hv: q.h, ax: 'ende', ay: 'start', nachY: oy, licht: .8, ecken: [P(x1, y1, T), P(x1, y1, 0), P(x1, q.y0, 0), P(x1, q.y0, T)] });
+      dazu({ ...kl, name: g + ' oben', b: q.b, h: y1 <= h + .5 ? q.t : 0, hv: q.t, ax: 'start', ay: 'start', nachX: [id, q.x], licht: .7, ecken: [P(q.x, y1, 0), P(x1, y1, 0), P(x1, y1, T), P(q.x, y1, T)] });
+      dazu({ ...kl, name: g + ' unten', b: q.b, h: q.bank && q.y0 <= h + .5 ? q.t : 0, hv: q.t, ax: 'start', ay: 'ende', nachX: [id, q.x], licht: 1, ecken: [P(q.x, q.y0, T), P(x1, q.y0, T), P(x1, q.y0, 0), P(q.x, q.y0, 0)] });
+      dazu({ name: g + ' Rückwand', gruppe: g, vorn, neben: true, b: q.b, h: q.art === 'n' ? hs : 0, hv: q.h, ax: 'start', ay: 'start', nachX: [id, q.x], nachY: oy, licht: licht * .95, deko: q.art === 'n' ? '' : q.art, ecken: [P(q.x, y1, T), P(x1, y1, T), P(x1, q.y0, T), P(q.x, q.y0, T)] }); }
+    vor[i].forEach((v, k) => { const g = `${w.name}, ${v.name}`, vid = id + 'v' + k, x1 = v.x + v.b, hs = Math.min(v.h, h), oy = [id, h - hs], kl = { klein: true, gruppe: g };
+      dazu({ id: vid, name: g, gruppe: g, b: v.b, h: hs, hv: v.h, ay: 'start', nachY: oy, licht, ecken: [P(v.x, v.h, v.t), P(x1, v.h, v.t), P(x1, 0, v.t), P(v.x, 0, v.t)] });
+      if (v.x >= 1 || stumpf(i)) dazu({ ...kl, name: g + ' links', b: v.t, h: hs, hv: v.h, ax: 'ende', ay: 'start', nachY: oy, licht: .86, ecken: [P(v.x, v.h, 0), P(v.x, v.h, v.t), P(v.x, 0, v.t), P(v.x, 0, 0)] });
+      if (x1 <= w.b * 10 - 1 || stumpf((i + 1) % n)) dazu({ ...kl, name: g + ' rechts', b: v.t, h: hs, hv: v.h, ax: 'start', ay: 'start', nachY: oy, licht: .86, ecken: [P(x1, v.h, v.t), P(x1, v.h, 0), P(x1, 0, 0), P(x1, 0, v.t)] });
+      dazu({ ...kl, name: g + ' Ablage', b: v.b, h: v.oben && v.h <= h + .5 ? v.t : 0, hv: v.t, ax: 'start', ay: 'ende', nachX: [vid, 0], licht: 1, ecken: [P(v.x, v.h, 0), P(x1, v.h, 0), P(x1, v.h, v.t), P(v.x, v.h, v.t)] });
+      dazu({ name: g + ' hinten', b: v.b, h: 0, hv: v.h, licht: .75, ecken: [P(x1, v.h, 0), P(v.x, v.h, 0), P(v.x, 0, 0), P(x1, 0, 0)] });
+      const c = [P(v.x, 0, 0), P(x1, 0, v.t)]; boden.push({ x: Math.min(c[0][0], c[1][0]) * 1000, y: Math.min(c[0][2], c[1][2]) * 1000, b: Math.abs(c[0][0] - c[1][0]) * 1000, h: Math.abs(c[0][2] - c[1][2]) * 1000, r: r.boden.fl.rf, name: v.name, vor: true }); });
+  });
+  return { alle: out, boden, HV };
+}
 function flaechen(r, teil) {
   if (teil === 'boden') { const loch = r.boden.aus.filter(a => a.b > 0 && a.h > 0).map(a => ({ x: a.x * 10, y: a.y * 10, b: a.b * 10, h: a.h * 10, r: r.boden.fl.rf, name: a.name || 'Aussparung' }));
-    if (r.form === 'l') loch.unshift({ x: (r.L - r.nL) * 10, y: -100, b: r.nL * 10 + 100, h: r.nB * 10 + 100, r: r.boden.fl.rf, ecke: true });
+    loch.push(...wandAufbau(r).boden); if (r.form === 'l') loch.unshift({ x: (r.L - r.nL) * 10, y: -100, b: r.nL * 10 + 100, h: r.nB * 10 + 100, r: r.boden.fl.rf, ecke: true });
     return [{ name: 'Boden', b: r.L * 10, h: r.B * 10, loch, oben: true }]; }
-  return [...waende(r).filter(w => w.w.an).map(w => ({ name: w.name, b: w.b * 10, h: w.h * 10, oben: false, loch: w.w.off.filter(o => o.b > 0 && o.h > 0).map(o => ({ x: o.x * 10, y: (w.h - o.y - o.h) * 10, b: o.b * 10, h: o.h * 10, r: 0, name: o.name || 'Öffnung' })) })),
-    ...r.wand.extra.map(x => ({ name: x.name || 'Weitere Fläche', b: x.b * 10, h: x.h * 10, oben: false, loch: [] }))]; }
+  return [...wandAufbau(r).alle.filter(q => q.an && (q.haupt || (q.b > 0 && q.h > 0))), ...r.wand.extra.map(x => ({ name: x.name || 'Weitere Fläche', b: x.b * 10, h: x.h * 10, oben: false, loch: [] }))]; }
 const inMm = f => ({ ...f, L: Math.max(f.L, f.B) * 10, B: Math.min(f.L, f.B) * 10, sx: f.sx * 10, sy: f.sy * 10 });
 function pruefe(r, teil) { const f = r[teil].fl;
   if (!(r.L > 0 && r.B > 0)) return 'Bitte Länge und Breite des Raums eingeben.';
@@ -301,12 +343,13 @@ function maleEin() {
   if (t === 'boden') h += `<section class="panel"><h2>Nicht gefliest</h2><p class="hint">Zum Beispiel Duschwanne, Säule oder Podest. Maße ab der linken und der oberen Kante im Plan.</p>
     ${d.aus.map((a, i) => `<div class="karte">${feld('Bezeichnung', `boden.aus.${i}.name`, a.name, '', 't')}<div class="row">${feld('Länge', `boden.aus.${i}.b`, a.b, 'cm')}${feld('Breite', `boden.aus.${i}.h`, a.h, 'cm')}${feld('Von links', `boden.aus.${i}.x`, a.x, 'cm')}${feld('Von oben', `boden.aus.${i}.y`, a.y, 'cm')}</div><button type="button" class="mini del" data-weg="boden.aus" data-i="${i}">Entfernen</button></div>`).join('')}
     <button type="button" class="mini" data-tu="ausNeu">+ Aussparung</button></section>`;
-  else h += `<section class="panel"><h2>Wände</h2><div class="row">${feld('Fliesenhöhe', 'H', r.H, 'cm')}${feld('Raumhöhe (3D)', 'RH', r.RH, 'cm')}</div><p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen.</p>
+  else h += `<section class="panel"><h2>Wände</h2><div class="row">${feld('Fliesenhöhe', 'H', r.H, 'cm')}${feld('Raumhöhe (3D)', 'RH', r.RH, 'cm')}</div><p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen. „Von links“ gilt mit Blick auf die Wand. Bei Laibungstiefe 0 wird die Laibung nicht gefliest.</p>
     ${waende(r).map(w => `<div class="karte"><div class="kopf">${haken(w.name, `wand.lst.${w.k}.an`, w.w.an, true)}<span>${fmt(w.b)} cm</span></div>${w.w.an ? `${feld('Andere Höhe (0 = wie oben)', `wand.lst.${w.k}.h`, w.w.h, 'cm')}
-      ${w.w.off.map((o, i) => { const p = `wand.lst.${w.k}.off`; return `<div class="karte">${feld('Öffnung', `${p}.${i}.name`, o.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, o.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, o.h, 'cm')}${feld('Von links', `${p}.${i}.x`, o.x, 'cm')}${feld('Vom Boden', `${p}.${i}.y`, o.y, 'cm')}</div><button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
-      <div class="seg"><button type="button" data-oeff="${w.k}" data-w="t">+ Tür</button><button type="button" data-oeff="${w.k}" data-w="f">+ Fenster</button></div>` : ''}</div>`).join('')}
+      ${w.w.off.map((o, i) => { const p = `wand.lst.${w.k}.off`; return `<div class="karte">${feld('Öffnung', `${p}.${i}.name`, o.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, o.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, o.h, 'cm')}${feld('Von links', `${p}.${i}.x`, o.x, 'cm')}${feld('Vom Boden', `${p}.${i}.y`, o.y, 'cm')}${feld(o.art === 'n' ? 'Tiefe' : 'Laibungstiefe', `${p}.${i}.t`, o.t || 0, 'cm')}</div>${o.art === 'f' ? haken('Fensterbank mitfliesen', `${p}.${i}.bank`, o.bank) : ''}<button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
+      ${w.w.vor.map((v, i) => { const p = `wand.lst.${w.k}.vor`; return `<div class="karte">${feld('Vorwand', `${p}.${i}.name`, v.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, v.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, v.h, 'cm')}${feld('Von links', `${p}.${i}.x`, v.x, 'cm')}${feld('Tiefe', `${p}.${i}.t`, v.t, 'cm')}</div>${haken('Ablage oben fliesen', `${p}.${i}.oben`, v.oben)}<button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
+      <div class="row">${[['t', 'Tür'], ['f', 'Fenster'], ['n', 'Nische'], ['v', 'Vorwand']].map(([k, n]) => `<button type="button" class="mini voll" data-oeff="${w.k}" data-w="${k}">+ ${n}</button>`).join('')}</div>` : ''}</div>`).join('')}
     ${d.extra.map((x, i) => `<div class="karte">${feld('Weitere Fläche', `wand.extra.${i}.name`, x.name, '', 't')}<div class="row">${feld('Breite', `wand.extra.${i}.b`, x.b, 'cm')}${feld('Höhe', `wand.extra.${i}.h`, x.h, 'cm')}</div><button type="button" class="mini del" data-weg="wand.extra" data-i="${i}">Entfernen</button></div>`).join('')}
-    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für Fensterlaibung, Vorwand oder Ablage. In 3D werden sie nicht gezeigt.</p></section>`;
+    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für alles andere, zum Beispiel eine Treppenstufe. Wird mitgerechnet, aber in 3D nicht gezeigt.</p></section>`;
   const P = t + '.fl.', y1 = t === 'wand' ? [['start', 'Volle Fliese oben'], ['ende', 'Volle Fliese unten']] : [['start', 'Volle Fliese oben im Plan'], ['ende', 'Volle Fliese unten im Plan']];
   h += `<section class="panel"><h2>Fliese ${t === 'boden' ? 'Boden' : 'Wand'}</h2>
     <div class="row">${feld('Länge', P + 'L', f.L, 'cm')}${feld('Breite', P + 'B', f.B, 'cm')}${feld('Fugenbreite', P + 'f', f.f, 'mm')}${feld('Randfuge', P + 'rf', f.rf, 'mm')}</div>
@@ -349,30 +392,32 @@ function rand(e, f) { if (f.art !== 'kreuz' || f.ri === 'diag') return ''; const
   const t = hf.map((o, i) => { const k = Object.keys(o).sort((x, y) => o[y] - o[x])[0]; return k === undefined ? '–' : Math.abs(k - (i < 2 ? W : H)) < 1.5 ? 'volle Fliese' : fmt(k / 10) + ' cm'; });
   return `<p class="hint">Randstücke: links ${t[0]}, rechts ${t[1]}, oben ${t[2]}, unten ${t[3]}</p>`; }
 function hinweise(r, teil, x) { const f = inMm(r[teil].fl), w = [], ziel = 50;
-  if (!Fliesen.frei(f) && (f.art === 'kreuz')) { const k = x.e.filter(e => e.minS < ziel); if (k.length) w.push(`Schmale Stücke unter 5 cm: ${k.map(e => `${esc(e.fx.name)} (${fmt(e.minS / 10)} cm)`).join(', ')}. Unter „Einteilung und Verschieben“ kannst du das ändern.`); }
+  if (!Fliesen.frei(f) && (f.art === 'kreuz')) { const k = x.e.filter(e => !e.fx.klein && !e.fx.neben && e.minS < ziel); if (k.length) w.push(`Schmale Stücke unter 5 cm: ${k.map(e => `${esc(e.fx.name)} (${fmt(e.minS / 10)} cm)`).join(', ')}. Unter „Einteilung und Verschieben“ kannst du das ändern.`); }
   if (f.art === 'fisch' && f.L / f.B < 1.9) w.push('Fischgrät sieht erst gut aus, wenn die Fliese mindestens doppelt so lang wie breit ist.');
   if (f.art === 'wuerfel') { const a = f.L + f.f, b = f.B + f.f, n = Math.max(1, Math.round(a / b)); if (n < 2) w.push('Für das Würfelmuster muss die Fliese mindestens doppelt so lang wie breit sein.'); else if (Math.abs(n * b - a) > 1.5) w.push(`Beim Würfelmuster geht dieses Format nicht genau auf: ${n} Fliesen nebeneinander ergeben ${fmt((n * b - f.f) / 10)} cm, die Fliese ist ${fmt(f.L / 10)} cm lang. Die Fugen werden dadurch ungleich.`); }
   if (f.art === 'halb' && f.L >= 600 && f.L / f.B >= 1.9) w.push('Bei langen Fliesen empfehlen viele Hersteller höchstens ein Drittel Versatz, weil sie leicht gewölbt sein können. Bitte Herstellerangabe prüfen.');
-  for (const q of flaechen(r, teil)) for (const l of q.loch) if (!l.ecke && (l.x < -.5 || l.y < -.5 || l.x + l.b > q.b + .5 || l.y + l.h > q.h + .5)) w.push(`${esc(l.name)} ragt über ${esc(q.name)} hinaus. Gerechnet wird nur der Teil auf der Fläche.`);
+  for (const q of flaechen(r, teil)) for (const l of q.loch) if (!l.ecke && (l.raus || l.x < -.5 || (teil === 'boden' && l.y < -.5) || l.x + l.b > q.b + .5 || l.y + l.h > q.h + .5)) w.push(`${esc(l.name)} ragt über ${esc(q.name)} hinaus. Gerechnet wird nur der Teil auf der Fläche.`);
   for (const e of x.e) if (!e.teile.length) w.push(`${esc(e.fx.name)}: Es bleibt keine Fläche zum Fliesen.`);
   return w.map(t => `<p class="warn">${t}</p>`).join(''); }
 const artText = f => `${ARTEN.find(a => a[0] === f.art)[1]}, ${Fliesen.gemischt(f) && f.ri !== 'diag' ? 'gerade' : RICHT[f.ri]}`;
 function schnittliste(x) { const m = new Map(); for (const e of x.e) for (const s of e.schnitt) { const k = `${fmt(s.l / 10)} × ${fmt(s.h / 10)} cm${s.eckig ? '' : ' *'}`, q = m.get(k) || { n: 0, a: s.l * s.h }; q.n++; m.set(k, q); } return [...m].sort((a, b) => b[1].n - a[1].n || b[1].a - a[1].a); }
 const kosten = (x, f) => f.preis > 0 ? x.qm * f.preis : 0, euro = v => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-function maleAus() {
+function maleAus() { const auf = [...document.querySelectorAll('#aus details[open]')].map(d => d.dataset.d); maleAus2(); document.querySelectorAll('#aus details').forEach(d => { d.open = auf.includes(d.dataset.d); }); }
+function maleAus2() {
   const r = R(), t = S.teil, f = r[t].fl, x = rechneTeil(r, t);
   $('lz').textContent = x.err ? 'Eingabe fehlt' : fmt(x.stueck, 0) + ' Fliesen';
   if (x.err) { $('a1').innerHTML = `<section class="panel"><p class="warn">${x.err}</p></section>`; $('a2').innerHTML = ''; Raum3.neu(); return; }
-  const l = schnittliste(x), g = inMm(f), k = kosten(x, f);
+  const l = schnittliste(x), g = inMm(f), k = kosten(x, f), neb = x.e.filter(e => e.fx.klein || e.fx.neben), ein = e => `<div class="plan">${t === 'wand' ? `<h3>${esc(e.fx.name)}</h3>` : ''}${plan(e, r, t)}${e.fx.klein ? '' : rand(e, g)}</div>`;
+  const gr = new Map(); for (const e of x.e) { const n = e.fx.gruppe || e.fx.name, q = gr.get(n) || [0, 0]; q[0] += e.voll.length; q[1] += e.schnitt.length; gr.set(n, q); }
   $('a1').innerHTML = `<div class="nurdruck"><b>${esc(r.name)}, ${t === 'boden' ? 'Boden' : 'Wände'}</b><br>Fliese ${fmt(f.L)} × ${fmt(f.B)} cm, Fuge ${fmt(f.f)} mm, ${artText(f)}</div>
   <div class="result"><div class="haupt2"><span class="k">${t === 'boden' ? 'Boden' : 'Wände'}: Fliesen bestellen</span><span class="v">${fmt(x.stueck, 0)}</span><span class="k">${x.pak ? `${x.pak} Pakete zu ${fmt(f.paket, 0)} Stück, ` : ''}${fmt(x.qm, 2)} m²${f.res > 0 ? `, mit ${fmt(f.res)} % Reserve` : ''}</span></div>
     <div><span class="k">Genau benötigt</span><span class="s">${x.bedarf} Stück</span></div><div><span class="k">Geflieste Fläche</span><span class="s">${fmt(x.netto / 1e6, 2)} m²</span></div>
     ${k ? `<div><span class="k">Fliesen kosten</span><span class="s">${euro(k)}</span></div>` : ''}</div>
   ${voll ? '<p class="warn">Der Browser konnte nicht speichern. Bitte die Räume als Datei sichern.</p>' : ''}${hinweise(r, t, x)}`;
   $('a2').innerHTML = `<section class="panel"><h2>Verlegeplan</h2><div class="leg"><span><i style="background:var(--voll)"></i>ganze Fliese</span><span><i style="background:var(--schnitt)"></i>zugeschnitten</span></div>
-    ${x.e.map(e => `<div class="plan">${t === 'wand' ? `<h3>${esc(e.fx.name)}</h3>` : ''}${plan(e, r, t)}${rand(e, g)}</div>`).join('')}</section>
+    ${x.e.filter(e => !e.fx.klein && !e.fx.neben).map(ein).join('')}${neb.length ? `<details data-d="lb"><summary>Laibungen und Seiten (${neb.length} Flächen)</summary><div>${neb.map(ein).join('')}</div></details>` : ''}</section>
   <section class="panel"><h2>Mengen</h2><table>
-    ${x.e.length > 1 ? `<tr><th>Fläche</th><th>ganz</th><th>geschnitten</th></tr>${x.e.map(e => `<tr><td>${esc(e.fx.name)}</td><td>${e.voll.length}</td><td>${e.schnitt.length}</td></tr>`).join('')}</table><table>` : ''}
+    ${x.e.length > 1 ? `<tr><th>Fläche</th><th>ganz</th><th>geschnitten</th></tr>${[...gr].map(([n, q]) => `<tr><td>${esc(n)}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('')}</table><table>` : ''}
     <tr><td>Ganze Fliesen</td><td>${x.voll}</td></tr><tr><td>Zugeschnittene Stücke</td><td>${x.schnitt}</td></tr>${x.gespart ? `<tr><td>davon aus Reststücken</td><td>−${x.gespart}</td></tr>` : ''}
     <tr class="sum"><td>Genau benötigt</td><td>${x.bedarf}</td></tr><tr><td>Verschnitt</td><td>${fmt(x.verschnitt * 100)} %</td></tr>
     <tr><td>Fugenmörtel</td><td>ca. ${fmt(x.fugkg)} kg</td></tr><tr><td>Fliesenkleber</td><td>ca. ${fmt(x.klebkg, 0)} kg</td></tr></table>
@@ -384,6 +429,41 @@ function maleAus() {
 function alsText(r) { return [r.name, ...['boden', 'wand'].map(t => { const x = rechneTeil(r, t), f = r[t].fl; if (x.err) return ''; const k = kosten(x, f);
   return `\n${t === 'boden' ? 'Boden' : 'Wände'}: ${fmt(x.netto / 1e6, 2)} m²\nFliese ${fmt(f.L)} × ${fmt(f.B)} cm, Fuge ${fmt(f.f)} mm, ${artText(f)}\nBestellen: ${x.stueck} Stück${x.pak ? ` (${x.pak} Pakete)` : ''} = ${fmt(x.qm, 2)} m²\nGenau benötigt: ${x.bedarf} Stück (${x.voll} ganze, ${x.schnitt} zugeschnittene Stücke)${k ? `\nFliesen: ${euro(k)}` : ''}\nFugenmörtel ca. ${fmt(x.fugkg)} kg, Kleber ca. ${fmt(x.klebkg, 0)} kg`; })].join('\n'); }
 
+/* ==================== Foto der Fliese ====================
+   Vier Ecken auf dem Foto markieren, daraus wird ein gerades Bild einer Fliese. Es bleibt auf dem Gerät. */
+const Fotos = (() => {
+  const da = {}, dlg = $('zuschnitt'), cv = $('zcv'), g = cv.getContext('2d'); let img = null, ecken = [], teil = 'boden', zieh = -1, mst = 1, rx = 0, ry = 0;
+  function hol(id) { const q = id && S.fotos[id]; if (!q) return null; if (!da[id]) { const i = da[id] = new Image(); i.onload = () => { i.fertig = true; Raum3.neu(); }; i.src = q; } return da[id].fertig ? da[id] : null; }
+  const zu = () => { dlg.hidden = true; img = null; document.documentElement.style.overflow = $('drei').classList.contains('gross') ? 'hidden' : ''; };
+  async function oeffne(datei, t) { teil = t; const u = URL.createObjectURL(datei), i = new Image(); try { i.src = u; await i.decode(); const k = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); img = c; }
+    catch (e) { $('fmsg').textContent = 'Dieses Bild kann der Browser nicht öffnen. Bitte JPG oder PNG nehmen.'; return; } finally { URL.revokeObjectURL(u); }
+    $('fmsg').textContent = ''; ecken = [[0, 0], [img.width, 0], [img.width, img.height], [0, img.height]]; dlg.hidden = false; document.documentElement.style.overflow = 'hidden'; male(); }
+  function male() { if (!img) return; const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, ra = 26; cv.width = w * d; cv.height = h * d; mst = Math.min((w - 2 * ra) / img.width, (h - 2 * ra) / img.height); rx = (w - img.width * mst) / 2; ry = (h - img.height * mst) / 2;
+    g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(img, rx, ry, img.width * mst, img.height * mst); const p = ecken.map(e => [rx + e[0] * mst, ry + e[1] * mst]);
+    g.beginPath(); g.rect(rx, ry, img.width * mst, img.height * mst); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill('evenodd'); g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    p.forEach((q, i) => { g.beginPath(); g.arc(q[0], q[1], 13, 0, 7); g.fillStyle = i === zieh ? 'rgba(224,68,76,.35)' : 'rgba(224,68,76,.9)'; g.fill(); g.lineWidth = 2.5; g.stroke(); });
+    if (zieh >= 0) { const e = ecken[zieh], R = 58, x = p[zieh][0] > w / 2 ? R + 8 : w - R - 8, y = R + 8, v = mst * 3; g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#222'; g.fill(); g.clip(); g.drawImage(img, x - e[0] * v, y - e[1] * v, img.width * v, img.height * v); g.beginPath(); g.moveTo(x - R, y); g.lineTo(x + R, y); g.moveTo(x, y - R); g.lineTo(x, y + R); g.lineWidth = 1; g.strokeStyle = '#ff5a5a'; g.stroke(); g.restore(); g.beginPath(); g.arc(x, y, R, 0, 7); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
+  const ort = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - rx) / mst, (e.clientY - b.top - ry) / mst]; }; let ab = [0, 0];
+  cv.addEventListener('pointerdown', e => { const o = ort(e), d = ecken.map(q => Math.hypot(q[0] - o[0], q[1] - o[1]) * mst), m = Math.min(...d); if (m > 60) return; zieh = d.indexOf(m); ab = [ecken[zieh][0] - o[0], ecken[zieh][1] - o[1]]; cv.setPointerCapture(e.pointerId); male(); });
+  cv.addEventListener('pointermove', e => { if (zieh < 0) return; const o = ort(e); ecken[zieh] = [Math.min(img.width, Math.max(0, o[0] + ab[0])), Math.min(img.height, Math.max(0, o[1] + ab[1]))]; male(); });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { zieh = -1; male(); });
+  /* Viereck auf dem Foto in ein Rechteck b × h umrechnen */
+  function entzerre(E, b, h) { const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = E, dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, n = dx1 * dy2 - dx2 * dy1, G = (sx * dy2 - dx2 * sy) / n, H = (dx1 * sy - sx * dy1) / n, a = x1 - x0 + G * x1, B = x3 - x0 + H * x3, d = y1 - y0 + G * y1, e = y3 - y0 + H * y3;
+    const q = img.getContext('2d').getImageData(0, 0, img.width, img.height), c = document.createElement('canvas'); c.width = b; c.height = h; const z = c.getContext('2d'), o = z.createImageData(b, h), W = img.width, HH = img.height, N = 2;
+    for (let j = 0; j < h; j++) for (let i = 0; i < b; i++) { let r = 0, gg = 0, bl = 0; for (let k = 0; k < N * N; k++) { const u = (i + (k % N + .5) / N) / b, v = (j + ((k / N | 0) + .5) / N) / h, w = G * u + H * v + 1, fx = Math.min(W - 1.001, Math.max(0, (a * u + B * v + x0) / w - .5)), fy = Math.min(HH - 1.001, Math.max(0, (d * u + e * v + y0) / w - .5)), X = fx | 0, Y = fy | 0, s = fx - X, t = fy - Y, p = (Y * W + X) * 4, D = q.data, m = K => (D[p + K] * (1 - s) + D[p + 4 + K] * s) * (1 - t) + (D[p + W * 4 + K] * (1 - s) + D[p + W * 4 + 4 + K] * s) * t; r += m(0); gg += m(1); bl += m(2); } const p = (j * b + i) * 4, m = N * N; o.data[p] = r / m; o.data[p + 1] = gg / m; o.data[p + 2] = bl / m; o.data[p + 3] = 255; }
+    z.putImageData(o, 0, 0); return c; }
+  $('zok').addEventListener('click', () => { let fl = R()[teil].fl, E = ecken.map(q => [...q]); const k = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const kr = E.map((a, i) => { const b = E[(i + 1) % 4], c = E[(i + 2) % 4]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); }); if (kr.some(x => x < 60)) { $('zmsg').textContent = 'Die vier Punkte müssen ein Viereck ergeben. Bitte auf die Ecken der Fliese ziehen.'; return; } $('zmsg').textContent = '';
+    const v = Math.max(fl.L, fl.B) / Math.max(.1, Math.min(fl.L, fl.B)) || 1; if (v > 1.02 && k(E[0], E[3]) + k(E[1], E[2]) > k(E[0], E[1]) + k(E[3], E[2])) E = [E[3], E[0], E[1], E[2]];   /* Fliese steht hochkant auf dem Foto */
+    const b = 720, h = Math.max(40, Math.round(b / Math.min(12, v))), id = neueId(); S.fotos[id] = entzerre(E, b, h).toDataURL('image/jpeg', .82); fl.foto = id; zu(); sichern(); maleAus(); });
+  $('zab').addEventListener('click', zu); addEventListener('resize', male);
+  /* Knöpfe unter der 3D-Ansicht */
+  let fuer = 'boden'; $('fotos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.weg3) { R()[b.dataset.weg3].fl.foto = ''; sichern(); maleAus(); } else { fuer = b.dataset.foto; $('fdatei').click(); } });
+  $('fdatei').addEventListener('change', e => { const d = e.target.files[0]; e.target.value = ''; if (d) oeffne(d, fuer); });
+  function knoepfe(r) { $('fotos').innerHTML = [['boden', 'Bodenfliese'], ['wand', 'Wandfliese']].map(([t, n]) => { const q = S.fotos[r[t].fl.foto]; return `<div class="fo">${q ? `<img src="${esc(q)}" alt="Foto ${n}">` : ''}<button type="button" class="mini voll" data-foto="${t}">${q ? 'Anderes Foto' : 'Foto ' + n}</button>${q ? `<button type="button" class="mini voll del" data-weg3="${t}">Foto ${n} entfernen</button>` : ''}</div>`; }).join(''); }
+  return { hol, knoepfe };
+})();
+
 /* ==================== 3D-Ansicht (WebGL, ohne Bibliothek, läuft offline) ====================
    Jede Fläche bekommt ein Bild ihrer Fliesen. Wände sind nur von innen sichtbar, von außen schaut man hindurch. Einheit im Raum: Meter. */
 const Raum3 = (() => {
@@ -394,42 +474,46 @@ const Raum3 = (() => {
   function start() {
     const sh = (t, q) => { const x = gl.createShader(t); gl.shaderSource(x, q); gl.compileShader(x); return x; }; prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec3 p;in vec2 t;uniform mat4 m;out vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}'));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D s;uniform float l;out vec4 o;void main(){vec4 c=texture(s,v);if(c.a<.5)discard;o=vec4(c.rgb*l,1.);}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D s;uniform float l;out vec4 o;void main(){vec4 c=texture(s,v);if(c.a<.5)discard;o=vec4(c.rgb/c.a*l,1.);}'));
     gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 't'); gl.linkProgram(prog); uM = gl.getUniformLocation(prog, 'm'); uL = gl.getUniformLocation(prog, 'l'); puf = gl.createBuffer(); netze = [];
   }
   start();
   /* Fläche als Bild malen: b × h in mm, tiefer = Abstand der Fliesen von oben */
   function haut(b, h, e, fl, tiefer, grund, loch, ecke) {
-    const k = Math.min(.45, 2048 / Math.max(b, h)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(b * k)); c.height = Math.max(2, Math.round(h * k)); const g = c.getContext('2d'); g.scale(c.width / b, c.height / h);
+    const k = Math.min(.6, 2048 / Math.max(b, h)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(b * k)); c.height = Math.max(2, Math.round(h * k)); const g = c.getContext('2d'); g.scale(c.width / b, c.height / h);
     g.fillStyle = grund; g.fillRect(0, 0, b, h);
     if (e) { g.save(); g.translate(0, tiefer); g.fillStyle = fl.ffarbe; for (const t of Fliesen.zerlege(e.fx, 0, false).teile) g.fillRect(t[0], t[1], t[2] - t[0], t[3] - t[1]);
       const zeig = $('zeigS').checked; g.lineWidth = 1.1 / k; g.strokeStyle = fl.ffarbe;
-      const male = (ps, i, f) => { g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); } g.fillStyle = f; g.fill(); const s = (Math.imul(i + 1, 2654435761) >>> 24) / 255; g.fillStyle = s > .5 ? `rgba(255,255,255,${(s - .5) * .05})` : `rgba(0,0,0,${(.5 - s) * .05})`; g.fill(); g.stroke(); };
-      e.voll.forEach((p, i) => male([p], i, fl.farbe)); e.schnitt.forEach((x, i) => male(x.st, i + 7001, zeig ? '#d9746e' : fl.farbe)); g.restore(); }
-    for (const l of loch) { const tuer = /tür/i.test(l.name), fen = /fenster/i.test(l.name), r = Math.min(l.b, l.h) * .06;
+      const foto = Fotos.hol(fl.foto), LL = Math.max(fl.L, fl.B) * 10, BB = Math.min(fl.L, fl.B) * 10; g.imageSmoothingQuality = 'high';
+      const male = (ps, i, f, p, rot) => { const z = Math.imul(i + 1, 2654435761) >>> 24, s = z / 255; g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
+        if (foto) { g.save(); if (ps[0] !== p) g.clip(); const ux = (p[1][0] - p[0][0]) / LL, uy = (p[1][1] - p[0][1]) / LL, vx = (p[3][0] - p[0][0]) / BB, vy = (p[3][1] - p[0][1]) / BB; g.transform(ux, uy, vx, vy, p[0][0], p[0][1]); if (!fl.muster && z & 1) g.transform(-1, 0, 0, -1, LL, BB); g.drawImage(foto, 0, 0, LL, BB); g.restore();
+          g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); } if (rot) { g.fillStyle = 'rgba(217,70,62,.5)'; g.fill(); } }
+        else { g.fillStyle = f; g.fill(); }
+        g.fillStyle = s > .5 ? `rgba(255,255,255,${(s - .5) * .05})` : `rgba(0,0,0,${(.5 - s) * .05})`; g.fill(); g.stroke(); };
+      e.voll.forEach((p, i) => male([p], i, fl.farbe, p)); e.schnitt.forEach((x, i) => male(x.st, i + 7001, zeig ? '#d9746e' : fl.farbe, x.p, zeig)); g.restore(); }
+    for (const l of loch) { if (l.vor) continue; if (l.tief) { const e = 1.5 / k; g.clearRect(l.x + e, l.y + e, l.b - 2 * e, l.h - 2 * e); continue; } const tuer = l.art === 't', fen = l.art === 'f', r = Math.min(l.b, l.h) * .06;
       g.fillStyle = '#f7f7f5'; g.fillRect(l.x, l.y, l.b, l.h); g.fillStyle = tuer ? '#a98660' : fen ? '#b9d7ea' : '#dfe3e6'; g.fillRect(l.x + r, l.y + r, l.b - 2 * r, l.h - (tuer ? r : 2 * r));
       if (tuer) { g.fillStyle = '#4b4f55'; g.fillRect(l.x + l.b * .82, l.y + l.h * .5, l.b * .1, l.h * .012 + 6); } else if (fen) { g.fillStyle = '#f7f7f5'; g.fillRect(l.x + l.b / 2 - r / 2, l.y, r, l.h); }
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5 / k; g.strokeRect(l.x, l.y, l.b, l.h); }
     if (ecke) g.clearRect(ecke.x + 2 / k, 0, b, ecke.y + ecke.h - 2 / k);
     return c;
   }
-  function netz(punkte, bild, licht) {   /* 4 Punkte: oben links, oben rechts, unten rechts, unten links, vom Raum aus gesehen */
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.generateMipmap(gl.TEXTURE_2D);
+  function netz(punkte, bild, licht, vorn) {   /* 4 Punkte: oben links, oben rechts, unten rechts, unten links, vom Raum aus gesehen */
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]], d = []; for (const i of [0, 3, 2, 0, 2, 1]) d.push(...punkte[i], ...uv[i]); netze.push({ t, d: new Float32Array(d), licht });
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]], d = []; for (const i of [0, 3, 2, 0, 2, 1]) d.push(...punkte[i], ...uv[i]); netze.push({ t, d: new Float32Array(d), licht, vorn });
   }
   function neu() {
-    const r = R(); farben(r); if (weg) return;
+    const r = R(); farben(r); Fotos.knoepfe(r); if (weg) return;
     netze.forEach(n => gl.deleteTexture(n.t)); netze = [];
     const ok = r.L > 0 && r.B > 0 && Math.max(r.L, r.B) <= 10000 && !(r.form === 'l' && !(r.nL > 0 && r.nB > 0 && r.nL < r.L && r.nB < r.B)); $('drei').hidden = !ok; if (!ok) return;
-    const bo = rechneTeil(r, 'boden'), wa = rechneTeil(r, 'wand'), W = waende(r), H = Math.max(r.RH > 0 ? r.RH : 250, ...W.filter(w => w.w.an).map(w => w.h)) * 10, L = r.L / 100, B = r.B / 100, h = H / 1000;
+    const bo = rechneTeil(r, 'boden'), wa = rechneTeil(r, 'wand'), AU = wandAufbau(r), H = AU.HV, L = r.L / 100, B = r.B / 100, h = H / 1000;
     mass = [L, h, B]; auge = [(r.form === 'l' ? (r.L - r.nL) / 100 : L) * .85, Math.min(1.6, h * .8), B * .88];   /* hinten in der Ecke, Blick in den Raum */
     const fx = flaechen(r, 'boden')[0]; netz([[0, 0, 0], [L, 0, 0], [L, 0, B], [0, 0, B]], haut(r.L * 10, r.B * 10, bo.err ? null : bo.e[0], r.boden.fl, 0, '#cfcac2', fx.loch.filter(l => !l.ecke), fx.loch.find(l => l.ecke)), 1);
-    const nx = (r.L - r.nL) / 100, nz = r.nB / 100, ek = r.form === 'l' ? [[0, 0], [nx, 0], [nx, nz], [L, nz], [L, B], [0, B]] : [[0, 0], [L, 0], [L, B], [0, B]];
-    W.forEach((w, i) => { const a = ek[i], b = ek[(i + 1) % ek.length], e = w.w.an && !wa.err ? wa.e.find(x => x.fx.name === w.name) : null;
-      const loch = w.w.off.filter(o => o.b > 0 && o.h > 0).map(o => ({ x: o.x * 10, y: H - (o.y + o.h) * 10, b: o.b * 10, h: o.h * 10, name: o.name || '' }));
-      netz([[a[0], h, a[1]], [b[0], h, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]]], haut(w.b * 10, H, e, r.wand.fl, H - w.h * 10, '#ece9e3', loch), a[1] === b[1] ? .93 : .84); });
+    for (const q of AU.alle) { if (!(q.b > 0 && q.hv > 0)) continue; const e = q.an && q.h > 0 && !wa.err ? wa.e.find(x => x.fx.name === q.name && x.fx.ecken && x.fx.ecken[0].join() === q.ecken[0].join() && x.fx.ecken[1].join() === q.ecken[1].join()) : null, d = q.hv - Math.max(0, q.h);
+      const loch = q.deko ? [{ x: 0, y: 0, b: q.b, h: q.hv, art: q.deko }] : q.loch.map(l => ({ ...l, y: l.y + d }));
+      netz(q.ecken, haut(q.b, q.hv, e, r.wand.fl, d, '#ece9e3', loch), q.licht, q.vorn); }
     zeichne();
   }
   const mal = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j]; return o; };
@@ -438,14 +522,15 @@ const Raum3 = (() => {
   function bildAuf() {
     bestellt = false; if (weg || !netze.length) return; const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w || !h) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const v = w / h, innen = blick === 'innen', fov = innen ? Math.min(2, 1.25 / zoom) : .7, f = 1 / Math.tan(fov / 2), rad = Math.hypot(...mass) / 2; let S;
+    const v = w / h, innen = blick === 'innen', fov = innen ? Math.min(2, 1.25 / zoom) : .7, f = 1 / Math.tan(fov / 2), rad = Math.hypot(...mass) / 2; let S, ka = auge;
     let nah = .03, fern = 100; const ri = [Math.sin(gier) * Math.cos(nick), Math.sin(nick), Math.cos(gier) * Math.cos(nick)];
     if (innen) { S = sicht(auge, auge.map((a, i) => a - ri[i]), [0, 1, 0]); fern = rad * 4 + 5; }
-    else { const m = [mass[0] / 2, mass[1] * .38, mass[2] / 2], ab = rad * 1.02 / Math.sin(fov / 2) / Math.min(1, v) / zoom; S = sicht(m.map((a, i) => a + ri[i] * ab), m, [0, 1, 0]); nah = Math.max(.03, ab - rad * 1.6); fern = ab + rad * 3; }
+    else { const m = [mass[0] / 2, mass[1] * .38, mass[2] / 2], ab = rad * 1.02 / Math.sin(fov / 2) / Math.min(1, v) / zoom; ka = m.map((a, i) => a + ri[i] * ab); S = sicht(ka, m, [0, 1, 0]); nah = Math.max(.03, ab - rad * 1.6); fern = ab + rad * 3; }
     const P = new Float32Array([f / v, 0, 0, 0, 0, f, 0, 0, 0, 0, (fern + nah) / (nah - fern), -1, 0, 0, 2 * fern * nah / (nah - fern), 0]);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.useProgram(prog); gl.uniformMatrix4fv(uM, false, mal(P, S));
     gl.bindBuffer(gl.ARRAY_BUFFER, puf); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    for (const n of netze) { gl.bufferData(gl.ARRAY_BUFFER, n.d, gl.STREAM_DRAW); gl.bindTexture(gl.TEXTURE_2D, n.t); gl.uniform1f(uL, n.licht); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+    for (const n of netze) { if (n.vorn && [0, 2].reduce((s, i) => s + (ka[i] - n.vorn[0][i]) * (n.vorn[1][i] - n.vorn[0][i]), 0) <= 0) continue;   /* Laibung einer Wand, durch die man gerade hindurchschaut */
+      gl.bufferData(gl.ARRAY_BUFFER, n.d, gl.STREAM_DRAW); gl.bindTexture(gl.TEXTURE_2D, n.t); gl.uniform1f(uL, n.licht); gl.drawArrays(gl.TRIANGLES, 0, 6); }
   }
   const zeichne = () => { if (!bestellt) { bestellt = true; requestAnimationFrame(bildAuf); } };
   function stelle(b) { blick = b; zoom = 1; [gier, nick] = b === 'oben' ? [0, 1.5607] : b === 'innen' ? [Math.atan2(mass[0], mass[2]), .22] : [.6, .75]; document.querySelectorAll('#blick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b)); zeichne(); }
@@ -469,7 +554,7 @@ const Raum3 = (() => {
 })();
 
 /* ---------- Bedienung ---------- */
-let uhr = 0; const nachher = () => { clearTimeout(uhr); uhr = setTimeout(() => { const o = !!document.querySelector('#aus details[open]'); sichern(); maleAus(); const d = document.querySelector('#aus details'); if (d) d.open = o; }, 180); };
+let uhr = 0; const nachher = () => { clearTimeout(uhr); uhr = setTimeout(() => { sichern(); maleAus(); }, 180); };
 const alles = () => { sichern(); maleEin(); maleAus(); };
 function setz(p, v) { const w = p.split('.'); let o = R(); if (w[0] === 'S') { o = S; w.shift(); } while (w.length > 1) o = o[w.shift()]; o[w[0]] = v; }
 const hol = p => p.split('.').reduce((o, k) => o[k], R());
@@ -480,16 +565,16 @@ const TU = {
   raumNeu() { const n = neuerRaum('Raum ' + (S.raeume.length + 1)); S.raeume.push(n); S.akt = n.id; alles(); },
   raumKopie() { const n = JSON.parse(JSON.stringify(R())); n.id = neueId(); n.name += ' Kopie'; S.raeume.push(n); S.akt = n.id; alles(); },
   raumWeg(b) { if (!sicher(b, 'Sicher?')) return; S.raeume = S.raeume.filter(r => r.id !== S.akt); if (!S.raeume.length) S.raeume = [neuerRaum('Raum 1')]; S.akt = S.raeume[0].id; alles(); },
-  ausNeu() { R().boden.aus.push({ name: 'Dusche', x: 0, y: 0, b: 90, h: 90 }); alles(); }, extraNeu() { R().wand.extra.push({ name: 'Laibung', b: 100, h: 20 }); alles(); },
+  ausNeu() { R().boden.aus.push({ name: 'Dusche', x: 0, y: 0, b: 90, h: 90 }); alles(); }, extraNeu() { R().wand.extra.push({ name: 'Weitere Fläche', b: 100, h: 20 }); alles(); },
   mischen() { T().fl.saat = (T().fl.saat || 0) + 1; alles(); }, druck() { window.print(); },
   kopie(b) { const t = alsText(R()), z = m => { b.textContent = m; setTimeout(() => { b.textContent = 'Text kopieren'; }, 1800); }; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => z('Kopiert'), () => z('Kopieren nicht möglich')); },
-  sichern() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ art: 'fliesenplaner', raeume: S.raeume }, null, 1)], { type: 'application/json' })); a.download = 'Fliesenplaner ' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('msg').textContent = 'Datei erstellt.'; },
+  sichern() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ art: 'fliesenplaner', raeume: S.raeume, fotos: S.fotos }, null, 1)], { type: 'application/json' })); a.download = 'Fliesenplaner ' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('msg').textContent = 'Datei erstellt.'; },
   lesen() { $('datei').click(); } };
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.setz) { setz(d.setz, d.w); alles(); } else if (d.weg) { hol(d.weg).splice(+d.i, 1); alles(); }
-  else if (d.oeff) { const l = R().wand.lst[d.oeff].off; l.push(d.w === 't' ? { name: 'Tür', b: 88.5, h: 201, x: 20, y: 0 } : { name: 'Fenster', b: 100, h: 100, x: 50, y: 100 }); alles(); }
+  else if (d.oeff) { const l = R().wand.lst[d.oeff]; if (d.w === 'v') l.vor.push({ name: 'Vorwand', b: 100, h: 120, x: 50, t: 20, oben: true }); else l.off.push({ art: d.w, ...{ t: { name: 'Tür', b: 88.5, h: 201, x: 20, y: 0, t: 0 }, f: { name: 'Fenster', b: 100, h: 100, x: 50, y: 100, t: 0, bank: true }, n: { name: 'Nische', b: 60, h: 30, x: 50, y: 110, t: 10 } }[d.w] }); alles(); }
   else if (d.tu) TU[d.tu](b); });
-$('datei').addEventListener('change', async e => { const d = e.target.files[0]; e.target.value = ''; if (!d) return; try { const j = JSON.parse(await d.text()); if (j.art !== 'fliesenplaner' || !Array.isArray(j.raeume) || !j.raeume.length) throw 0; const neu = j.raeume.map(r => ({ ...heil(r), id: neueId() })); S.raeume.push(...neu); S.akt = neu[0].id; alles(); $('msg').textContent = neu.length + (neu.length === 1 ? ' Raum' : ' Räume') + ' eingelesen.'; } catch (x) { $('msg').textContent = 'Diese Datei ist keine Sicherung vom Fliesenplaner.'; } });
+$('datei').addEventListener('change', async e => { const d = e.target.files[0]; e.target.value = ''; if (!d) return; try { const j = JSON.parse(await d.text()); if (j.art !== 'fliesenplaner' || !Array.isArray(j.raeume) || !j.raeume.length) throw 0; const neu = j.raeume.map(r => ({ ...heil(r), id: neueId() })); for (const r of neu) for (const t of ['boden', 'wand']) { const q = (j.fotos || {})[r[t].fl.foto], ok = typeof q === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(q); r[t].fl.foto = ok ? (S.fotos[r[t].fl.foto] = q, r[t].fl.foto) : ''; } S.raeume.push(...neu); S.akt = neu[0].id; alles(); $('msg').textContent = neu.length + (neu.length === 1 ? ' Raum' : ' Räume') + ' eingelesen.'; } catch (x) { $('msg').textContent = 'Diese Datei ist keine Sicherung vom Fliesenplaner.'; } });
 $('leiste').addEventListener('click', () => { scrollTo({ top: $('aus').getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
 new IntersectionObserver(l => { $('leiste').hidden = l[0].isIntersecting; }, { rootMargin: '0px 0px -120px 0px' }).observe($('aus'));
 let druckAuf = []; addEventListener('beforeprint', () => { druckAuf = [...document.querySelectorAll('#aus details:not([open])')]; druckAuf.forEach(d => { d.open = true; }); }); addEventListener('afterprint', () => druckAuf.forEach(d => { d.open = false; }));
