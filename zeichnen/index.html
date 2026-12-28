@@ -235,6 +235,8 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
 .schau #kopf button[aria-label="Rückgängig"], .schau #kopf button[aria-label="Wiederholen"], .schau #kopf button[aria-label="Felder ein/aus"], .schau #kopf button[aria-label="Zuschnittliste"], .schau #kopf button[aria-label="Bauanleitung mit Bildern"] { display: none; }
 @media (max-width: 480px) { .tk.kurz .ts { display: none; } } .schau #fuss { padding-left: 8px; } .schau #hilfetext { display: block !important; text-align: center; white-space: normal; line-height: 1.2; font-size: 12.5px; } .schau-e { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .schwebe.schau-k { display: block; padding: 8px 14px 11px; width: min(400px, 100%); } .schau-k[hidden] { display: none; } .schau-m { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--akz); } .schau-t { color: var(--leise); font-size: 13.5px; }
+/* schmale Handys (320 bis 360 px): „Alles zeigen“ steht auch im Menü „Ansicht“ */
+@media (max-width: 374px) { #kopf button[aria-label="Alles zeigen"] { display: none; } #kopf { padding-left: calc(4px + var(--sl)); padding-right: calc(4px + var(--sr)); } }
 
 </style>
 </head>
@@ -466,6 +468,8 @@ html.finger #meldungen:not([popover]) { bottom: calc(var(--fuss) + var(--su) + 7
     _pfadOk() { let d = this.wurzel; for (const i of this.kontext) { const k = d.kinder.find(x => x.id === i); if (!k) return false; d = this.defs.get(k.def); if (!d) return false; } return true; }
     rueck() { const v = this.rueckL.pop(); if (!v) return null; this._stelle(v.vor); this.vorL.push(v); this._melde(v, 'rueck'); return v.name; }
     vor() { const v = this.vorL.pop(); if (!v) return null; this._stelle(v.nach); this.rueckL.push(v); this._melde(v, 'vor'); return v.name; }
+    /* die letzten beiden Vorgänge zu einem machen: ein Rückgängig für beide */
+    verschmelze() { const b = this.rueckL.pop(), a = this.rueckL.pop(); this.rueckL.push({ name: b.name, kontext: a.kontext, vor: { defs: new Map([...b.vor.defs, ...a.vor.defs]), meta: a.vor.meta || b.vor.meta }, nach: { defs: new Map([...a.nach.defs, ...b.nach.defs]), meta: b.nach.meta || a.nach.meta } }); }
     /* Während eines offenen Vorgangs den Zwischenstand zeichnen lassen */
     zeige() { if (this._v && this.beiAenderung) this.beiAenderung({ defs: new Set(this._v.vor.defs.keys()), meta: !!this._v.vor.meta, grund: 'zwischen' }); }
 
@@ -3002,7 +3006,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     punkt(f) { if (!this.stufe) return this.beginn(f); if (this.stufe === 1) { this.zieh(); if (this.r > .1) { this.w = null; const s = this.sperre; this.stand(2); this.sperre = s; } } else { this.zieh(); this.mache(this.w); } }
     pu(w) { const y = V.cross(this.n, this.x), seg = Math.max(2, Math.round(app.einst.seg * Math.abs(w) / 2 / Math.PI)), o = []; for (let i = 0; i <= seg; i++) { const t = w * i / seg; o.push(V.add(this.von, V.add(V.mul(this.x, this.r * Math.cos(t)), V.mul(y, this.r * Math.sin(t))))); } return o; }
     mache(w) { if (!w || Math.abs(w) > 6.28) return; const p = this.pu(w), c = this.von; this.zeichne('Tortenstück', this.ziel, (g, l) => { K().linienzug(g, p.map(l), false, { kurve: mo().neueId() }); K().linie(g, l(c), l(p[0])); K().linie(g, l(p[p.length - 1]), l(c)); }); this.neu(); this.stand(0); }
-    eingabe(t) { if (this.stufe === 1) { const r = app.lese(t); if (!r) return false; this.r = r; this.w = null; this.stand(2); return true; } if (this.stufe === 2) { const w = parseFloat(t.replace(',', '.')); if (!w) return false; this.mache(w * Math.PI / 180); return true; } return false; }
+    eingabe(t) { if (this.stufe === 1) { const r = app.lese(t); if (!r || r < 0) return false; this.r = r; this.w = null; if (!this.x || !V.len(this.x)) this.x = Z3.ebenenAchsen(this.n)[0]; this.stand(2); return true; } if (this.stufe === 2) { const w = parseFloat(t.replace(',', '.')); if (!w) return false; this.mache(w * Math.PI / 180); return true; } return false; }
     vor() { if (!this.stufe || !this.r) return []; if (this.stufe === 1) return [L([this.von, V.addS(this.von, this.x, this.r)])]; return this.w ? [L([this.von, ...this.pu(this.w), this.von])] : []; }
   });
   const grad = w => (w * 180 / Math.PI).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + '°';
@@ -3053,8 +3057,11 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     setze(d) { if (app.einst.boden !== false && this.p0 && this.z.rn[2] < -.001 && d > 0 && this.p0[2] > -.001) d = Math.min(d, Math.max(0, this.p0[2] / -this.z.rn[2])); this.d = d; app.mass('Abstand', app.format(d)); this.live('Drücken/Ziehen', () => { if (d) K().drueckZieh(mo().pfadDef(this.z.pfad).geo, this.z.id, d / this.z.rl, this.n0); }); }
     runter(ev) { if (!this.stufe) { this.z = flUnter(ev); if (!this.z) return; this.beginn(); } else { this.beweg(ev); this.fertig(); } }
     hoch(ev) { if (ev.gezogen && this.stufe) { this.beweg(ev); this.fertig(); } }
-    beginn() { const z = this.z; if (mo().pfadDef(z.pfad).art === 'gruppe') app.tue('Gruppe eigenständig', () => app.eindeutig(z.pfad)); const g = mo().pfadDef(z.pfad).geo, m = mo().pfadMatrix(z.pfad), r = M.richt(m, g.f.get(z.id).n); z.rl = V.len(r); z.rn = V.norm(r); this.p0 = z.p; try { const q = K().maxDruck(g, z.id); this.max = q == null ? null : q * z.rl; } catch (e) { this.max = null; } this.d = 0; this.stand(1); }
-    fertig() { const d = this.d; if (!d) { this.abbruch(); return; } const z = this.z, n0 = this.n0; if (this.fest()) { letzterDruck = d; this.merke(q => app.tue('Drücken/Ziehen', () => K().drueckZieh(mo().pfadDef(z.pfad).geo, z.id, q / z.rl, n0))); this.sg = Math.sign(d); } this.stufe = 0; this.neu(); this.f = null; this.stand(0); }
+    /* gleiche Teile teilen sich eine Form: vor dem Ziehen eigenständig machen, ohne eigenen Schritt im Rückgängig */
+    beginn() { const z = this.z, l = mo().rueckL, alt = l[l.length - 1]; if (mo().pfadDef(z.pfad).art === 'gruppe') app.tue('Gruppe eigenständig', () => app.eindeutig(z.pfad)); this.eig = l[l.length - 1] !== alt ? l[l.length - 1] : null; const g = mo().pfadDef(z.pfad).geo, m = mo().pfadMatrix(z.pfad), r = M.richt(m, g.f.get(z.id).n); z.rl = V.len(r); z.rn = V.norm(r); this.p0 = z.p; try { const q = K().maxDruck(g, z.id); this.max = q == null ? null : q * z.rl; } catch (e) { this.max = null; } this.d = 0; this.stand(1); }
+    ohneEig() { const l = mo().rueckL, e = this.eig; this.eig = null; if (e && l[l.length - 1] === e) { mo().rueck(); mo().vorL.pop(); } }
+    abbruch() { super.abbruch(); this.ohneEig(); }
+    fertig() { const d = this.d; if (!d) { this.abbruch(); return; } const z = this.z, n0 = this.n0; if (!this.fest()) this.ohneEig(); else { const l = mo().rueckL; if (this.eig && l[l.length - 2] === this.eig) mo().verschmelze(); this.eig = null; letzterDruck = d; this.merke(q => app.tue('Drücken/Ziehen', () => K().drueckZieh(app.eindeutig(z.pfad).geo, z.id, q / z.rl, n0))); this.sg = Math.sign(d); } this.stufe = 0; this.neu(); this.f = null; this.stand(0); }
     doppelt(ev) { if (this.stufe) this.abbruch(); this.z = flUnter(ev); if (!this.z || !letzterDruck) return; this.beginn(); this.setze(letzterDruck); this.fertig(); }
     eingabe(t) { const d = app.lese(t); if (d == null) return false; if (this.stufe) { this.setze(d * (d > 0 && this.d < 0 ? -1 : 1)); this.fertig(); return true; } return super.eingabe(t); }
     nach(t) { const d = app.lese(t); if (!d) return false; letzterDruck = d * (d > 0 ? this.sg : 1); return this.wieder(letzterDruck); }
