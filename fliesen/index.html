@@ -91,6 +91,13 @@ summary::before{content:"";width:8px;height:8px;border:solid;border-width:0 2px 
 details[open]>summary::before{transform:rotate(45deg)}
 details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 .nurdruck{display:none}
+#bild3{display:block;width:100%;height:min(62vh,560px);border-radius:16px;touch-action:none;cursor:grab;background:linear-gradient(var(--well),transparent)}
+@media (max-width:939px){#bild3{height:340px}}
+#drei.gross{position:fixed;inset:0;z-index:20;border-radius:0;background:var(--base);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 12px)}
+#drei.gross #bild3{flex:1 0 220px;height:0}
+.farben{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.farben label{align-items:stretch;font-size:.82rem}
+.farben input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--well);padding:4px;cursor:pointer}
 .leiste{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--accent);color:#fff;border:0;width:100%;min-height:58px;font-size:1.05rem;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .leiste b,.leiste span{white-space:nowrap}
 .leiste b{font-size:1.35rem;font-variant-numeric:tabular-nums}
@@ -103,7 +110,7 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
   body::after,.topbar,.leiste,#ein,.nichtdruck,h1{display:none!important}.nurdruck{display:block}
   main{display:block;padding:0}.panel{border:0;box-shadow:none;padding:0;margin-bottom:14px;backdrop-filter:none}
   .result{background:#fff;color:#000;border:2px solid #000;print-color-adjust:exact;margin-bottom:12px}
-  .plan{break-inside:avoid}.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact}.plan svg{max-height:92mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .plan{break-inside:avoid}.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact}#drei{break-inside:avoid}#bild3{height:85mm;background:none;object-fit:contain}h2,h3,.leg{break-after:avoid}.plan svg{max-height:92mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style>
 </head>
@@ -112,9 +119,16 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 <main>
   <h1>Fliesenplaner<small>Raummaße eingeben, Fliese und Verlegeart wählen, Stückzahl und Verlegeplan ablesen</small></h1>
   <div class="sp" id="ein"></div>
-  <div class="sp" id="aus" aria-live="off"></div>
+  <div class="sp" id="aus"><div class="sp" id="a1"></div>
+  <section class="panel" id="drei"><div class="kopf"><h2>3D-Ansicht</h2><button type="button" class="mini nichtdruck" id="gross">Vollbild</button></div>
+    <canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas>
+    <div class="seg nichtdruck" id="blick"><button type="button" data-b="schraeg">Schräg</button><button type="button" data-b="oben">Von oben</button><button type="button" data-b="innen">Im Raum</button></div>
+    <div class="farben nichtdruck" id="farben"></div>
+    <label class="check nichtdruck"><input type="checkbox" id="zeigS">Zugeschnittene Fliesen markieren</label>
+    <p class="hint nichtdruck" id="hin3">Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.</p></section>
+  <div class="sp" id="a2"></div></div>
 </main>
-<button type="button" class="leiste" id="leiste"><b id="lz"></b><span>Plan ansehen</span></button>
+<button type="button" class="leiste" id="leiste"><b id="lz"></b><span>3D und Plan ansehen</span></button>
 <input type="file" id="datei" accept=".json,application/json,text/plain" hidden>
 
 <script id="rechner">
@@ -232,8 +246,8 @@ const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Num
 const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('de-DE', { maximumFractionDigits: d });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fliese = (L, B, f, ay, kl) => ({ L, B, f, rf: 5, art: 'kreuz', ri: 'laengs', ax: 'auto', ay, sx: 0, sy: 0, res: 10, paket: 0, preis: 0, dicke: 9, kleber: kl, rest: true, muster: false, saat: 0 });
-const neuerRaum = name => ({ id: neueId(), name, form: 'r', L: 300, B: 250, nL: 100, nB: 100, H: 250, boden: { fl: fliese(60, 60, 3, 'auto', 4), aus: [] }, wand: { fl: fliese(60, 30, 2, 'start', 3), lst: {}, extra: [] } });
+const fliese = (L, B, f, ay, kl) => ({ L, B, f, rf: 5, art: 'kreuz', ri: 'laengs', ax: 'auto', ay, sx: 0, sy: 0, res: 10, paket: 0, preis: 0, dicke: 9, kleber: kl, rest: true, muster: false, saat: 0, farbe: ay === 'auto' ? '#b5aea2' : '#f0ede6', ffarbe: ay === 'auto' ? '#77726a' : '#b9b5ac' });
+const neuerRaum = name => ({ id: neueId(), name, form: 'r', L: 300, B: 250, nL: 100, nB: 100, H: 250, RH: 250, boden: { fl: fliese(60, 60, 3, 'auto', 4), aus: [] }, wand: { fl: fliese(60, 30, 2, 'start', 3), lst: {}, extra: [] } });
 function heil(r) { const n = neuerRaum('Raum'), o = { ...n, ...r }; o.boden = { ...n.boden, ...(r.boden || {}) }; o.wand = { ...n.wand, ...(r.wand || {}) }; o.boden.fl = { ...n.boden.fl, ...o.boden.fl }; o.wand.fl = { ...n.wand.fl, ...o.wand.fl }; return o; }
 let S = null; try { S = JSON.parse(localStorage.getItem(SCH)); } catch (e) { /* kein Speicher */ }
 if (!S || !Array.isArray(S.raeume) || !S.raeume.length) S = { raeume: [neuerRaum('Raum 1')], teil: 'boden' };
@@ -287,12 +301,12 @@ function maleEin() {
   if (t === 'boden') h += `<section class="panel"><h2>Nicht gefliest</h2><p class="hint">Zum Beispiel Duschwanne, Säule oder Podest. Maße ab der linken und der oberen Kante im Plan.</p>
     ${d.aus.map((a, i) => `<div class="karte">${feld('Bezeichnung', `boden.aus.${i}.name`, a.name, '', 't')}<div class="row">${feld('Länge', `boden.aus.${i}.b`, a.b, 'cm')}${feld('Breite', `boden.aus.${i}.h`, a.h, 'cm')}${feld('Von links', `boden.aus.${i}.x`, a.x, 'cm')}${feld('Von oben', `boden.aus.${i}.y`, a.y, 'cm')}</div><button type="button" class="mini del" data-weg="boden.aus" data-i="${i}">Entfernen</button></div>`).join('')}
     <button type="button" class="mini" data-tu="ausNeu">+ Aussparung</button></section>`;
-  else h += `<section class="panel"><h2>Wände</h2>${feld('Fliesenhöhe für alle Wände', 'H', r.H, 'cm')}<p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen.</p>
+  else h += `<section class="panel"><h2>Wände</h2><div class="row">${feld('Fliesenhöhe', 'H', r.H, 'cm')}${feld('Raumhöhe (3D)', 'RH', r.RH, 'cm')}</div><p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen.</p>
     ${waende(r).map(w => `<div class="karte"><div class="kopf">${haken(w.name, `wand.lst.${w.k}.an`, w.w.an, true)}<span>${fmt(w.b)} cm</span></div>${w.w.an ? `${feld('Andere Höhe (0 = wie oben)', `wand.lst.${w.k}.h`, w.w.h, 'cm')}
       ${w.w.off.map((o, i) => { const p = `wand.lst.${w.k}.off`; return `<div class="karte">${feld('Öffnung', `${p}.${i}.name`, o.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, o.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, o.h, 'cm')}${feld('Von links', `${p}.${i}.x`, o.x, 'cm')}${feld('Vom Boden', `${p}.${i}.y`, o.y, 'cm')}</div><button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
       <div class="seg"><button type="button" data-oeff="${w.k}" data-w="t">+ Tür</button><button type="button" data-oeff="${w.k}" data-w="f">+ Fenster</button></div>` : ''}</div>`).join('')}
     ${d.extra.map((x, i) => `<div class="karte">${feld('Weitere Fläche', `wand.extra.${i}.name`, x.name, '', 't')}<div class="row">${feld('Breite', `wand.extra.${i}.b`, x.b, 'cm')}${feld('Höhe', `wand.extra.${i}.h`, x.h, 'cm')}</div><button type="button" class="mini del" data-weg="wand.extra" data-i="${i}">Entfernen</button></div>`).join('')}
-    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für Fensterlaibung, Vorwand oder Ablage.</p></section>`;
+    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für Fensterlaibung, Vorwand oder Ablage. In 3D werden sie nicht gezeigt.</p></section>`;
   const P = t + '.fl.', y1 = t === 'wand' ? [['start', 'Volle Fliese oben'], ['ende', 'Volle Fliese unten']] : [['start', 'Volle Fliese oben im Plan'], ['ende', 'Volle Fliese unten im Plan']];
   h += `<section class="panel"><h2>Fliese ${t === 'boden' ? 'Boden' : 'Wand'}</h2>
     <div class="row">${feld('Länge', P + 'L', f.L, 'cm')}${feld('Breite', P + 'B', f.B, 'cm')}${feld('Fugenbreite', P + 'f', f.f, 'mm')}${feld('Randfuge', P + 'rf', f.rf, 'mm')}</div>
@@ -348,14 +362,14 @@ const kosten = (x, f) => f.preis > 0 ? x.qm * f.preis : 0, euro = v => v.toLocal
 function maleAus() {
   const r = R(), t = S.teil, f = r[t].fl, x = rechneTeil(r, t);
   $('lz').textContent = x.err ? 'Eingabe fehlt' : fmt(x.stueck, 0) + ' Fliesen';
-  if (x.err) { $('aus').innerHTML = `<section class="panel"><p class="warn">${x.err}</p></section>`; return; }
+  if (x.err) { $('a1').innerHTML = `<section class="panel"><p class="warn">${x.err}</p></section>`; $('a2').innerHTML = ''; Raum3.neu(); return; }
   const l = schnittliste(x), g = inMm(f), k = kosten(x, f);
-  $('aus').innerHTML = `<div class="nurdruck"><b>${esc(r.name)}, ${t === 'boden' ? 'Boden' : 'Wände'}</b><br>Fliese ${fmt(f.L)} × ${fmt(f.B)} cm, Fuge ${fmt(f.f)} mm, ${artText(f)}</div>
+  $('a1').innerHTML = `<div class="nurdruck"><b>${esc(r.name)}, ${t === 'boden' ? 'Boden' : 'Wände'}</b><br>Fliese ${fmt(f.L)} × ${fmt(f.B)} cm, Fuge ${fmt(f.f)} mm, ${artText(f)}</div>
   <div class="result"><div class="haupt2"><span class="k">${t === 'boden' ? 'Boden' : 'Wände'}: Fliesen bestellen</span><span class="v">${fmt(x.stueck, 0)}</span><span class="k">${x.pak ? `${x.pak} Pakete zu ${fmt(f.paket, 0)} Stück, ` : ''}${fmt(x.qm, 2)} m²${f.res > 0 ? `, mit ${fmt(f.res)} % Reserve` : ''}</span></div>
     <div><span class="k">Genau benötigt</span><span class="s">${x.bedarf} Stück</span></div><div><span class="k">Geflieste Fläche</span><span class="s">${fmt(x.netto / 1e6, 2)} m²</span></div>
     ${k ? `<div><span class="k">Fliesen kosten</span><span class="s">${euro(k)}</span></div>` : ''}</div>
-  ${voll ? '<p class="warn">Der Browser konnte nicht speichern. Bitte die Räume als Datei sichern.</p>' : ''}${hinweise(r, t, x)}
-  <section class="panel"><h2>Verlegeplan</h2><div class="leg"><span><i style="background:var(--voll)"></i>ganze Fliese</span><span><i style="background:var(--schnitt)"></i>zugeschnitten</span></div>
+  ${voll ? '<p class="warn">Der Browser konnte nicht speichern. Bitte die Räume als Datei sichern.</p>' : ''}${hinweise(r, t, x)}`;
+  $('a2').innerHTML = `<section class="panel"><h2>Verlegeplan</h2><div class="leg"><span><i style="background:var(--voll)"></i>ganze Fliese</span><span><i style="background:var(--schnitt)"></i>zugeschnitten</span></div>
     ${x.e.map(e => `<div class="plan">${t === 'wand' ? `<h3>${esc(e.fx.name)}</h3>` : ''}${plan(e, r, t)}${rand(e, g)}</div>`).join('')}</section>
   <section class="panel"><h2>Mengen</h2><table>
     ${x.e.length > 1 ? `<tr><th>Fläche</th><th>ganz</th><th>geschnitten</th></tr>${x.e.map(e => `<tr><td>${esc(e.fx.name)}</td><td>${e.voll.length}</td><td>${e.schnitt.length}</td></tr>`).join('')}</table><table>` : ''}
@@ -365,9 +379,94 @@ function maleAus() {
     <p class="hint">Mörtel und Kleber sind Richtwerte. Der Kleberverbrauch hängt von Zahnung und Untergrund ab, maßgeblich ist die Angabe auf dem Sack.</p>
     ${l.length ? `<details data-d="sl"><summary>Schnittliste (${l.length} Maße)</summary><div><table><tr><th>Maß</th><th>Stück</th></tr>${l.slice(0, 80).map(([m, q]) => `<tr><td>${m}</td><td>${q.n}</td></tr>`).join('')}</table>${l.length > 80 ? `<p class="hint">Gezeigt werden die 80 häufigsten Maße.</p>` : ''}${l.some(([m]) => m.endsWith('*')) ? '<p class="hint">* Schräg geschnitten oder mit Ausklinkung, angegeben ist das größte Maß.</p>' : ''}</div></details>` : ''}</section>
   <section class="panel nichtdruck"><h2>Weitergeben</h2><div class="seg"><button type="button" data-tu="druck">PDF / Drucken</button><button type="button" data-tu="kopie">Text kopieren</button></div></section>`;
+  Raum3.neu();
 }
 function alsText(r) { return [r.name, ...['boden', 'wand'].map(t => { const x = rechneTeil(r, t), f = r[t].fl; if (x.err) return ''; const k = kosten(x, f);
   return `\n${t === 'boden' ? 'Boden' : 'Wände'}: ${fmt(x.netto / 1e6, 2)} m²\nFliese ${fmt(f.L)} × ${fmt(f.B)} cm, Fuge ${fmt(f.f)} mm, ${artText(f)}\nBestellen: ${x.stueck} Stück${x.pak ? ` (${x.pak} Pakete)` : ''} = ${fmt(x.qm, 2)} m²\nGenau benötigt: ${x.bedarf} Stück (${x.voll} ganze, ${x.schnitt} zugeschnittene Stücke)${k ? `\nFliesen: ${euro(k)}` : ''}\nFugenmörtel ca. ${fmt(x.fugkg)} kg, Kleber ca. ${fmt(x.klebkg, 0)} kg`; })].join('\n'); }
+
+/* ==================== 3D-Ansicht (WebGL, ohne Bibliothek, läuft offline) ====================
+   Jede Fläche bekommt ein Bild ihrer Fliesen. Wände sind nur von innen sichtbar, von außen schaut man hindurch. Einheit im Raum: Meter. */
+const Raum3 = (() => {
+  const cv = $('bild3'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
+  if (!gl) { cv.hidden = $('blick').hidden = $('gross').hidden = true; $('hin3').textContent = 'Dieser Browser kann keine 3D-Ansicht zeigen.'; return { neu() {} }; }
+  let prog, uM, uL, puf, netze = [], mass = [3, 2.5, 2.5], auge = [1.5, 1.6, 1.25], bestellt = false, weg = false;
+  let blick = 'schraeg', gier = .6, nick = .75, zoom = 1;
+  function start() {
+    const sh = (t, q) => { const x = gl.createShader(t); gl.shaderSource(x, q); gl.compileShader(x); return x; }; prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec3 p;in vec2 t;uniform mat4 m;out vec2 v;void main(){v=t;gl_Position=m*vec4(p,1.);}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D s;uniform float l;out vec4 o;void main(){vec4 c=texture(s,v);if(c.a<.5)discard;o=vec4(c.rgb*l,1.);}'));
+    gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 't'); gl.linkProgram(prog); uM = gl.getUniformLocation(prog, 'm'); uL = gl.getUniformLocation(prog, 'l'); puf = gl.createBuffer(); netze = [];
+  }
+  start();
+  /* Fläche als Bild malen: b × h in mm, tiefer = Abstand der Fliesen von oben */
+  function haut(b, h, e, fl, tiefer, grund, loch, ecke) {
+    const k = Math.min(.45, 2048 / Math.max(b, h)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(b * k)); c.height = Math.max(2, Math.round(h * k)); const g = c.getContext('2d'); g.scale(c.width / b, c.height / h);
+    g.fillStyle = grund; g.fillRect(0, 0, b, h);
+    if (e) { g.save(); g.translate(0, tiefer); g.fillStyle = fl.ffarbe; for (const t of Fliesen.zerlege(e.fx, 0, false).teile) g.fillRect(t[0], t[1], t[2] - t[0], t[3] - t[1]);
+      const zeig = $('zeigS').checked; g.lineWidth = 1.1 / k; g.strokeStyle = fl.ffarbe;
+      const male = (ps, i, f) => { g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); } g.fillStyle = f; g.fill(); const s = (Math.imul(i + 1, 2654435761) >>> 24) / 255; g.fillStyle = s > .5 ? `rgba(255,255,255,${(s - .5) * .05})` : `rgba(0,0,0,${(.5 - s) * .05})`; g.fill(); g.stroke(); };
+      e.voll.forEach((p, i) => male([p], i, fl.farbe)); e.schnitt.forEach((x, i) => male(x.st, i + 7001, zeig ? '#d9746e' : fl.farbe)); g.restore(); }
+    for (const l of loch) { const tuer = /tür/i.test(l.name), fen = /fenster/i.test(l.name), r = Math.min(l.b, l.h) * .06;
+      g.fillStyle = '#f7f7f5'; g.fillRect(l.x, l.y, l.b, l.h); g.fillStyle = tuer ? '#a98660' : fen ? '#b9d7ea' : '#dfe3e6'; g.fillRect(l.x + r, l.y + r, l.b - 2 * r, l.h - (tuer ? r : 2 * r));
+      if (tuer) { g.fillStyle = '#4b4f55'; g.fillRect(l.x + l.b * .82, l.y + l.h * .5, l.b * .1, l.h * .012 + 6); } else if (fen) { g.fillStyle = '#f7f7f5'; g.fillRect(l.x + l.b / 2 - r / 2, l.y, r, l.h); }
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5 / k; g.strokeRect(l.x, l.y, l.b, l.h); }
+    if (ecke) g.clearRect(ecke.x + 2 / k, 0, b, ecke.y + ecke.h - 2 / k);
+    return c;
+  }
+  function netz(punkte, bild, licht) {   /* 4 Punkte: oben links, oben rechts, unten rechts, unten links, vom Raum aus gesehen */
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bild); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(a.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]], d = []; for (const i of [0, 3, 2, 0, 2, 1]) d.push(...punkte[i], ...uv[i]); netze.push({ t, d: new Float32Array(d), licht });
+  }
+  function neu() {
+    const r = R(); farben(r); if (weg) return;
+    netze.forEach(n => gl.deleteTexture(n.t)); netze = [];
+    const ok = r.L > 0 && r.B > 0 && Math.max(r.L, r.B) <= 10000 && !(r.form === 'l' && !(r.nL > 0 && r.nB > 0 && r.nL < r.L && r.nB < r.B)); $('drei').hidden = !ok; if (!ok) return;
+    const bo = rechneTeil(r, 'boden'), wa = rechneTeil(r, 'wand'), W = waende(r), H = Math.max(r.RH > 0 ? r.RH : 250, ...W.filter(w => w.w.an).map(w => w.h)) * 10, L = r.L / 100, B = r.B / 100, h = H / 1000;
+    mass = [L, h, B]; auge = [(r.form === 'l' ? (r.L - r.nL) / 100 : L) * .85, Math.min(1.6, h * .8), B * .88];   /* hinten in der Ecke, Blick in den Raum */
+    const fx = flaechen(r, 'boden')[0]; netz([[0, 0, 0], [L, 0, 0], [L, 0, B], [0, 0, B]], haut(r.L * 10, r.B * 10, bo.err ? null : bo.e[0], r.boden.fl, 0, '#cfcac2', fx.loch.filter(l => !l.ecke), fx.loch.find(l => l.ecke)), 1);
+    const nx = (r.L - r.nL) / 100, nz = r.nB / 100, ek = r.form === 'l' ? [[0, 0], [nx, 0], [nx, nz], [L, nz], [L, B], [0, B]] : [[0, 0], [L, 0], [L, B], [0, B]];
+    W.forEach((w, i) => { const a = ek[i], b = ek[(i + 1) % ek.length], e = w.w.an && !wa.err ? wa.e.find(x => x.fx.name === w.name) : null;
+      const loch = w.w.off.filter(o => o.b > 0 && o.h > 0).map(o => ({ x: o.x * 10, y: H - (o.y + o.h) * 10, b: o.b * 10, h: o.h * 10, name: o.name || '' }));
+      netz([[a[0], h, a[1]], [b[0], h, b[1]], [b[0], 0, b[1]], [a[0], 0, a[1]]], haut(w.b * 10, H, e, r.wand.fl, H - w.h * 10, '#ece9e3', loch), a[1] === b[1] ? .93 : .84); });
+    zeichne();
+  }
+  const mal = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j]; return o; };
+  function sicht(von, zu, hoch) { const n = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, kr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], pu = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const z = n(von.map((v, i) => v - zu[i])), x = n(kr(hoch, z)), y = kr(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -pu(x, von), -pu(y, von), -pu(z, von), 1]); }
+  function bildAuf() {
+    bestellt = false; if (weg || !netze.length) return; const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (!w || !h) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const v = w / h, innen = blick === 'innen', fov = innen ? Math.min(2, 1.25 / zoom) : .7, f = 1 / Math.tan(fov / 2), rad = Math.hypot(...mass) / 2; let S;
+    let nah = .03, fern = 100; const ri = [Math.sin(gier) * Math.cos(nick), Math.sin(nick), Math.cos(gier) * Math.cos(nick)];
+    if (innen) { S = sicht(auge, auge.map((a, i) => a - ri[i]), [0, 1, 0]); fern = rad * 4 + 5; }
+    else { const m = [mass[0] / 2, mass[1] * .38, mass[2] / 2], ab = rad * 1.02 / Math.sin(fov / 2) / Math.min(1, v) / zoom; S = sicht(m.map((a, i) => a + ri[i] * ab), m, [0, 1, 0]); nah = Math.max(.03, ab - rad * 1.6); fern = ab + rad * 3; }
+    const P = new Float32Array([f / v, 0, 0, 0, 0, f, 0, 0, 0, 0, (fern + nah) / (nah - fern), -1, 0, 0, 2 * fern * nah / (nah - fern), 0]);
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.useProgram(prog); gl.uniformMatrix4fv(uM, false, mal(P, S));
+    gl.bindBuffer(gl.ARRAY_BUFFER, puf); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    for (const n of netze) { gl.bufferData(gl.ARRAY_BUFFER, n.d, gl.STREAM_DRAW); gl.bindTexture(gl.TEXTURE_2D, n.t); gl.uniform1f(uL, n.licht); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+  }
+  const zeichne = () => { if (!bestellt) { bestellt = true; requestAnimationFrame(bildAuf); } };
+  function stelle(b) { blick = b; zoom = 1; [gier, nick] = b === 'oben' ? [0, 1.5607] : b === 'innen' ? [Math.atan2(mass[0], mass[2]), .22] : [.6, .75]; document.querySelectorAll('#blick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b)); zeichne(); }
+  /* Drehen und Zoomen */
+  const fin = new Map(); let weite = 0; const abst = () => { const [a, b] = [...fin.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, zoome = f => { zoom = Math.min(6, Math.max(.6, zoom * f)); zeichne(); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); fin.set(e.pointerId, [e.clientX, e.clientY]); if (fin.size === 2) weite = abst(); });
+  cv.addEventListener('pointermove', e => { const a = fin.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; fin.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fin.size === 2) { const n = abst(); if (weite > 0) zoome(n / weite); weite = n; return; } if (fin.size > 2) return;
+    const s = blick === 'innen' ? .004 / zoom : .008; gier += blick === 'innen' ? dx * s : -dx * s; nick = Math.min(1.5607, Math.max(blick === 'innen' ? -1.2 : .05, nick + dy * s * (blick === 'innen' ? -1 : 1))); zeichne(); });
+  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => fin.delete(e.pointerId));
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoome(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  $('blick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stelle(b.dataset.b); });
+  const gross = an => { $('drei').classList.toggle('gross', an); $('gross').textContent = an ? 'Schließen' : 'Vollbild'; document.documentElement.style.overflow = an ? 'hidden' : ''; };
+  $('gross').addEventListener('click', () => gross(!$('drei').classList.contains('gross'))); addEventListener('keydown', e => { if (e.key === 'Escape') gross(false); });
+  /* Farben */
+  function farben(r) { const l = [['boden', 'farbe', 'Boden'], ['boden', 'ffarbe', 'Bodenfuge'], ['wand', 'farbe', 'Wand'], ['wand', 'ffarbe', 'Wandfuge']], k = $('farben'); if (!k.children.length) k.innerHTML = l.map(([t, f, n]) => `<label>${n}<input type="color" data-t="${t}" data-f="${f}"></label>`).join(''); k.querySelectorAll('input').forEach(i => { if (document.activeElement !== i) i.value = r[i.dataset.t].fl[i.dataset.f]; }); }
+  let fu = 0; $('farben').addEventListener('input', e => { const i = e.target; R()[i.dataset.t].fl[i.dataset.f] = i.value; clearTimeout(fu); fu = setTimeout(() => { sichern(); neu(); }, 80); });
+  $('zeigS').addEventListener('change', neu); new ResizeObserver(zeichne).observe(cv);
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); weg = true; }); cv.addEventListener('webglcontextrestored', () => { weg = false; start(); neu(); });
+  stelle('schraeg'); return { neu };
+})();
 
 /* ---------- Bedienung ---------- */
 let uhr = 0; const nachher = () => { clearTimeout(uhr); uhr = setTimeout(() => { const o = !!document.querySelector('#aus details[open]'); sichern(); maleAus(); const d = document.querySelector('#aus details'); if (d) d.open = o; }, 180); };
