@@ -1816,7 +1816,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     }
 
     /* ---------- Bild anfordern ---------- */
-    zeichne() { if (this._neu || this._ende) return; this._neu = true; requestAnimationFrame(t => { if (!this._neu) return; this.zeichneJetzt(); requestAnimationFrame(z => this._takt(t, z)); }); }
+    zeichne() { if (this._neu || this._ende) return; this._neu = true; const n = this._ruf = (this._ruf || 0) + 1; requestAnimationFrame(t => { if (!this._neu || this._ruf !== n) return; this.zeichneJetzt(); requestAnimationFrame(z => this._takt(t, z)); }); }
     /* Langsame Geräte: in Bewegung gröber zeichnen (_grob 1 → 0,75 → 0,55), im Stillstand wieder scharf. Gemessen wird, wie lange ein Bild wirklich braucht (t → z).
        Bringt gröber nichts (Rechenzeit oder Bildschirm bremst), zurück und nach dem 2. Versuch nie wieder. Schilder bleiben immer scharf. */
     _takt(t, z) {
@@ -1826,7 +1826,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       clearTimeout(T.uhr); if (this._grob < 1) T.uhr = setTimeout(() => { if (!this._ende) this._setzeGrob(1); }, 160);
     }
     _setzeGrob(g) { if (g === this._grob) return; this._grob = g; this.groesse(); }
-    zeichneJetzt() { this._neu = false; if (this._ende || this.verloren || !this.canvas.width) return; const t = performance.now(); this._male(this._kam(), null, {}); this.zeiten.bild = performance.now() - t; if (this.beiBild) this.beiBild(); }
+    zeichneJetzt() { this._neu = false; if (this._ende || this.verloren || !this.canvas.width) return; const t = performance.now(), K = this._kam(); if (this.gleit) K.S = this.gleit(this, K); this._male(K, null, {}); this.zeiten.bild = performance.now() - t; if (this.beiBild) this.beiBild(); }
     setzeStil(o) { Object.assign(this.stil, o); this.zeichne(); }
     get _px() { return Math.min(W.devicePixelRatio || 1, 2); }
     groesse() {
@@ -1972,10 +1972,10 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       if (!n.ortho && v.ortho && !k.auge) n.auge = V.addS(n.ziel, this._achsen(n).w, -Math.max(n.hoehe / (2 * tan), 1));
       if (!animiert || document.hidden || !this.b) { Object.assign(v, n); return this._gek(); }
       const a = this._winkel(v), b = this._winkel(n), D0 = V.dist(v.auge, v.ziel), D1 = V.dist(n.auge, n.ziel), z0 = v.ziel.slice(), h0 = v.hoehe, f0 = v.fov; let da = b.a - a.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-      const st = performance.now(), dauer = 380, A = this._anim = {}; v.ortho = n.ortho;
+      const st = performance.now(), dauer = 420, A = this._anim = {}; v.ortho = n.ortho;
       const ende = () => { if (this._anim !== A) return; this._stopp(); Object.assign(v, n); this._gek(); };
       const bild = () => {
-        if (this._anim !== A) return; const t = (performance.now() - st) / dauer; if (t >= 1) return ende(); const s = t * t * (3 - 2 * t), B = this._ausWinkel(a.a + da * s, a.e + (b.e - a.e) * s);
+        if (this._anim !== A) return; const t = (performance.now() - st) / dauer; if (t >= 1) return ende(); const s = 1 - Math.pow(1 - t, 3), B = this._ausWinkel(a.a + da * s, a.e + (b.e - a.e) * s);
         v.ziel = V.lerp(z0, n.ziel, s); v.auge = V.addS(v.ziel, B.w, -D0 * Math.pow(D1 / D0, s)); v.oben = B.u; v.hoehe = h0 * Math.pow(n.hoehe / h0, s); v.fov = f0 + (n.fov - f0) * s; this._gek(); requestAnimationFrame(bild);
       };
       A.t = setTimeout(ende, dauer + 250); requestAnimationFrame(bild);
@@ -2308,14 +2308,16 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       B.lin.neu = true; const f = new Float32Array(P.length * 5); P.forEach((p, i) => { f[i * 5] = p[0] - o[0]; f[i * 5 + 1] = p[1] - o[1]; f[i * 5 + 2] = p[2] - o[2]; }); gl.bindVertexArray(B.fl.vao); gl.bindBuffer(gl.ARRAY_BUFFER, B.fl.b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 20, 12); gl.bindVertexArray(null); B.n = P.length; return B;
     }
     _auswahlMalen(K, E) {
-      const mo = this.modell, sg = K.S.ver + '|' + mo.kontext.join() + '|', A = this.auswahl || new Set(); let I = null;
-      const malen = (B, schw) => {
-        if (!B || (!B.n && !B.Q.n)) return; const gl = this.gl; I = I || mo.aktivMatrix(); const R = this._rel({ m: I, c: B }, K.e);
+      const mo = this.modell, sg = (K.S.v0 || K.S.ver) + '|' + mo.kontext.join() + '|', A = this.auswahl || new Set(); let I = null;
+      /* gleitet ein Teil gerade an seinen Platz, gleitet die Markierung mit */
+      const mit = keys => { if (!K.S.v0) return null; for (const k of keys) if (/^i:/.test(k)) { const p = mo.kontext.concat(k.slice(2)).join(), J = K.S.L.find(J => J.gleit && (J.pfad.join() + ',').startsWith(p + ',')); if (J) return J.gleit; } return null; };
+      const malen = (B, schw, D) => {
+        if (!B || (!B.n && !B.Q.n)) return; const gl = this.gl; I = I || mo.aktivMatrix(); const R = this._rel({ m: D ? M.mal(D, I) : I, c: B }, K.e);
         if (B.n) { const p = this._prog('farbe'), u = p.u; gl.useProgram(p.p); gl.enable(gl.BLEND); gl.uniformMatrix4fv(u.uVP, false, K.vpF); gl.uniform4fv(u.uK, K.uK); gl.uniform4fv(u.uF, schw ? [.25, .6, 1, .16] : [BLAU[0], BLAU[1], BLAU[2], .85]); gl.uniform4fv(u.uE, E); gl.uniform1f(u.uPunkt, schw ? 0 : Math.round(4 * K.Z.s)); gl.uniformMatrix4fv(u.uM, false, R); gl.depthMask(false); gl.bindVertexArray(B.fl.vao); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.depthMask(true); }
         if (B.Q.n) this._linien(K, B.Q, 2, E, R, B.lin);
       };
-      if (A.size) { let s = sg; for (const k of A) s += k + ','; malen(this._selB = this._wahlBau(A, this._selB, s, false), false); }
-      const h = this.schwebe; if (h && !A.has(h)) malen(this._hovB = this._wahlBau([h], this._hovB, sg + h, true), true);
+      if (A.size) { let s = sg; for (const k of A) s += k + ','; malen(this._selB = this._wahlBau(A, this._selB, s, false), false, mit(A)); }
+      const h = this.schwebe; if (h && !A.has(h)) malen(this._hovB = this._wahlBau([h], this._hovB, sg + h, true), true, mit([h]));
     }
     _vorschauMalen(K) {
       const gl = this.gl, v = this._vorZ = (this.vorschau || []).concat(this.zusatz ? this.zusatz() : []); if (!v.length) return; const Q = new Linien(K.e), O = new Linien(K.e), FL = [];
@@ -2713,7 +2715,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   };
   app.eingabe = t => { t = String(t || '').trim(); if (!t || !app.wz) return false; let ok = false; try { ok = app.wz.eingabe(t); } catch (e) { console.error(e); app.hinweis(e.message, 'fehler'); return false; } if (ok && app.wz.laeuft()) { app.wz.f = null; app.wz.bild(); } if (!ok) app.hinweis('„' + t + '“ passt hier nicht.', 'warn'); return ok; };
   app.start = canvas => {
-    app.ansicht = new Z3.Ansicht(canvas, app.modell); app.ansicht.auswahl = app.auswahl; app.ansicht.zusatz = () => (Z3.Abstand ? Z3.Abstand.jetzt() : []).concat(Z3.Statik && Z3.Statik.schilder ? Z3.Statik.schilder() : []); app.canvas = canvas;
+    app.ansicht = new Z3.Ansicht(canvas, app.modell); app.ansicht.auswahl = app.auswahl; app.ansicht.zusatz = () => (Z3.Abstand ? Z3.Abstand.jetzt() : []).concat(Z3.Statik && Z3.Statik.schilder ? Z3.Statik.schilder() : []); app.canvas = canvas; if (Z3.Fluss) app.ansicht.gleit = Z3.Fluss.szene;
     if (Z3.Eingaben) Z3.Eingaben(canvas); app.werkzeug('auswahl');
     const gr = () => app.ansicht.groesse(); if (W.ResizeObserver) new ResizeObserver(gr).observe(canvas.parentElement); else W.addEventListener('resize', gr);
   };
@@ -3264,11 +3266,11 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   };
 
   /* ---------- Kamera ---------- */
-  class Nav extends Wz { get zeigF() { return false; } laeuft() { return false; } beweg(ev) { if (ev.unten && this.l) this.nav(ev.x - this.l.x, ev.y - this.l.y, ev); this.l = ev; } runter(ev) { this.l = ev; } hoch() { this.l = null; } taste() { return false; } }
-  dazu('orbit', 'Umkreisen', 'O', 'ansicht', 'Ziehen dreht die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen dreht die Ansicht. Vor und zurück mit den Knöpfen unten oder den Pfeiltasten.'; } get zeiger() { return 'grab'; } nav(x, y) { an().drehen(x, y); } });
-  dazu('hand', 'Hand', 'H', 'ansicht', 'Ziehen verschiebt die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen verschiebt die Ansicht (sonst ⇧ + mittlere Maustaste).'; } get zeiger() { return 'grab'; } nav(x, y) { an().schieben(x, y); } });
+  class Nav extends Wz { get zeigF() { return false; } laeuft() { return false; } beweg(ev) { if (ev.unten && this.l) this.nav(ev.x - this.l.x, ev.y - this.l.y, ev); this.l = ev; } runter(ev) { this.l = ev; Z3.Fluss.vergiss(); } hoch(ev) { this.l = null; Z3.Fluss.los(ev && ev.art === 'touch'); } taste() { return false; } }
+  dazu('orbit', 'Umkreisen', 'O', 'ansicht', 'Ziehen dreht die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen dreht die Ansicht. Vor und zurück mit den Knöpfen unten oder den Pfeiltasten.'; } get zeiger() { return 'grab'; } nav(x, y) { Z3.Fluss.zug('drehen', x, y); } });
+  dazu('hand', 'Hand', 'H', 'ansicht', 'Ziehen verschiebt die Ansicht.', class extends Nav { get hilfe() { return 'Ziehen verschiebt die Ansicht (sonst ⇧ + mittlere Maustaste).'; } get zeiger() { return 'grab'; } nav(x, y) { Z3.Fluss.zug('schieben', x, y); } });
   dazu('lupe', 'Lupe', 'Z', 'ansicht', 'Auf/ab ziehen vergrößert.', class extends Nav { get hilfe() { return 'Nach oben ziehen = näher, nach unten = weiter weg. Das Mausrad geht immer.'; } get zeiger() { return 'zoom-in'; } nav(x, y, ev) { an().zoom(Math.pow(1.01, -y), ev.x, ev.y); } });
-  dazu('umsehen', 'Umsehen', '', 'ansicht', 'Kopf drehen.', class extends Nav { get hilfe() { return 'Ziehen dreht den Kopf, der Standpunkt bleibt.'; } get zeiger() { return 'grab'; } nav(x, y) { an().umsehen(x, y); } });
+  dazu('umsehen', 'Umsehen', '', 'ansicht', 'Kopf drehen.', class extends Nav { get hilfe() { return 'Ziehen dreht den Kopf, der Standpunkt bleibt.'; } get zeiger() { return 'grab'; } nav(x, y) { Z3.Fluss.zug('umsehen', x, y); } });
   dazu('gehen', 'Gehen', '', 'ansicht', 'Durch das Modell gehen.', class extends Nav {
     get hilfe() { return 'Ziehen: vor, zurück und drehen. Pfeiltasten gehen auch, ⇧ = hoch/runter.'; }
     start() { super.start(); if (an().kamera.ortho) an().setzeKamera(Object.assign({}, an().kamera, { ortho: false })); } schritt() { return Math.max(20, Math.min(300, an().kamera.auge[2] / 12)); }
@@ -3290,6 +3292,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const menue = ev => { sicher(() => { if (app.wzName !== 'auswahl' && app.wz.laeuft()) return app.wz.abbruch(); const o = oben(ev.x, ev.y, ev.art === 'touch'); if (o && !app.auswahl.has(o.k)) app.waehle(mitKurve(o.k)); else if (!o) app.waehle([]); app.wz.a = null; app.melde('kontextmenue', { x: ev.x, y: ev.y }); }); };
     const fingerNav = () => app.halten.nav || !(warte && app.wz.fasst && app.wz.fasst(warte)) && (app.wzName === 'auswahl' ? !app.halten.rahmen : stiftDa || !!(warte && app.wz.leer && app.wz.leer(warte)));
     c.addEventListener('pointerdown', e => {
+      Z3.Fluss.halt(); Z3.Fluss.vergiss();
       const f = document.activeElement; if (f && f !== document.body && f.blur) f.blur(); e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { /* künstliches Ereignis */ } const p = ort(e);
       /* Stift hat Vorrang: aufliegende Hand zählt nicht, solange er aufsitzt */
       if (e.pointerType === 'pen') { stiftDa = true; clearTimeout(lang); if (!stift) { zg.clear(); if (haupt && haupt.runter && !haupt.vorher && app.wz.laeuft()) app.wz.abbruch(); nav = null; haupt = warte = null; } stift = e.pointerId; } else if (stift && e.pointerType === 'touch') return;
@@ -3309,8 +3312,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       const p = ort(e), alt = zg.get(e.pointerId); if (!alt && e.pointerType === 'touch') return; if (alt) zg.set(e.pointerId, p);
       if (nav === 'wz') { if (zg.size === 2 && app.wz.zweiZug) { const [a, b] = [...zg.values()]; sicher(() => app.wz.zweiZug(a, b)); } return; }
       if (nav && alt) {
-        const dx = p.x - alt.x, dy = p.y - alt.y, A = app.ansicht; if (nav === 'orbit') A.drehen(dx, dy, app.wz.von); else if (nav === 'hand') A.schieben(dx, dy); else if (nav === 'rechts') { zwei0.weg += Math.abs(dx) + Math.abs(dy); if (zwei0.weg > 6) A.drehen(dx, dy); }
-        else if (nav === 'zwei' && zg.size === 2) { const [a, b] = [...zg.values()], m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; A.schieben(m.x - zwei0.x, m.y - zwei0.y); if (zwei0.d > 20 && m.d > 20) A.zoom(m.d / zwei0.d, m.x, m.y); zwei0 = m; } else if (nav === 'drei' && zg.size > 2) A.drehen(dx / 1.5, dy / 1.5); else if (nav === 'finger') A.drehen(dx, dy); return;
+        const dx = p.x - alt.x, dy = p.y - alt.y, A = app.ansicht; if (nav === 'orbit') zug('drehen', dx, dy, app.wz.von); else if (nav === 'hand') zug('schieben', dx, dy); else if (nav === 'rechts') { zwei0.weg += Math.abs(dx) + Math.abs(dy); if (zwei0.weg > 6) zug('drehen', dx, dy); }
+        else if (nav === 'zwei' && zg.size === 2) { const [a, b] = [...zg.values()], m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; zug('schieben', m.x - zwei0.x, m.y - zwei0.y); if (zwei0.d > 20 && m.d > 20) A.zoom(m.d / zwei0.d, m.x, m.y); zwei0 = m; } else if (nav === 'drei' && zg.size > 2) zug('drehen', dx / 1.5, dy / 1.5); else if (nav === 'finger') zug('drehen', dx, dy); return;
       }
       if (haupt && !haupt.gezogen && Math.hypot(p.x - haupt.x, p.y - haupt.y) > (e.pointerType === 'touch' ? 9 : 5)) {
         clearTimeout(lang); if (warte && !fingerNav()) {
@@ -3320,10 +3323,11 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         haupt.gezogen = true; if (warte) { if (fingerNav()) { nav = 'finger'; warte = null; haupt = null; return; } const w = warte; warte = null; haupt.vorher = app.wz.laeuft(); haupt.runter = true; druck(w); } }
       plane(mach(e));
     });
+    const zug = Z3.Fluss ? (a, x, y, um) => Z3.Fluss.zug(a, x, y, um) : null;
     const hoch = e => {
       if (e.pointerId === stift) stift = 0; if (!zg.has(e.pointerId)) return; zg.delete(e.pointerId); clearTimeout(lang);
       if (nav === 'wz' && app.wz.zweiEnde) sicher(() => app.wz.zweiEnde());
-      if (nav) { if (nav === 'rechts' && zwei0.weg <= 6 && e.type === 'pointerup') { nav = null; menue(mach(e)); } if (!zg.size) nav = null; return; } if (!haupt) return;
+      if (nav) { if (nav === 'rechts' && zwei0.weg <= 6 && e.type === 'pointerup') { nav = null; Z3.Fluss.vergiss(); menue(mach(e)); } if (!zg.size) { nav = null; if (e.type === 'pointerup') Z3.Fluss.los(e.pointerType === 'touch'); } return; } if (!haupt) return;
       if (e.type === 'pointercancel') { const ab = haupt.runter && !haupt.vorher && app.wz.laeuft(); haupt = warte = null; if (ab) app.wz.abbruch(); return; }
       if (warte) { const w = warte, q = ort(e); warte = null; if (haupt.zielt) { haupt.gezogen = false; druck(mach(e)); } else { if (Math.hypot(q.x - haupt.x, q.y - haupt.y) > 9) haupt.gezogen = true; druck(w); if (haupt.gezogen) wartend = mach(e); } }
       spuele(); const ev = mach(e, { unten: false }); haupt = null; sicher(() => app.wz.hoch(ev));
@@ -3334,7 +3338,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     /* der Browser selbst soll nie mitwandern (Zurück-Wischen, Seite zoomen); Listen und Fenster scrollen weiter */
     const rollt = (t, quer) => { for (; t && t !== document.body && t.nodeType === 1; t = t.parentElement) { const s = getComputedStyle(t); if (quer ? /auto|scroll/.test(s.overflowX) && t.scrollWidth > t.clientWidth + 1 : /auto|scroll/.test(s.overflowY) && t.scrollHeight > t.clientHeight + 1) return true; } return false; };
     document.addEventListener('wheel', e => { if (e.ctrlKey || !rollt(e.target, Math.abs(e.deltaX) > Math.abs(e.deltaY))) e.preventDefault(); }, { passive: false, capture: true }); for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
-    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (e.altKey && !e.ctrlKey && Z3.Gehen) return Z3.Gehen.schritt(Math.max(-150, Math.min(150, e.deltaY * k)) * .0015, Math.max(-150, Math.min(150, e.deltaX * k)) * .0015, 1); if (tp && !e.ctrlKey && !e.shiftKey && app.wz.padZug && app.wz.padZug(e.deltaX, e.deltaY, p)) return; if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) app.ansicht.schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else app.ansicht.zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
+    const feld = c.parentElement || c; feld.addEventListener('wheel', e => { if (e.target !== c && !e.ctrlKey && rollt(e.target)) return; e.preventDefault(); const p = ort(e), k = e.deltaMode ? 16 : 1, tp = istPad(e); if (e.altKey && !e.ctrlKey && Z3.Gehen) return Z3.Gehen[tp ? 'schritt' : 'weich'](Math.max(-150, Math.min(150, e.deltaY * k)) * .0015, Math.max(-150, Math.min(150, e.deltaX * k)) * .0015, 1); if (tp && !e.ctrlKey && !e.shiftKey && app.wz.padZug && app.wz.padZug(e.deltaX, e.deltaY, p)) return; if (tp && !e.ctrlKey && !e.shiftKey) app.ansicht.drehen(-e.deltaX * .8, -e.deltaY * .8, app.wz.laeuft() ? app.wz.von : null); else if (e.shiftKey && !e.ctrlKey) (tp ? app.ansicht : Z3.Fluss).schieben(-(e.deltaX || e.deltaY) * k, e.deltaX ? -e.deltaY * k : 0); else (tp ? app.ansicht : Z3.Fluss).zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * k)) * (e.ctrlKey ? .012 : .0022)), p.x, p.y); }, { passive: false });
     let gs = 1, gz = false; c.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; gz = false; }); c.addEventListener('gesturechange', e => { e.preventDefault(); if (!zg.size) { const p = ort(e); if (!gz && app.wz.padDreh && app.wz.padDreh(e.rotation || 0, p)) return; if (Math.abs(e.scale - 1) > .08) gz = true; app.ansicht.zoom(e.scale / gs, p.x, p.y); gs = e.scale; } }); c.addEventListener('gestureend', e => e.preventDefault());
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5622,7 +5626,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
   /* ================= Näher, weiter, alles zeigen ================= */
   Z3.zoomKnoepfe = () => {
-    const u = document.getElementById('ueber'), z = f => { const r = app.canvas.getBoundingClientRect(); an().zoom(f, r.width / 2, r.height / 2); };
+    const u = document.getElementById('ueber'), z = f => { const r = app.canvas.getBoundingClientRect(); Z3.Fluss.zoom(f, r.width / 2, r.height / 2, 90); };
     u.prepend(el('div.zoomk', { 'aria-label': 'Ansicht' }, el('button.sk', { text: '+', 'aria-label': 'Näher heran', title: 'Näher heran', onclick: () => z(1.35) }), el('button.sk', { text: '−', 'aria-label': 'Weiter weg', title: 'Weiter weg', onclick: () => z(1 / 1.35) }), el('button.sk', { sym: 'zoomAlles', 'aria-label': 'Alles zeigen', title: 'Alles zeigen', onclick: () => app.befehl('zoomAlles') })));
   };
 })(window);
@@ -5658,6 +5662,76 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
 </script>
 <script>
+/* Weiche Bewegungen: Mausrad-Zoom gleitet, die Ansicht läuft nach dem Loslassen kurz aus, Teile gleiten beim Einrasten an ihren Platz.
+   Nur die Anzeige gleitet; Modell, Maße und Treffer gelten immer sofort. Aus bei „Bewegung reduzieren“ und im verdeckten Fenster. */
+(function (W) {
+  'use strict';
+  const Z3 = W.Z3, app = Z3.app, V = Z3.V, M = Z3.M, F = Z3.Fluss = { an: true }, an = () => app.ansicht;
+  const ruhe = W.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false }, aus = () => !F.an || document.hidden || ruhe.matches;
+  /* Ein Lauf je Zeit; jede andere Kamerabewegung beendet ihn (ansicht._stopp) */
+  let lauf = null;
+  const starte = (schritt, sofort) => {
+    const A = an(), L = lauf = { r: 0, t: 0 }; let t0 = performance.now() - (sofort || 0);
+    const bild = () => { clearTimeout(L.t); cancelAnimationFrame(L.r); if (lauf !== L) return; if (A._anim !== L) { lauf = null; return; } const t = performance.now(), dt = Math.min(60, t - t0); t0 = t; const weiter = schritt(A, dt); if (lauf !== L) return; if (!weiter) { lauf = null; if (A._anim === L) A._anim = null; return; } A._anim = L; plane(); };
+    const plane = () => { L.r = requestAnimationFrame(bild); L.t = setTimeout(bild, 70); }; A._stopp(); A._anim = L; if (sofort) bild(); else plane();
+  };
+  F.halt = () => { const A = an(); if (lauf && A && A._anim === lauf) A._stopp(); lauf = null; rest = null; };
+  F.laeuft = () => !!lauf;
+
+  /* ---------- Stufen (Mausrad, Knöpfe) auf mehrere Bilder verteilen ---------- */
+  let rest = null; const NULLEN = () => ({ zoom: 0, vor: 0, seite: 0, dx: 0, dy: 0 });
+  const dazu = (was, tau, x, y) => {
+    const neu = !(lauf && rest && an()._anim === lauf); if (neu) rest = NULLEN(); for (const k in was) rest[k] += was[k]; rest.tau = tau; if (x !== undefined) { rest.x = x; rest.y = y; } if (!neu) return;
+    const R = rest; starte((A, dt) => {
+      const p = 1 - Math.exp(-dt / R.tau), nimm = (k, klein) => { const w = Math.abs(R[k]) < klein ? R[k] : R[k] * p; R[k] -= w; return w; }, z = nimm('zoom', .0015), a = nimm('vor', .5), b = nimm('seite', .5), c = nimm('dx', .3), d = nimm('dy', .3);
+      if (z) A.zoom(Math.exp(z), R.x, R.y); if (a || b) A.gehen(a, b, 0); if (c || d) A.schieben(c, d); return !!(R.zoom || R.vor || R.seite || R.dx || R.dy);
+    }, 12);
+  };
+  F.zoom = (f, x, y, tau) => { if (!(f > 0)) return; if (aus()) return an().zoom(f, x, y); dazu({ zoom: Math.log(f) }, tau || 55, x == null ? null : x, y == null ? null : y); };
+  F.gehen = (vor, seite) => { if (aus()) return an().gehen(vor, seite, 0); dazu({ vor, seite }, 60); };
+  F.schieben = (dx, dy) => { if (aus()) return an().schieben(dx, dy); dazu({ dx, dy }, 55); };
+
+  /* ---------- Auslaufen: war der Zeiger beim Loslassen noch in Bewegung, läuft die Ansicht kurz weiter ---------- */
+  let sp = [], spA = '', spU = null;
+  F.zug = (art, dx, dy, um) => { an()[art](dx, dy, um); const t = performance.now(); if (spA !== art) { sp = []; spA = art; } spU = um; sp.push([t, dx, dy]); while (sp.length && t - sp[0][0] > 90) sp.shift(); };
+  F.vergiss = () => { sp = []; };
+  F.los = finger => {
+    const l = sp, art = spA, um = spU, t = performance.now(); sp = []; if (aus() || l.length < 3 || t - l[l.length - 1][0] > (finger ? 70 : 40)) return; const z = l[l.length - 1][0] - l[0][0]; if (z < 8) return;
+    let x = 0, y = 0; for (let i = 1; i < l.length; i++) { x += l[i][1]; y += l[i][2]; } x /= z; y /= z; const g = Math.hypot(x, y); if (g < .15) return; if (g > 3) { x *= 3 / g; y *= 3 / g; }
+    const tau = finger ? 160 : 90; starte((A, dt) => { const p = Math.exp(-dt / tau), w = tau * (1 - p); A[art](x * w, y * w, um); x *= p; y *= p; return Math.hypot(x, y) > .012; });
+  };
+
+  /* ---------- Teile gleiten: gezeigt wird kurz ein Zwischenstand auf dem Weg zum echten Platz ---------- */
+  const G = { z: new Map(), ver: -1, mo: null, t: 0, an: false, lev: null, nr: 0 }, gleich = (a, b) => { for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > 1e-7) return false; return true; };
+  F.neu = () => { G.ver = -1; G.z.clear(); G.an = false; };
+  /* Drehteil einer starren Bewegung → Achse und Winkel; null, wenn sie verzerrt oder spiegelt */
+  const achse = D => {
+    for (let i = 0; i < 3; i++) for (let k = i; k < 3; k++) { const s = D[i * 4] * D[k * 4] + D[i * 4 + 1] * D[k * 4 + 1] + D[i * 4 + 2] * D[k * 4 + 2]; if (Math.abs(s - (i === k ? 1 : 0)) > 1e-4) return null; } if (M.det(D) < 0) return null;
+    const x = [D[6] - D[9], D[8] - D[2], D[1] - D[4]], s = V.len(x) / 2, c = (D[0] + D[5] + D[10] - 1) / 2, w = Math.atan2(s, c); if (w < 1e-5) return { n: [0, 0, 1], w: 0 }; return s > 1e-4 ? { n: V.norm(x), w } : null;
+  };
+  /* Ansicht fragt vor jedem Bild: S = echte Szene → Szene zum Zeigen */
+  F.szene = (A, K) => {
+    const S = K.S, t = performance.now(); if (aus() || A.verloren) { F.neu(); return S; } if (S.ver === G.ver && !G.an) { G.lev = app.wz && app.wz.lev; return S; }
+    if (G.ver === -1 || G.mo !== S.mo) { G.mo = S.mo; G.z.clear(); for (const I of S.L) G.z.set(I.pfad.join(), { m: I.m, c: I.c }); G.ver = S.ver; G.an = false; G.t = t; G.lev = app.wz && app.wz.lev; return S; }
+    const dt = G.an ? Math.min(60, t - G.t) : 12, lev = app.wz && app.wz.lev, zeiger = lev && G.lev && S.ver !== G.ver ? Math.hypot(lev.x - G.lev.x, lev.y - G.lev.y) : 0; G.t = t; G.lev = lev; const neu = new Map(), da = [], P = [0, 0, 0];
+    for (const I of S.L) { const k = I.pfad.join(), a = G.z.get(k), e = { m: I.m, c: I.c }; neu.set(k, e); if (!a || a.c !== I.c || gleich(a.m, I.m)) continue; const mi = M.punkt(I.m, V.lerp(I.c.min, I.c.max, .5)); da.push({ I, e, alt: a.m, mi }); for (let i = 0; i < 3; i++) P[i] += mi[i]; }
+    G.z = neu; G.ver = S.ver; G.an = false; if (!da.length || da.length > 1500) return S; for (let i = 0; i < 3; i++) P[i] /= da.length;
+    let r = 0; for (const d of da) r = Math.max(r, V.dist(d.mi, P) + V.dist(d.I.min, d.I.max) / 2); const pm = A._pmm(K, P), ab = Math.exp(-dt / 42), an2 = new Map();
+    for (const d of da) {
+      const D = M.mal(d.alt, M.inv(d.I.m)), x = achse(D); if (!x) continue; const v = V.sub(M.punkt(D, P), P), weg = V.len(v) + x.w * r, px = weg / pm;
+      /* was der Zeiger selbst zurückgelegt hat, folgt sofort – nur Sprünge gleiten */
+      const f = Math.max(0, 1 - 1.3 * zeiger / Math.max(px, 1e-6)) * ab; if (px * f < .4) continue;
+      let Z = M.schieb(V.mul(v, f)); if (x.w * f > 1e-5) Z = M.mal(Z, M.dreh(x.n, x.w * f, P)); const m = M.mal(Z, d.I.m), a = [], b = []; d.e.m = m;
+      for (let i = 0; i < 3; i++) { let z = m[12 + i], h = 0; for (let k = 0; k < 3; k++) { z += m[k * 4 + i] * (d.I.c.min[k] + d.I.c.max[k]) / 2; h += Math.abs(m[k * 4 + i]) * (d.I.c.max[k] - d.I.c.min[k]) / 2; } a[i] = z - h; b[i] = z + h; } an2.set(d.I, Object.assign({}, d.I, { m, inv: null, min: a, max: b, gleit: Z }));
+    }
+    if (!an2.size) return S; G.an = true; const mi = S.min.slice(), ma = S.max.slice(); for (const I of an2.values()) for (let i = 0; i < 3; i++) { mi[i] = Math.min(mi[i], I.min[i]); ma[i] = Math.max(ma[i], I.max[i]); }
+    A.zeichne(); return Object.assign({}, S, { L: S.L.map(I => an2.get(I) || I), min: mi, max: ma, ver: S.ver + '~' + ++G.nr, v0: S.ver });
+  };
+  app.an('modell', d => { if (d && d.grund === 'laden') F.neu(); });
+})(window);
+
+</script>
+<script>
 /* Mit der Ansicht vor und zurück gehen (nicht zoomen): Pfeiltasten, ⌥ + zwei Finger auf dem Trackpad, Knöpfe bei „Umsehen“. Die Höhe bleibt gleich. */
 (function (W) {
   'use strict';
@@ -5666,21 +5740,22 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   /* Schrittweite richtet sich danach, wie weit man vom Bauteil weg ist */
   const weite = () => { const k = an().kamera; return Math.max(400, Math.min(12000, k.ortho ? k.hoehe : V.dist(k.auge, k.ziel))); };
   G.schritt = (vor, seite, teil) => an().gehen(vor * weite() * teil, seite * weite() * teil, 0);
-  /* gehaltene Richtungen: sofort ein kleiner Schritt, dann gleichmäßig weiter */
-  const da = new Set(); let lauf = 0, t0 = 0;
-  const weiter = () => { if (!lauf) return; clearTimeout(lauf.t); cancelAnimationFrame(lauf.r); lauf = 0; if (!da.size || !an()) return; const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; let a = 0, b = 0; for (const r of da) { a += RI[r][0]; b += RI[r][1]; } if (a || b) G.schritt(a, b, dt * .6); plane(); };
+  G.weich = (vor, seite, teil) => Z3.Fluss.gehen(vor * weite() * teil, seite * weite() * teil);
+  /* gehaltene Richtungen: weich anlaufen und auslaufen (va, vb = Tempo 0…1) */
+  const da = new Set(); let lauf = 0, t0 = 0, va = 0, vb = 0;
+  const weiter = () => { if (!lauf) return; clearTimeout(lauf.t); cancelAnimationFrame(lauf.r); lauf = 0; if (!an()) return; const t = performance.now(), dt = Math.min(.1, (t - t0) / 1000); t0 = t; let a = 0, b = 0; for (const r of da) { a += RI[r][0]; b += RI[r][1]; } const p = 1 - Math.exp(-dt / .07); va += (a - va) * p; vb += (b - vb) * p; if (!da.size && Math.hypot(va, vb) < .02) { va = vb = 0; return; } G.schritt(va, vb, dt * .6); plane(); };
   const plane = () => { lauf = lauf || { r: requestAnimationFrame(weiter), t: setTimeout(weiter, 60) }; };
-  G.los = r => { if (!RI[r] || da.has(r) || !an()) return; da.add(r); G.schritt(RI[r][0], RI[r][1], .04); t0 = performance.now(); plane(); };
+  G.los = r => { if (!RI[r] || da.has(r) || !an()) return; da.add(r); if (lauf) return; va = RI[r][0] * .4; vb = RI[r][1] * .4; G.schritt(RI[r][0], RI[r][1], .01); t0 = performance.now(); plane(); };
   G.halt = r => { if (r) da.delete(r); else da.clear(); };
   /* Pfeiltasten nur, wenn sie gerade nichts anderes tun (Richtung sperren, Einsetzen drehen, Menüs) */
   const frei = e => { const t = e.target; return /^(auswahl|orbit|farbe)$/.test(app.wzName) && !app.wz.laeuft() && !(t && t.closest && t.closest('input,select,textarea,summary,dialog,[role=menu],[role=listbox],[contenteditable=true]')) && !document.querySelector('dialog[open],[data-dialog="offen"],[role=menu]:not([hidden])'); };
   W.addEventListener('keydown', e => { if (!RI[e.key] || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !an() || !frei(e)) return; e.preventDefault(); e.stopImmediatePropagation(); G.los(e.key); }, true);
-  W.addEventListener('keyup', e => { if (RI[e.key]) G.halt(e.key); }, true); for (const n of ['blur', 'pagehide']) W.addEventListener(n, () => G.halt()); app.an('werkzeug', () => G.halt());
+  W.addEventListener('keyup', e => { if (RI[e.key]) G.halt(e.key); }, true); for (const n of ['blur', 'pagehide']) W.addEventListener(n, () => { G.halt(); va = vb = 0; }); app.an('werkzeug', () => G.halt());
   /* Knöpfe zum Gedrückthalten */
   G.knoepfe = () => [['ArrowUp', '↑ Vor', 'Nach vorne gehen'], ['ArrowDown', '↓ Zurück', 'Nach hinten gehen'], ['ArrowLeft', '←', 'Nach links gehen'], ['ArrowRight', '→', 'Nach rechts gehen']].map(([r, t, l]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tk'; b.textContent = t; b.setAttribute('aria-label', l); b.title = l + ' (gedrückt halten)'; b.style.touchAction = 'none';
     b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* künstlich */ } G.los(r); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => G.halt(r)); b.addEventListener('contextmenu', e => e.preventDefault());
-    b.addEventListener('click', e => { if (!e.detail) G.schritt(RI[r][0], RI[r][1], .12); }); return b;
+    b.addEventListener('click', e => { if (!e.detail) G.weich(RI[r][0], RI[r][1], .12); }); return b;
   });
 })(window);
 
