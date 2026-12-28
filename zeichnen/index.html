@@ -3941,7 +3941,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
   /* ================= Beschreibung für app.werkzeug('einsetzen', …) ================= */
   const vorgabe = t => { const w = {}; for (const k in t.felder) w[k] = t.felder[k][1]; if ('d' in w && t.felder.d[0] === 'Wandstärke' && !w.d) w.d = wandD(); return w; };
-  const beschreibung = (t, werte) => { const w = Object.assign(vorgabe(t), werte); return { id: t.id, name: t.name, gruppe: t.gruppe, haftet: t.haftet, hoehe: t.hoehe, werte: w, bauteil: mo => { const d = t.bau(mo, w); d.bib = t.id; return d; }, mat: t.holz ? mo => Z3.Holz.material(mo, (Z3.app && Z3.app.einst.holz) || 'fichte') : null, oeffnung: t.loch ? t.loch(w) : undefined, get bild() { return bild(t.id); } }; };
+  const beschreibung = (t, werte) => { const w = Object.assign(vorgabe(t), werte); return { id: t.id, name: w.name ? t.name.replace('Brett', w.name) : t.name, gruppe: t.gruppe, haftet: t.haftet, hoehe: t.hoehe, werte: w, bauteil: mo => { const d = t.bau(mo, w); d.bib = t.id; return d; }, mat: t.holz ? mo => Z3.Holz.material(mo, (Z3.app && Z3.app.einst.holz) || 'fichte') : null, oeffnung: t.loch ? t.loch(w) : undefined, get bild() { return bild(t.id); } }; };
 
   /* ================= Vorschaubild (kleiner Tiefenpuffer, ohne WebGL) ================= */
   const zeichneDef = (mo, def, px, o) => {
@@ -4136,7 +4136,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   'use strict';
   const Z3 = W.Z3, B = Z3.Bibliothek, H = Z3.Holz, GR = 'Holzteile'; B.gruppen.unshift(GR);
   const L = ['Länge', 1000, 5, 12000], teil = (id, name, felder, box, rund) => B.bauteile.push({ id: 'hz_' + id, name, gruppe: GR, haftet: 'boden', holz: true, felder, bau: (mo, w) => {
-    const [x, y, z, a] = box(w), d = mo.neueDef('gruppe', name.replace(/ (liegend|stehend|hochkant)$/, '')), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+    const [x, y, z, a] = box(w), d = mo.neueDef('gruppe', w.name || name.replace(/ (liegend|stehend|hochkant)$/, '')), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
     if (!rund) B.zieh(d.geo, [B.eck(-x / 2, -y / 2, x / 2, y / 2)], [0, 0, 0], X, Y, z, 0); else if (a === 'x') B.zieh(d.geo, [B.rund(0, z / 2, z / 2, 32)], [-x / 2, 0, 0], Y, Z, x, 0); else B.zieh(d.geo, [B.rund(0, 0, x / 2, 32)], [0, 0, 0], X, Y, z, 0);
     H.maserung(d.geo); return d; } });
   const b = (v, n) => [n || 'Breite', v, 3, 3000], d = (v, n) => [n || 'Dicke', v, 1, 600];
@@ -4154,12 +4154,12 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
 
 </script>
 <script>
-/* Bretter aus Baumärkten mit Filialen in Norddeutschland, Stand 26.12.2026. Quelle: öffentliche Artikelübersichten der Märkte;
+/* Bretter, Latten, Kanthölzer und Balken aus Baumärkten mit Filialen in Norddeutschland, Stand 28.12.2026. Quelle: öffentliche Artikelübersichten der Märkte;
    jeder Link war an dem Tag abrufbar. Ohne Preise. Je Zeile: Markt (Nummer), Dicke, Breite, Länge in mm, Ende der Artikeladresse. */
 (function (W) {
   'use strict';
   W.Z3.Brettliste = {
-    stand: '26.12.2026',
+    stand: '28.12.2026',
     /* [Name, Anfang der Adresse, Schluss der Adresse] */
     maerkte: [
       ['toom', 'https://toom.de/p/', ''],
@@ -4168,7 +4168,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
       ['Globus', 'https://www.globus-baumarkt.de/p/', '/'],
       ['Sonderpreis', 'https://www.sonderpreis-baumarkt.de/renovieren-und-wohnen/renovierungsbedarf/rohbau/latten-und-bretter/', '.html']
     ],
-    /* [Sorte, Holzart im Programm, Hinweis, [Artikel …]] */
+    /* [Sorte, Holzart im Programm, Hinweis, [Artikel …], Name des Teils (fehlt = Brett)] */
     sorten: [
       ['Glattkantbrett Fichte/Tanne', 'fichte', 'Gehobelt.', [
         [2, 18, 45, 2100, 'trimex-glattkantbrett-staerke-18-mm-fichte-tanne-gehobelt-anV1120214'],
@@ -4788,33 +4788,390 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
         [3, 25, 100, 3000, 'brett-kiefer-gehobelt-gefast-300-x-10-cm-25-mm-kesseldruckimpraegniert-0784250088'],
         [3, 25, 120, 2000, 'brett-kiefer-kesseldruckimpraegniert-200-x-12-cm-25-mm-0784250091'],
         [3, 25, 120, 3000, 'brett-kiefer-kesseldruckimpraegniert-300-x-12-cm-25-mm-0784250092']
-      ]]
+      ]],
+      ['Latte Fichte/Tanne, gehobelt', 'fichte', 'Glatt, Kanten leicht gefast. Oft auch als Rahmenholz verkauft.', [
+        [0, 19, 74, 2000, 'rahmen-gehobelt-2000-x-74-x-19-mm/7650070'],
+        [3, 20, 40, 2000, 'theaterlatte-keilgezinkt-fichte-200-cm-x-40-x-20-mm-gehobelt-0780201519'],
+        [0, 24, 44, 2000, 'latte-gehobelt-2000-x-44-x-24-mm/7200029'],
+        [2, 24, 44, 2000, 'binderholz-rahmenholz-fichte-tanne-bxh-24-x-44-cm-glatt-anV1119887'],
+        [4, 24, 44, 2000, 'holzlatte-24-x-44-x-2000-mm-aus-fichte%2Ftanne-gehobelt-110200252'],
+        [0, 24, 44, 2500, 'latte-gehobelt-2500-x-44-x-24-mm/7200062'],
+        [1, 24, 44, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-44-x-24-mm/1000459'],
+        [2, 24, 44, 2500, 'trimex-rahmenholz-breite-44-cm-fichte-tanne-anV1206738'],
+        [4, 24, 44, 2500, 'rahmen-holzlatte-24-x-44-x-2500-mm-aus-fichte-gehobelt-110200474'],
+        [0, 24, 44, 3000, 'latte-gehobelt-3000-x-44-x-24-mm/7200060'],
+        [2, 24, 44, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-24-x-44-cm-glatt-anV1120270'],
+        [0, 24, 54, 3000, 'rahmen-gehobelt-3000-x-54-x-24-mm/7200037'],
+        [2, 24, 70, 2000, 'trimex-rahmenholz-fichte-tanne-bxh-24-x-7-cm-glatt-anV1120271'],
+        [2, 24, 70, 2500, 'trimex-rahmenholz-breite-7-cm-fichte-tanne-anV1206396'],
+        [2, 24, 70, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-24-x-7-cm-glatt-anV1120272'],
+        [0, 24, 74, 2000, 'latte-gehobelt-2000-x-74-x-24-mm/7200030'],
+        [2, 24, 74, 2000, 'binderholz-rahmenholz-fichte-tanne-bxh-24-x-74-cm-glatt-anV1119815'],
+        [0, 24, 74, 2500, 'latte-gehobelt-2500-x-74-x-24-mm/7200063'],
+        [1, 24, 74, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-74-x-24-mm/1000460'],
+        [2, 24, 74, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-74-x-24-cm-glatt-anV1119877'],
+        [4, 24, 74, 2500, 'holzlatte-24-x-74-x-2500-mm-aus-fichte-gehobelt-110200494'],
+        [0, 24, 74, 3000, 'latte-gehobelt-3000-x-74-x-24-mm/7200031'],
+        [0, 24, 94, 2000, 'latte-gehobelt-2000-x-94-x-24-mm/7200032'],
+        [2, 24, 94, 2000, 'trimex-rahmenholz-fichte-tanne-bxh-24-x-94-cm-glatt-anV1120273'],
+        [0, 24, 94, 2500, 'latte-gehobelt-2500-x-94-x-24-mm/7200064'],
+        [1, 24, 94, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-94-x-24-mm/1000880'],
+        [2, 24, 94, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-94-x-24-cm-glatt-anV1119737'],
+        [0, 24, 94, 3000, 'latte-gehobelt-3000-x-94-x-24-mm/7200033'],
+        [2, 24, 94, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-24-x-94-cm-glatt-anV1120274'],
+        [0, 34, 34, 2000, 'holzlatte-fichtetanne-gehobelt-34-x-34-x-2000-mm/7650144'],
+        [2, 34, 34, 2000, 'trimex-rahmenholz-fichte-tanne-bxh-34-x-34-cm-glatt-anV1120223'],
+        [0, 34, 34, 2500, 'latte-gehobelt-2500-x-34-x-34-mm/7200065'],
+        [2, 34, 34, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-34-x-34-cm-glatt-anV1119872'],
+        [2, 34, 34, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-34-x-34-cm-glatt-anV1120118'],
+        [0, 34, 54, 2000, 'rahmen-gehobelt-2000-x-54-x-34-mm/7200036'],
+        [2, 34, 54, 2000, 'trimex-rahmenholz-fichte-tanne-bxh-34-x-54-cm-glatt-anV1120275'],
+        [4, 34, 54, 2000, 'holzlatte-34-x-54-x-2000-mm-aus-fichte%2Ftanne-gehobelt-110200253'],
+        [0, 34, 54, 2500, 'rahmen-gehobelt-2500-x-54-x-34-mm/7200066'],
+        [1, 34, 54, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-54-x-34-mm/1001270'],
+        [2, 34, 54, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-54-x-34-cm-glatt-anV1119871'],
+        [4, 34, 54, 2500, 'rahmen-holzlatte-34-x-54-x-2500-mm-aus-fichte-gehobelt-110200475'],
+        [1, 34, 54, 3000, 'konsta-kantholz-fichte-gehobelt-3000-x-54-x-34-mm/4005011'],
+        [2, 34, 54, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-34-x-54-cm-glatt-anV1120276']
+      ], 'Latte'],
+      ['Latte Fichte/Tanne, sägerau', 'fichte', 'Dachlatten und Latten für Unterkonstruktionen, rau oder nur leicht geglättet.', [
+        [0, 17, 36, 2000, 'latte-technisch-getrocknet-roh-2000-x-36-x-17-mm/7200023'],
+        [1, 17, 36, 2000, 'konsta-latte-fichte-2000-x-36-x-17-mm/1001554'],
+        [2, 17, 36, 2000, 'unterkonstruktionslatte-2000x36x17-mm-anV1119730'],
+        [4, 17, 36, 2000, 'uk-holzlatte-fichte-17x36x2000-mm-110200243'],
+        [0, 17, 36, 2500, 'latte-technisch-getrocknet-roh-2500-x-36-x-17-mm/7200370'],
+        [2, 17, 36, 2500, 'unterkonstruktionslatte-2500x36x17-mm-anV1119932'],
+        [0, 17, 36, 3000, 'latte-technisch-getrocknet-roh-3000-x-36-x-17-mm/7200024'],
+        [2, 17, 36, 3000, 'binderholz-uk-latte-fichte-tanne-unbehandelt-anV1119957'],
+        [2, 18, 35, 2000, 'trimex-unterkonstruktionslatte-breite-35-cm-fichte-tanne-anV1120279'],
+        [2, 18, 35, 2500, 'trimex-unterkonstruktionslatte-fichte-bxh-35-x-18-cm-unbehandelt-anV1120280'],
+        [0, 18, 40, 2000, 'latte-technisch-getrocknet-2000-x-40-x-18-mm/7200059'],
+        [2, 18, 40, 2000, 'uk-latte-fichte-tanne-2-seitig-gehobelt-anV1119850'],
+        [3, 18, 40, 2000, 'uk-latte-fichte-tanne-1-2-seitig-gehobelt-200-cm-40-x-18-mm-0780200439'],
+        [2, 18, 40, 2500, 'uk-latte-fichte-tanne-2-seitig-gehobelt-anV1119849'],
+        [0, 18, 40, 3000, 'latte-technisch-getrocknet-3000-x-40-x-18-mm/7200025'],
+        [2, 18, 40, 3000, 'uk-latte-fichte-tanne-2-seitig-gehobelt-anV1119918'],
+        [2, 18, 43, 2100, 'trimex-unterkonstruktionslatte-breite-43-cm-fichte-tanne-anV1206392'],
+        [0, 24, 38, 2500, 'holzlatte-fichtetanne-saegerau-gkl-2-24-x-38-x-2500-mm/7400068'],
+        [0, 24, 48, 2000, 'latte-fichte-tanne-saegerau-24-x-48-x-2000-mm/7200005'],
+        [2, 24, 48, 2000, 'binderholz-holzlatte-kiefer-bxh-48-x-24-cm-saegerau-anV1119976'],
+        [3, 24, 48, 2000, 'latte-fichte-tanne-feiner-saegeschnitt-200-cm-48-x-24-mm-saegerau-0780050091'],
+        [4, 24, 48, 2000, 'holzlatte-24-x-48-x-2000-mm-aus-fichtenholz-110200119'],
+        [0, 24, 48, 2500, 'latte-saegerau-2500-x-48-x-24-mm/7200006'],
+        [2, 24, 48, 2500, 'binderholz-holzlatte-fichte-tanne-bxh-48-x-24-cm-rau-anV1127664'],
+        [3, 24, 48, 2500, 'latte-fichte-tanne-feiner-saegeschnitt-250-cm-48-x-24-mm-saegerau-0780050092'],
+        [4, 24, 48, 2500, 'holzlatte-24-x-48-x-2500-mm-aus-fichte-saegerau-110200120'],
+        [0, 24, 48, 3000, 'latte-saegerau-3000-x-48-x-24-mm/7200007'],
+        [2, 24, 48, 3000, 'rettenmeier-holzlatte-bxhxl-48-x-24-x-3000-mm-fichte-tanne-anV1402310'],
+        [3, 24, 48, 3000, 'latte-fichte-tanne-feiner-saegeschnitt-300-cm-48-x-24-mm-saegerau-0780050093'],
+        [2, 24, 48, 4000, 'binderholz-latte-saegerau-4000x48x24-mm-anV1479752'],
+        [3, 24, 48, 4000, 'latte-fichte-tanne-feiner-saegeschnitt-400-cm-48-x-24-mm-saegerau-0780050094'],
+        [1, 28, 48, 3000, 'konsta-latte-fichte-3000-x-48-x-28-mm/3393337'],
+        [2, 30, 50, 2000, 'holzlatte-bxl-50-x-2000-mm-fichte-tanne-anV1119783'],
+        [3, 30, 50, 2000, 'latte-fichte-tanne-feiner-saegeschnitt-200-cm-50-x-30-mm-saegerau-0780050157'],
+        [1, 30, 50, 2500, 'latte-s10-fichte-saegerau-2500-x-50-x-30-mm/10655088'],
+        [2, 30, 50, 2500, 'holzlatte-bxl-50-x-2500-mm-fichte-tanne-anV1119954'],
+        [3, 30, 50, 2500, 'latte-fichte-tanne-feiner-saegeschnitt-250-cm-50-x-30-mm-saegerau-0780050158'],
+        [0, 30, 50, 3000, 'latte-saegerau-3000-x-50-x-30-mm/7200130'],
+        [1, 30, 50, 3000, 'latte-s10-fichte-saegerau-3000-x-50-x-30-mm/10601470'],
+        [2, 30, 50, 3000, 'holzlatte-fichtenholz-lxbxh-300x5x3-cm-naturfarben-anV1119777'],
+        [0, 30, 50, 4000, 'latte-fichtetanne-s10-saegerau-getrocknet-4000-x-50-x-30-mm/10451355'],
+        [1, 30, 50, 4000, 'latte-s10-fichte-saegerau-4000-x-50-x-30-mm/10526450'],
+        [2, 30, 50, 4000, 'latte-bxhxl-50-x-30-x-4000-mm-fichte-tanne-anV1119721'],
+        [3, 30, 50, 4000, 'latte-s10-fichte-tanne-saegerau-getrocknet-30-x-50-x-4000-mm-0780050251'],
+        [0, 30, 50, 5000, 'latte-fichtetanne-s10-saegerau-getrocknet-5000-x-50-x-30-mm/10451356'],
+        [1, 30, 50, 5000, 'latte-s10-fichte-saegerau-5000-x-50-x-30-mm/10526511'],
+        [2, 38, 58, 2000, 'holz-henkel-kantholz-fichte-tanne-bxh-58-x-38-cm-rau-anV1120256'],
+        [4, 38, 58, 2000, 'rahmen-holzlatte-38-x-58-x-2000-mm--fichte%2Fkiefer-saegerau-110200470'],
+        [2, 38, 58, 2500, 'holz-henkel-kantholz-breite-58-cm-fichte-tanne-saegerau-anV1206730'],
+        [4, 38, 58, 2500, 'holzlatte-38-x-58-x-2500-mm-aus-fichtenholz-110200122'],
+        [2, 38, 58, 3000, 'latte-breite-58-cm-fichte-tanne-saegerau-anV1120258'],
+        [2, 38, 58, 4000, 'holz-henkel-kantholz-breite-58-cm-fichte-tanne-saegerau-anV1206403'],
+        [1, 40, 60, 2500, 'latte-s10-fichte-saegerau-2500-x-60-x-40-mm/12011007'],
+        [1, 40, 60, 3000, 'latte-s10-fichte-saegerau-3000-x-60-x-40-mm/10601469'],
+        [0, 40, 60, 4000, 'latte-fichtetanne-s10-saegerau-getrocknet-4000-x-60-x-40-mm/10451357'],
+        [1, 40, 60, 4000, 'latte-s10-fichte-saegerau-4000-x-60-x-40-mm/10253638'],
+        [3, 40, 60, 4000, 'latte-s10-fichte-tanne-saegerau-getrocknet-40-x-60-x-4000-mm-0780050252'],
+        [0, 40, 60, 5000, 'latte-fichtetanne-s10-saegerau-getrocknet-5000-x-60-x-40-mm/10451359'],
+        [1, 40, 60, 5000, 'latte-s10-fichte-saegerau-5000-x-60-x-40-mm/10253637'],
+        [3, 40, 60, 5000, 'latte-fichte-s10-saegerau-500-x-6-x-4-cm-0780050238']
+      ], 'Latte'],
+      ['Latte, imprägniert', 'fichte', 'Sägerau, gegen Pilze und Insekten behandelt.', [
+        [0, 24, 48, 2000, 'latte-saegerau-2000-x-48-x-24-mm/7200008'],
+        [2, 24, 48, 2000, 'binderholz-latte-nadelholz-holz-natur-anV1119799'],
+        [3, 24, 48, 2000, 'latte-fichte-tanne-impraegniert-saegerau-200-cm-48-x-24-mm-0780050103'],
+        [2, 24, 48, 2500, 'holzlatte-nadelholz-tauchimpraegniert-anV1119800'],
+        [3, 24, 48, 2500, 'latte-fichte-tanne-impraegniert-saegerau-250-cm-48-x-24-mm-0780050105'],
+        [0, 24, 48, 3000, 'latte-saegerau-3000-x-48-x-24-mm/7200009'],
+        [2, 24, 48, 3000, 'holzlatte-fichte-tanne-bxh-48-x-24-cm-impraegniert-anV1119859'],
+        [3, 24, 48, 3000, 'latte-fichte-tanne-impraegniert-saegerau-300-cm-48-x-24-mm-0780050107'],
+        [1, 28, 48, 3000, 'konsta-latte-fichte-tauchimpraegniert-3000-x-48-x-28-mm/3393348']
+      ], 'Latte'],
+      ['Latte Douglasie', 'douglasie', 'Gehobelt, auch für draußen.', [
+        [3, 18, 44, 2000, 'latte-douglasie-200-x-4-4-x-1-8-cm-scharfkantig-4-seitig-gehobelt-0780800555'],
+        [0, 24, 44, 2000, 'latte-gehobelt-2000-x-44-x-24-mm/7200211'],
+        [0, 28, 45, 2000, 'latte-douglasie-gehobelt-2000-x-45-x-28-mm/4283265'],
+        [2, 28, 45, 3000, 'holzlatte-douglasie-lxbxh-300x45x28-cm-naturfarben-anV1508903'],
+        [0, 34, 54, 2000, 'latte-gehobelt-2000-x-54-x-34-mm/7200212']
+      ], 'Latte'],
+      ['Latte Eiche', 'eiche', 'Verleimt, für Möbel.', [
+        [1, 20, 30, 2500, 'leimholz-latte-eiche-keilgezinkt-verleimt-2500-x-30-x-20-mm/12390126'],
+        [1, 20, 60, 2500, 'leimholz-latte-eiche-keilgezinkt-verleimt-2500-x-60-x-20-mm/12390128']
+      ], 'Latte'],
+      ['Kantholz Fichte/Tanne, gehobelt', 'fichte', 'Glatt, Kanten gefast. Oft auch als Rahmenholz verkauft.', [
+        [0, 38, 63, 2400, 'rahmen-nadelholz-gehobelt-b-sortierung-38-x-63-x-2400-mm/7650141'],
+        [0, 38, 89, 2400, 'rahmen-gehobelt-38-x-89-x-2400-mm/10574614'],
+        [0, 38, 140, 2400, 'rahmen-gehobelt-38-x-140-x-2400-mm/10574622'],
+        [0, 38, 140, 2660, 'rahmen-nadelholz-gehobelt-b-sortierung-38-x-140-x-2660-mm/7650143'],
+        [2, 40, 95, 3000, 'trimex-rahmenholz-breite-95-cm-fichte-tanne-anV1206729'],
+        [0, 44, 44, 2000, 'rahmen-gehobelt-2000-x-44-x-44-mm/7200038'],
+        [0, 44, 44, 2500, 'rahmen-gehobelt-2500-x-44-x-44-mm/7200067'],
+        [1, 44, 44, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-44-x-44-mm/1001281'],
+        [2, 44, 44, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-44-x-44-cm-glatt-anV1119689'],
+        [4, 44, 44, 2500, 'rahmen-holzlatte-44-x-44-x-2500-mm-aus-fichte-gehobelt-110200476'],
+        [0, 44, 44, 3000, 'rahmen-gehobelt-3000-x-44-x-44-mm/7200039'],
+        [0, 44, 74, 2000, 'rahmen-gehobelt-2000-x-74-x-44-mm/7200041'],
+        [0, 44, 74, 2500, 'rahmen-gehobelt-2500-x-74-x-44-mm/7200068'],
+        [1, 44, 74, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-74-x-44-mm/1000266'],
+        [2, 44, 74, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-74-x-44-cm-glatt-anV1119952'],
+        [4, 44, 74, 2500, 'rahmen-holzlatte-44-x-74-x-2500-mm-aus-fichte-gehobelt-110200477'],
+        [0, 44, 74, 3000, 'rahmen-gehobelt-3000-x-74-x-44-mm/7200042'],
+        [0, 44, 94, 2000, 'rahmen-gehobelt-2000-x-94-x-44-mm/7200043'],
+        [0, 44, 94, 2500, 'rahmen-gehobelt-2500-x-94-x-44-mm/7200069'],
+        [1, 44, 94, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-94-x-44-mm/1001327'],
+        [4, 44, 94, 2500, 'holzlatte-44-x-94-x-2500-mm-aus-fichte-gehobelt-110200484'],
+        [0, 44, 94, 3000, 'rahmen-gehobelt-3000-x-94-x-44-mm/7200044'],
+        [2, 45, 45, 2100, 'trimex-rahmenholz-fichte-tanne-bxh-45-x-45-cm-glatt-anV1120119'],
+        [2, 45, 45, 2400, 'trimex-rahmenholz-breite-45-cm-fichte-tanne-anV1206740'],
+        [2, 45, 45, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-45-x-45-cm-glatt-anV1120120'],
+        [2, 45, 70, 2100, 'trimex-rahmenholz-fichte-tanne-bxh-7-x-45-cm-glatt-anV1120121'],
+        [2, 45, 70, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-7-x-45-cm-glatt-anV1120122'],
+        [0, 54, 54, 2000, 'rahmen-gehobelt-2000-x-54-x-54-mm/7200045'],
+        [2, 54, 54, 2000, 'trimex-rahmenholz-breite-54-cm-fichte-tanne-anV1206735'],
+        [0, 54, 54, 2500, 'rahmen-gehobelt-2500-x-54-x-54-mm/7200070'],
+        [1, 54, 54, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-54-x-54-mm/1001338'],
+        [2, 54, 54, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-54-x-54-cm-glatt-anV1119740'],
+        [4, 54, 54, 2500, 'rahmen-holzlatte-54-x-54-x-2500-mm-aus-fichte-gehobelt-110200478'],
+        [0, 54, 54, 3000, 'rahmen-gehobelt-3000-x-54-x-54-mm/7200046'],
+        [2, 54, 54, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-54-x-54-cm-glatt-anV1120277'],
+        [2, 54, 74, 2000, 'trimex-rahmenholz-breite-74-cm-fichte-tanne-anV1206733'],
+        [1, 54, 74, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-74-x-54-mm/5146383'],
+        [2, 54, 74, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-74-x-54-cm-glatt-anV1119768'],
+        [2, 54, 74, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-54-x-74-cm-glatt-anV1120278'],
+        [2, 70, 70, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-7-x-7-cm-glatt-anV1120123'],
+        [0, 74, 74, 2000, 'rahmen-gehobelt-2000-x-74-x-74-mm/7200158'],
+        [1, 74, 74, 2500, 'konsta-kantholz-fichte-gehobelt-2500-x-74-x-74-mm/1001361'],
+        [2, 74, 74, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-74-x-74-cm-glatt-anV1119731'],
+        [0, 74, 74, 3000, 'rahmen-gehobelt-3000-x-74-x-74-mm/7200047'],
+        [0, 74, 94, 2000, 'rahmen-gehobelt-2000-x-94-x-74-mm/7200159'],
+        [2, 74, 94, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-94-x-74-cm-glatt-anV1119698'],
+        [2, 90, 90, 3000, 'trimex-rahmenholz-fichte-tanne-bxh-9-x-9-cm-glatt-anV1120124']
+      ], 'Kantholz'],
+      ['Kantholz Fichte/Tanne, sägerau', 'fichte', 'Raue Oberfläche.', [
+        [2, 48, 78, 4000, 'binderholz-kantholz-48x78x4000-mm-fichte-tanne-saegerau-anV1437759'],
+        [1, 50, 50, 3000, 'konsta-kantholz-fichte-3000-x-50-x-50-mm/4004986'],
+        [1, 50, 80, 3000, 'konsta-kantholz-fichte-3000-x-80-x-50-mm/4004991'],
+        [2, 58, 58, 2000, 'kantholz-saegerau-lxbxh-200x58x58-cm-anV1597751'],
+        [4, 58, 58, 2000, 'rahmen-holzlatte-58-x-58-x-2000-mm-aus-fichte%2Fkiefer-110200247'],
+        [2, 58, 58, 2500, 'holz-henkel-kantholz-breite-58-cm-fichte-tanne-saegerau-anV1206391'],
+        [2, 58, 58, 3000, 'trimex-kantholz-fichte-tanne-bxh-58-x-58-cm-rau-anV1120251'],
+        [2, 58, 58, 4000, 'kantholz-saegerau-lxbxh-400x58x58-cm-naturfarben-anV1597169'],
+        [0, 58, 78, 2000, 'rahmen-fichte-tanne-saegerau-58-x-78-x-2000-mm/7400061'],
+        [2, 58, 78, 2000, 'kantholz-saegerau-lxbxh-200x58x78-cm-anV1597655'],
+        [4, 58, 78, 2000, 'rahmen-holzlatte-58-x-78-x-2000-mm-fichte%2Ftanne-110200471'],
+        [2, 58, 78, 2500, 'holz-henkel-kantholz-breite-78-cm-fichte-tanne-saegerau-anV1206389'],
+        [4, 58, 78, 2500, 'holzlatte-58-x-78-x-2500-mm-aus-fichte-110200242'],
+        [2, 58, 78, 3000, 'trimex-kantholz-fichte-tanne-bxh-78-x-58-cm-rau-anV1120252'],
+        [2, 58, 78, 4000, 'kantholz-saegerau-lxbxh-400x58x78-cm-anV1597282'],
+        [2, 78, 78, 2000, 'kantholz-saegerau-lxbxh-200x78x78-cm-anV1597750'],
+        [2, 78, 78, 2500, 'holz-henkel-kantholz-breite-78-cm-fichte-tanne-saegerau-anV1206394'],
+        [2, 78, 98, 2000, 'kantholz-saegerau-lxbxh-200x98x78-cm-anV1597508'],
+        [4, 78, 98, 2500, 'holzlatte-78-x-98-x-2500-mm-aus-fichte-110200483'],
+        [2, 78, 98, 3000, 'holz-henkel-kantholz-breite-98-cm-fichte-tanne-saegerau-anV1120254'],
+        [4, 98, 98, 2000, 'rahmen-holzlatte-98-x-98-x-2000-mm-fichte%2Fkiefer-110200472'],
+        [2, 98, 98, 3000, 'holz-henkel-kantholz-breite-98-cm-fichte-tanne-saegerau-anV1120255'],
+        [1, 100, 100, 3000, 'konsta-kantholz-fichte-3000-x-100-x-100-mm/1000573']
+      ], 'Kantholz'],
+      ['Kantholz, imprägniert', 'kiefer', 'Für draußen, teils braun gefärbt.', [
+        [3, 45, 70, 2000, 'rahmenholz-200-x-7-cm-x-45-mm-0784250018'],
+        [0, 45, 70, 3000, 'unterkonstruktionsholz-braun-3000-x-70-x-45-mm/4280025'],
+        [2, 45, 90, 3000, 'mr-gardener-kantholz-kiefer-bxl-9-x-300-cm-staerke-45-cm-anV1043595']
+      ], 'Kantholz'],
+      ['Kantholz und Pfosten Douglasie', 'douglasie', 'Auch für draußen.', [
+        [0, 44, 44, 2000, 'latte-gehobelt-2000-x-44-x-44-mm/7200213'],
+        [0, 45, 70, 2000, 'unterkonstruktionsholz-douglasie-45-x-70-x-2000-mm/10520761'],
+        [4, 45, 70, 2000, 'unterkonstruktion-kantholz-45x70x2000-mm-aus-douglasieholz--unbehandelt-110200492'],
+        [0, 45, 70, 3000, 'unterkonstruktionsholz-douglasie-45-x-70-x-3000-mm/10520764'],
+        [0, 70, 70, 2000, 'rahmen-gehobelt-2000-x-70-x-70-mm/7200161'],
+        [4, 70, 70, 2000, 'pfosten-douglasie-70-x-70-x-2000-mm-gehobelt-110200493'],
+        [0, 70, 70, 2500, 'rahmen-gehobelt-2500-x-70-x-70-mm/7200255'],
+        [1, 70, 70, 2500, 'kantholz-douglasie-2500-x-70-x-70-mm/10248908'],
+        [0, 70, 70, 3000, 'rahmen-gehobelt-3000-x-70-x-70-mm/7200219'],
+        [1, 90, 90, 1000, 'pfosten-douglasie-9-x-9-x-100-cm-douglasie/12695013'],
+        [1, 90, 90, 1800, 'pfosten-9x9x180cm-douglasie/10496632'],
+        [1, 90, 90, 1900, 'pfosten-douglasie-9-x-9-x-190-cm-natur/12695014'],
+        [0, 90, 90, 2000, 'rahmen-gehobelt-2000-x-90-x-90-mm/7200162'],
+        [1, 90, 90, 2000, 'pfosten-konsta-9-x-9-x-200-cm-douglasie/5646051'],
+        [2, 90, 90, 2000, 'konstruktionsvollholz-douglasie-lxbxh-200x9x9-cm-anV1509106'],
+        [4, 90, 90, 2000, 'pfosten-douglasie-90-x-90-x-2000-mm-gehobelt-110200495']
+      ], 'Kantholz'],
+      ['Kantholz und Pfosten Lärche', 'laerche', 'Auch für draußen.', [
+        [3, 45, 70, 3000, 'unterkonstruktionsholz-laerche-300-x-7-x-4-5-cm-unbehandelt-0780800409'],
+        [2, 90, 90, 950, 'mr-gardener-pfosten-laerchenholz-bxlxt-9-x-95-x-9-cm-anV1043333'],
+        [1, 90, 90, 1800, 'pfosten-9-x-9-x-180-cm-laerche/6420620'],
+        [2, 90, 90, 1900, 'mr-gardener-pfosten-laerchenholz-bxlxt-9-x-190-x-9-cm-anV1043334']
+      ], 'Kantholz'],
+      ['Kantholz Eiche', 'eiche', '', [
+        [2, 70, 70, 600, 'kantholz-eiche-4-seitig-gehobelt-bxlxh-600-x-70-x-70-mm-anV1169803'],
+        [2, 70, 70, 1200, 'kantholz-eiche-4-seitig-gehobelt-bxlxh-1200-x-70-x-70-mm-anV1169807'],
+        [2, 70, 70, 2400, 'kantholz-eiche-4-seitig-gehobelt-bxlxh-2400-x-70-x-70-mm-anV1169811'],
+        [2, 125, 125, 2000, 'kantholz-eiche-rustikal-2000x125x125-mm-anV1633236']
+      ], 'Kantholz'],
+      ['Pfosten, imprägniert', 'kiefer', 'Kesseldruckimprägniert, für draußen.', [
+        [1, 70, 70, 900, 'gartenland-pfosten-gerade-gekappt-7x7-cm-90-cm-holz-fichte-kiefer-pefc-kdi-7x7x90-cm/12705650'],
+        [1, 70, 70, 1000, 'gartenland-pfosten-gerade-gekappt-7x7-cm-100-cm-holz-fichte-kiefer-pefc-kdi-7x7x100-cm/12705662'],
+        [3, 70, 70, 1200, 'kantholzpfosten-120-cm-70-x-70-mm-kesseldruckimpraegniert-0784250005'],
+        [3, 70, 70, 1600, 'kantholzpfosten-160-cm-70-x-70-mm-kesseldruckimpraegniert-0784250006'],
+        [1, 70, 70, 1800, 'gartenland-pfosten-gerade-gekappt-7x7-cm-180-cm-holz-fichte-kiefer-pefc-kdi-7x7x180-cm/12705658'],
+        [2, 70, 70, 1800, 'mr-gardener-pfosten-kiefernholz-fichtenholz-bxlxt-7-x-180-x-7-cm-anV1043532'],
+        [3, 70, 70, 2000, 'kantholzpfosten-200-cm-70-x-70-mm-kesseldruckimpraegniert-0784250001'],
+        [4, 70, 70, 2000, 'rahmen-pfosten-fichte-70x70x2000-mm-kdi-gruen-110200032'],
+        [1, 70, 70, 2100, 'gartenland-pfosten-gerade-gekappt-7x7-cm-210-cm-holz-fichte-kiefer-pefc-kdi-7x7x210-cm/12705632'],
+        [1, 70, 70, 2400, 'gartenland-pfosten-gerade-gekappt-7x7-cm-240-cm-holz-fichte-kiefer-pefc-kdi-7x7x240-cm/12705639'],
+        [3, 70, 70, 2400, 'kantholzpfosten-kiefer-kesseldruckimpraegniert-240-x-7-x-7-cm-0784250011'],
+        [1, 70, 70, 2700, 'gartenland-pfosten-gerade-gekappt-7x7-cm-270-cm-holz-fichte-kiefer-pefc-kdi-7x7x270-cm/12705651'],
+        [3, 70, 70, 3000, 'kantholzpfosten-300-cm-70-x-70-mm-kesseldruckimpraegniert-0784250002'],
+        [1, 90, 90, 1000, 'gartenland-pfosten-gerade-gekappt-9x9-cm-100-cm-holz-fichte-kiefer-pefc-kdi-9x9x100-cm/12705654'],
+        [3, 90, 90, 1500, 'kantholzpfosten-kiefer-kesseldruckimpraegniert-150-x-9-x-9-cm-0784250013'],
+        [1, 90, 90, 1800, 'gartenland-pfosten-gerade-gekappt-9x9-cm-180-cm-holz-fichte-kiefer-pefc-kdi-9x9x180-cm/12705638'],
+        [0, 90, 90, 2000, 'kantholzpfosten-nadelholz-grau-90-x-90-x-2000-mm/4283278'],
+        [3, 90, 90, 2000, 'kantholzpfosten-200-cm-90-x-90-mm-kesseldruckimpraegniert-0784250003'],
+        [4, 90, 90, 2000, 'rahmen-pfosten-fichte-90x90x2000-mm-kdi-gruen-110200033'],
+        [1, 90, 90, 2100, 'gartenland-pfosten-gerade-gekappt-9x9-cm-210-cm-holz-fichte-kiefer-pefc-kdi-9x9x210-cm/12705634'],
+        [1, 90, 90, 2400, 'holzpfosten-9x9x240cm-kiefer-kantholz/12753734'],
+        [1, 90, 90, 2700, 'gartenland-pfosten-gerade-gekappt-9x9-cm-270-cm-holz-fichte-kiefer-pefc-kdi-9x9x270-cm/12705640'],
+        [3, 90, 90, 3000, 'kantholzpfosten-300-cm-90-x-90-mm-kesseldruckimpraegniert-0784250004']
+      ], 'Pfosten'],
+      ['Balken (KVH) Fichte/Tanne', 'fichte', 'Konstruktionsvollholz: getrocknet, gehobelt, Kanten gefast.', [
+        [2, 40, 60, 2500, 'trimex-konstruktionsholz-laenge-2500-mm-fichte-tanne-anV1120281'],
+        [1, 40, 60, 3000, 'konsta-konstruktionsvollholz-3000-x-60-x-40-mm-fichte-nsi-nicht-sichtbarer-einbau/8465807'],
+        [2, 40, 60, 4000, 'konstruktionsvollholz-fichte-tanne-lxbxh-400x6x4-cm-anV1598491'],
+        [0, 60, 80, 2500, 'konstruktionsholz-fichtetanne-gehobelt-60-x80-x-2500-mm/7350505'],
+        [2, 60, 100, 2500, 'trimex-konstruktionsholz-laenge-2500-mm-fichte-tanne-anV1120282'],
+        [2, 60, 100, 4000, 'konstruktionsholz-gehobelt-und-gefast-lxbxh-400x10x6-cm-anV1598508'],
+        [1, 60, 140, 4000, 'konsta-konstruktionsvollholz-4000-x-140-x-60-mm-fichte-nsi-unbehandelt-nicht-sichtbarer-einbau/8099462'],
+        [2, 80, 100, 2500, 'trimex-konstruktionsholz-laenge-2500-mm-fichte-tanne-anV1120283'],
+        [2, 80, 100, 4000, 'konstruktionsholz-gehobelt-und-gefast-lxbxh-400x10x8-cm-anV1598511'],
+        [2, 80, 120, 2500, 'konstruktionsholz-nsi-fichte-tanne-lxbxh-2500x120x80-mm-anV1598107'],
+        [2, 80, 120, 4000, 'konstruktionsholz-nsi-fichte-tanne-lxbxh-4000x120x80-mm-anV1598105'],
+        [2, 80, 160, 2500, 'trimex-konstruktionsholz-laenge-2500-mm-fichte-tanne-anV1120284'],
+        [2, 80, 160, 4000, 'konstruktionsvollholz-nsi-fichte-tanne-lxbxh-4000x160x80-mm-anV1598435'],
+        [0, 100, 100, 2500, 'konstruktionsholz-fichtetanne-gehobelt-100-x-100-x-2500-mm/7350507']
+      ], 'Balken'],
+      ['Balken (KVH) Kiefer', 'kiefer', 'Konstruktionsvollholz: getrocknet, gehobelt, Kanten gefast.', [
+        [0, 60, 80, 4000, 'konstruktionsvollholz-gehobelt-4000-x-80-x-60-mm/7200055'],
+        [2, 60, 80, 4000, 'binderholz-konstruktionsvollholz-bxl-80-x-4000-mm-kiefer-anV1119693'],
+        [3, 60, 80, 4000, 'konstruktionsvollholz-kvh-kiefer-nsi-400-x-8-cm-60-mm-0780200559'],
+        [0, 60, 100, 3000, 'konstruktionsvollholz-gehobelt-3000-x-100-x-60-mm/7200170'],
+        [2, 60, 100, 3000, 'binderholz-konstruktionsvollholz-bxl-100-x-3000-mm-kiefer-anV1119734'],
+        [3, 60, 100, 3000, 'konstruktionsvollholz-kvh-kiefer-nsi-300-x-10-cm-60-mm-0780200834'],
+        [0, 60, 100, 4000, 'konstruktionsvollholz-gehobelt-4000-x-100-x-60-mm/7200056'],
+        [2, 60, 100, 4000, 'binderholz-konstruktionsvollholz-bxl-100-x-4000-mm-kiefer-anV1119676'],
+        [2, 60, 120, 3000, 'binderholz-konstruktionsvollholz-kiefer-lxbxh-300x12x6-cm-anV1597740'],
+        [0, 60, 120, 4000, 'konstruktionsvollholz-gehobelt-4000-x-120-x-60-mm/7200057'],
+        [2, 60, 120, 4000, 'binderholz-konstruktionsvollholz-bxl-120-x-4000-mm-kiefer-anV1119863'],
+        [2, 60, 120, 6500, 'binderholz-konstruktionsvollholz-bxl-120-x-6500-mm-kiefer-anV1119784'],
+        [2, 60, 140, 4000, 'binderholz-konstruktionsvollholz-bxl-140-x-4000-mm-kiefer-anV1119807'],
+        [3, 60, 140, 4000, 'konstruktionsvollholz-kvh-kiefer-nsi-400-x-14-cm-60-mm-0780201116'],
+        [0, 60, 160, 4000, 'konstruktionsvollholz-gehobelt-4000-x-160-x-60-mm/7200058'],
+        [2, 60, 160, 4000, 'binderholz-konstruktionsvollholz-bxl-160-x-4000-mm-kiefer-anV1119892'],
+        [2, 60, 160, 6500, 'binderholz-konstruktionsvollholz-bxl-160-x-6500-mm-kiefer-anV1119924'],
+        [0, 80, 100, 3000, 'konstruktionsvollholz-gehobelt-3000-x-100-x-80-mm/7200172'],
+        [2, 80, 100, 3000, 'binderholz-konstruktionsvollholz-bxl-100-x-3000-mm-kiefer-anV1119841'],
+        [3, 80, 100, 3000, 'konstruktionsvollholz-kvh-kiefer-nsi-300-x-10-cm-80-mm-0780200835'],
+        [2, 80, 100, 4000, 'binderholz-konstruktionsvollholz-bxl-100-x-4000-mm-kiefer-anV1119854'],
+        [2, 80, 120, 6500, 'binderholz-konstruktionsvollholz-bxl-120-x-6500-mm-kiefer-anV1119829'],
+        [0, 80, 140, 3000, 'konstruktionsvollholz-gehobelt-3000-x-140-x-80-mm/7200173'],
+        [2, 80, 140, 3000, 'binderholz-konstruktionsvollholz-bxl-140-x-3000-mm-kiefer-anV1119732'],
+        [2, 80, 140, 4000, 'binderholz-konstruktionsvollholz-bxl-140-x-4000-mm-kiefer-anV1119949'],
+        [2, 80, 140, 6500, 'binderholz-konstruktionsvollholz-bxl-140-x-6500-mm-kiefer-anV1119818'],
+        [2, 80, 160, 4000, 'binderholz-konstruktionsvollholz-bxl-160-x-4000-mm-kiefer-anV1119782'],
+        [2, 80, 160, 6500, 'binderholz-konstruktionsvollholz-bxl-160-x-6500-mm-kiefer-anV1119785'],
+        [2, 100, 100, 4000, 'binderholz-konstruktionsvollholz-bxl-100-x-4000-mm-kiefer-anV1119933'],
+        [3, 100, 100, 4000, 'konstruktionsvollholz-kvh-kiefer-nsi-400-x-10-cm-100-mm-0780201121'],
+        [2, 100, 100, 6500, 'binderholz-konstruktionsvollholz-bxl-100-x-6500-mm-kiefer-anV1119935'],
+        [2, 100, 160, 6500, 'binderholz-konstruktionsvollholz-bxl-160-x-6500-mm-kiefer-anV1119719'],
+        [2, 120, 120, 4000, 'binderholz-konstruktionsvollholz-bxl-120-x-4000-mm-kiefer-anV1119888'],
+        [3, 120, 120, 4000, 'konstruktionsvollholz-kvh-kiefer-nsi-400-x-12-cm-120-mm-0780201122'],
+        [2, 120, 120, 6500, 'binderholz-konstruktionsvollholz-bxl-120-x-6500-mm-kiefer-anV1119762'],
+        [1, 120, 240, 2000, 'konstruktionsvollholz-kvh-schwelle-maerkische-kiefer-2000-x-240-x-120-mm/12015877']
+      ], 'Balken'],
+      ['Balken (Leimholz) Fichte', 'fichte', 'Brettschichtholz und Leimstollen, verzieht sich kaum.', [
+        [0, 40, 80, 2500, 'leimstollen-duo-lam-gehobelt-2500-x-80-x-40-mm/7200074'],
+        [2, 40, 80, 2500, 'binderholz-leimstollen-bxl-80-x-2500-mm-fichte-anV1119956'],
+        [2, 44, 94, 2500, 'binderholz-rahmenholz-fichte-tanne-bxh-94-x-44-cm-glatt-anV1119788'],
+        [0, 60, 80, 2500, 'leimstollen-duo-lam-gehobelt-2500-x-80-x-60-mm/7200075'],
+        [2, 60, 80, 2500, 'binderholz-leimstollen-bxl-80-x-2500-mm-fichte-anV1119958'],
+        [2, 60, 80, 4000, 'brettschichtholz-fichte-tanne-lxbxh-400x8x6-cm-anV1597528'],
+        [2, 60, 120, 3000, 'brettschichtholz-lxbxh-300x12x6-cm-fichte-tanne-anV1597539'],
+        [2, 60, 120, 4000, 'brettschichtholz-lxbxh-400x12x6-cm-fichte-tanne-anV1597975'],
+        [0, 80, 80, 2500, 'leimstollen-duo-lam-gehobelt-2500-x-80-x-80-mm/7200076'],
+        [2, 80, 80, 2500, 'brettschichtholz-fichtenholz-staerke-8-cm-anV1120287'],
+        [2, 80, 80, 4000, 'brettschichtholz-fichte-tanne-lxbxh-400x8x8-cm-anV1597527'],
+        [2, 80, 100, 3000, 'brettschichtholz-fichte-tanne-lxbxh-300x10x8-cm-anV1597545'],
+        [2, 80, 100, 4000, 'brettschichtholz-fichte-tanne-lxbxh-400x10x8-cm-anV1597544'],
+        [2, 80, 120, 2500, 'brettschichtholz-fichtenholz-staerke-8-cm-anV1120288'],
+        [1, 80, 120, 3000, 'brettschichtholz-3000-x-120-x-80-mm-fichte/1006833'],
+        [2, 80, 120, 3000, 'brettschichtholz-fichte-tanne-lxbxh-300x12x8-cm-anV1597932'],
+        [2, 80, 120, 4000, 'brettschichtholz-fichte-tanne-lxbxh-400x12x8-cm-anV1598380'],
+        [2, 80, 160, 2500, 'brettschichtholz-fichtenholz-staerke-8-cm-anV1120289'],
+        [2, 80, 160, 3000, 'brettschichtholz-lxbxh-300x16x8-cm-fichte-tanne-anV1598076'],
+        [2, 80, 160, 4000, 'brettschichtholz-lxbxh-400x16x8-cm-fichte-tanne-anV1598078'],
+        [2, 100, 100, 3000, 'brettschichtholz-lxbxh-300x10x10-cm-fichte-tanne-anV1598092'],
+        [2, 100, 100, 4000, 'brettschichtholz-lxbxh-400x10x10-cm-fichte-tanne-anV1598097'],
+        [2, 100, 120, 3000, 'brettschichtholz-lxbxh-300x12x10-cm-fichte-tanne-anV1598100'],
+        [2, 100, 120, 4000, 'brettschichtholz-lxbxh-400x12x10-cm-fichte-tanne-anV1598075'],
+        [0, 120, 120, 2500, 'leimstollen-fichtetanne-gehobelt-120-x-120-x-2500-mm/7350506']
+      ], 'Balken'],
+      ['Balken (Leimholz) Kiefer', 'kiefer', 'Leimstollen, verzieht sich kaum.', [
+        [2, 60, 80, 2500, 'binderholz-duo-konstruktionsholz-kiefernholz-bxl-8-x-250-cm-anV1119695'],
+        [2, 60, 100, 2500, 'binderholz-duo-konstruktionsholz-kiefernholz-bxl-10-x-250-cm-anV1119899'],
+        [2, 60, 120, 2500, 'binderholz-duo-konstruktionsholz-kiefernholz-bxl-12-x-250-cm-anV1119894'],
+        [2, 80, 80, 2500, 'binderholz-duo-konstruktionsholz-kiefernholz-bxl-8-x-250-cm-anV1119893']
+      ], 'Balken'],
+      ['Balken Altholz', 'fichte', 'Alte Balken, Maße können abweichen.', [
+        [3, 100, 140, 2000, 'altholzbalken-nadelholz-200-x-10-x-14-cm-0780850027'],
+        [3, 100, 140, 2500, 'altholzbalken-nadelholz-250-x-10-x-14-cm-0780850018'],
+        [0, 120, 120, 700, 'altholzsparren-fichte-kiefer-tannenholz-braun-70-x-12-x-12-cm/7350423'],
+        [0, 120, 120, 1600, 'altholzsparren-fichte-kiefer-tannenholz-braun-160-x-12-x-12-cm/7350425']
+      ], 'Balken']
     ]
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
 <script>
-/* Bretter aus dem Baumarkt: Auswahl nach Markt und Sorte, mit Link zum Artikel. Die Daten stehen in brettliste.js. */
+/* Holz aus dem Baumarkt (Bretter, Latten, Kanthölzer, Balken): Auswahl nach Markt und Sorte, mit Link zum Artikel. Die Daten stehen in brettliste.js. */
 (function (W) {
   'use strict';
   const Z3 = W.Z3, BM = Z3.Baumarkt = {}, L = Z3.Brettliste;
   BM.stand = L.stand;
   BM.maerkte = L.maerkte.map(m => m[0]);
   const url = a => L.maerkte[a[0]][1] + a[4] + L.maerkte[a[0]][2];
-  /* {name, holz, text, masse: [[Dicke, Breite, [{l, links: [{markt, url}]}]]]}; markt −1 = alle Märkte */
-  const baue = markt => L.sorten.map(([name, holz, text, art]) => {
+  /* {name, holz, text, art, masse: [[Dicke, Breite, [{l, links: [{markt, url}]}]]]}; markt −1 = alle Märkte */
+  const baue = markt => L.sorten.map(([name, holz, text, artikel, art = 'Brett']) => {
     const masse = [];
-    for (const a of art) {
+    for (const a of artikel) {
       if (markt >= 0 && a[0] !== markt) continue;
       let z = masse[masse.length - 1]; if (!z || z[0] !== a[1] || z[1] !== a[2]) masse.push(z = [a[1], a[2], []]);
       let x = z[2][z[2].length - 1]; if (!x || x.l !== a[3]) z[2].push(x = { l: a[3], links: [] });
       x.links.push({ markt: BM.maerkte[a[0]], url: url(a) });
     }
-    return { name, holz, text, masse };
+    return { name, holz, text, art, masse };
   }).filter(s => s.masse.length);
   const fertig = {};
   BM.sorten = (markt = -1) => fertig[markt] || (fertig[markt] = baue(markt));
+  const GRUPPEN = [['Bretter', ['Brett']], ['Latten', ['Latte']], ['Kanthölzer und Pfosten', ['Kantholz', 'Pfosten']], ['Balken', ['Balken']]];
   const LAGEN = [['hz_brett', 'liegend'], ['hz_brettk', 'hochkant'], ['hz_bretts', 'stehend']];
   BM.lagen = LAGEN;
   /* Knöpfe liegend / hochkant / stehend */
@@ -4833,8 +5190,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
     const app = Z3.app, O = Z3.Oberflaeche, el = O.el, f = v => app.format(v), eh = (f(1000).match(/[a-zA-Z]+$/) || [''])[0], z = v => f(v).replace(/\s*[a-zA-Z]+$/, '');
     let markt = BM.maerkte.indexOf(app.einst.markt), offen = null;
     const laden = el('select.feld', { 'aria-label': 'Baumarkt', onchange: e => { markt = +e.target.value; app.setzeEinst({ markt: BM.maerkte[markt] || '' }); sortenListe(); zeig(); } }, [el('option', { value: -1, text: 'Alle Märkte' }), ...BM.maerkte.map((n, i) => el('option', { value: i, text: n }))]); laden.value = String(markt);
-    const wahl = el('select.feld', { 'aria-label': 'Brettsorte', onchange: e => { sorte = e.target.value; zeig(); } });
-    const sortenListe = () => { const s = BM.sorten(markt); if (!s.some(x => x.name === sorte)) sorte = s[0].name; wahl.replaceChildren(...s.map(x => el('option', { value: x.name, text: x.name }))); wahl.value = sorte; };
+    const wahl = el('select.feld', { 'aria-label': 'Holzsorte', onchange: e => { sorte = e.target.value; zeig(); } });
+    const sortenListe = () => { const s = BM.sorten(markt); if (!s.some(x => x.name === sorte)) sorte = s[0].name; wahl.replaceChildren(...GRUPPEN.map(([n, a]) => el('optgroup', { label: n }, s.filter(x => a.includes(x.art)).map(x => el('option', { value: x.name, text: x.name })))).filter(g => g.children.length)); wahl.value = sorte; };
     const arten = el('div.bm-l.bm-a'), liste = el('div.bm-t'), text = el('p', { stil: { margin: '4px 0 6px' } });
     const zeig = () => { const s = BM.sorten(markt).find(x => x.name === sorte); text.textContent = s.text; text.hidden = !s.text; offen = null;
       arten.replaceChildren(...BM.lageKnoepfe(lage, id => { lage = id; O.setzeLage(id); zeig(); }));
@@ -4847,9 +5204,9 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
             const zu = offen && offen.k === auf; if (offen) { offen.m.hidden = true; offen.k.setAttribute('aria-expanded', 'false'); offen = null; } if (zu) return;
             mehr.replaceChildren(el('span.bm-i', { text: z(x.l) + ' ' + eh + ' bei' }), ...x.links.map(k => verweis(k, true, was))); mehr.hidden = false; auf.setAttribute('aria-expanded', 'true'); offen = { k: auf, m: mehr };
           } }, el('i', { text: String(x.links.length) }), Z3.symbol('extern', 15));
-          return el('span.bm-p', null, el('button.chip', { text: z(x.l), 'aria-label': 'Brett ' + was + ' einsetzen', onclick: () => { D.zu(null); waehle({ id: lage, holz: s.holz, werte: { l: x.l, b, d } }); } }), auf); })), mehr)); })); };
+          return el('span.bm-p', null, el('button.chip', { text: z(x.l), 'aria-label': s.art + ' ' + was + ' einsetzen', onclick: () => { D.zu(null); waehle({ id: lage, holz: s.holz, werte: Object.assign({ l: x.l, b, d }, s.art !== 'Brett' && { name: s.art }) }); } }), auf); })), mehr)); })); };
     const zeile = (n, k) => el('label.fl', null, el('span.n', { text: n }), k);
-    const D = O.fenster({ titel: 'Bretter aus dem Baumarkt', art: 'mittel' }, el('div.di', null, zeile('Markt', laden), zeile('Sorte', wahl), el('div.fl', null, el('span.n', { text: 'Lage' }), arten), text, el('div.bm-z.bm-k', null, el('span', { text: 'Dicke × Breite' + (eh && ' in ' + eh) }), el('span', { text: 'Länge' + (eh && ' in ' + eh) + ' antippen, Pfeil öffnet den Artikel' })), liste, el('p.bm-f', { text: 'Maße laut Internetseiten der Märkte, Stand ' + BM.stand + '. Nicht jede Filiale hat alles vorrätig.' })));
+    const D = O.fenster({ titel: 'Holz aus dem Baumarkt', art: 'mittel' }, el('div.di', null, zeile('Markt', laden), zeile('Sorte', wahl), el('div.fl', null, el('span.n', { text: 'Lage' }), arten), text, el('div.bm-z.bm-k', null, el('span', { text: 'Dicke × Breite' + (eh && ' in ' + eh) }), el('span', { text: 'Länge' + (eh && ' in ' + eh) + ' antippen, Pfeil öffnet den Artikel' })), liste, el('p.bm-f', { text: 'Maße laut Internetseiten der Märkte, Stand ' + BM.stand + '. Nicht jede Filiale hat alles vorrätig.' })));
     sortenListe(); zeig();
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -6239,7 +6596,7 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   /* --- Bauteile --- */
   let bGr = lies('z3_btgr2', ''), bSuche = '', bAkt = null; const bWerte = {}, eigenBild = new Map();
   const einsetzen = (t, w) => { bAkt = t; if (t.def) ruf('werkzeug', 'einsetzen', { def: t.def, name: t.name, haftet: t.haftet || 'boden' }); else ruf('werkzeug', 'einsetzen', B.beschreibung(t, w)); optionen(); };
-  /* Brett mit Baumarktmaß: Holzart mitnehmen und gleich zum Einsetzen bereit */
+  /* Brett, Latte oder Balken mit Baumarktmaß: Holzart mitnehmen und gleich zum Einsetzen bereit */
   /* Lage eines Bretts, das gerade eingesetzt wird: umschalten behält die Maße */
   O.lage = () => bAkt && Z3.Baumarkt.lagen.some(x => x[0] === bAkt.id) ? bAkt.id : '';
   O.setzeLage = id => { const t = B.bauteile.find(x => x.id === id); if (!t || !O.lage() || t === bAkt) return; bWerte[id] = Object.assign({}, bWerte[bAkt.id] || B.vorgabe(bAkt)); einsetzen(t, bWerte[id]); neu('bauteile'); };
@@ -6248,8 +6605,8 @@ void main() { vec2 f = max(fwidth(vG), vec2(1e-6)); float m = max(max(f.x, f.y),
   const grad = f => !/Stufen|°/.test(f[0]);
   abschnitt('bauteile', 'Teile hinzufügen', 'bauteile', e => {
     e.textContent = ''; const su = el('input.feld', { type: 'text', placeholder: 'Bauteil suchen', value: bSuche, autocomplete: 'off', stil: { marginBottom: '8px' } }); if (!voll()) { su.hidden = true; bSuche = ''; } su.addEventListener('keydown', imFeld); su.addEventListener('input', () => { bSuche = su.value; liste(); }); e.append(su);
-    const gr = voll() ? [...B.gruppen, 'Im Modell'] : [B.gruppen[0]]; if (!gr.includes(bGr)) bGr = gr[0]; const ch = el('div.chips', null, gr.map(g => el('button.chip' + (g === bGr ? '.an' : ''), { text: g, onclick: () => { bGr = g; bSuche = ''; merk('z3_btgr2', g); neu('bauteile'); } }))), ab = ch.children[gr.indexOf(bGr)], mas = el('div'), g = el('div.gitter.gross'); if (!voll()) { ch.hidden = true; const h = el('select.feld', { 'aria-label': 'Holzart', onchange: ev => { ruf('setzeEinst', { holz: ev.target.value }); ev.target.blur(); } }, Z3.Holz.HOLZ.map(([v, n]) => el('option', { value: v, text: n }))); h.value = (app.einst || {}).holz || 'fichte'; e.append(el('div.fl', null, el('span.n', { text: 'Holzart' }), h), el('p.leer', { text: 'Teil antippen, dann in die Zeichnung tippen.', stil: { margin: '2px 0 8px', padding: 0, textAlign: 'left' } }), el('button.kn', { text: 'Bretter aus dem Baumarkt …', stil: { width: '100%', margin: '0 0 10px' }, onclick: () => Z3.Baumarkt.fenster(baumarkt) }), el('button.kn', { text: 'Schrauben, Winkel und mehr …', stil: { width: '100%', margin: '0 0 10px' }, onclick: () => Z3.Verbinder.fenster() })); } e.append(ch, mas, g); if (ab) ch.scrollLeft = ab.offsetLeft - 90;
-    const masse = () => { mas.textContent = ''; teilMal = null; const t = bAkt; if (!t || !t.felder || !Object.keys(t.felder).length) return; const w = bWerte[t.id] = bWerte[t.id] || B.vorgabe(t), k = el('div.masse', null, el('div.titel', { text: t.name })); if (O.lage()) k.append(el('div.chips', { 'aria-label': 'Lage' }, Z3.Baumarkt.lageKnoepfe(t.id, O.setzeLage))); let akt = '', live = null;
+    const gr = voll() ? [...B.gruppen, 'Im Modell'] : [B.gruppen[0]]; if (!gr.includes(bGr)) bGr = gr[0]; const ch = el('div.chips', null, gr.map(g => el('button.chip' + (g === bGr ? '.an' : ''), { text: g, onclick: () => { bGr = g; bSuche = ''; merk('z3_btgr2', g); neu('bauteile'); } }))), ab = ch.children[gr.indexOf(bGr)], mas = el('div'), g = el('div.gitter.gross'); if (!voll()) { ch.hidden = true; const h = el('select.feld', { 'aria-label': 'Holzart', onchange: ev => { ruf('setzeEinst', { holz: ev.target.value }); ev.target.blur(); } }, Z3.Holz.HOLZ.map(([v, n]) => el('option', { value: v, text: n }))); h.value = (app.einst || {}).holz || 'fichte'; e.append(el('div.fl', null, el('span.n', { text: 'Holzart' }), h), el('p.leer', { text: 'Teil antippen, dann in die Zeichnung tippen.', stil: { margin: '2px 0 8px', padding: 0, textAlign: 'left' } }), el('button.kn', { text: 'Holz aus dem Baumarkt …', stil: { width: '100%', margin: '0 0 10px' }, onclick: () => Z3.Baumarkt.fenster(baumarkt) }), el('button.kn', { text: 'Schrauben, Winkel und mehr …', stil: { width: '100%', margin: '0 0 10px' }, onclick: () => Z3.Verbinder.fenster() })); } e.append(ch, mas, g); if (ab) ch.scrollLeft = ab.offsetLeft - 90;
+    const masse = () => { mas.textContent = ''; teilMal = null; const t = bAkt; if (!t || !t.felder || !Object.keys(t.felder).length) return; const w = bWerte[t.id] = bWerte[t.id] || B.vorgabe(t), k = el('div.masse', null, el('div.titel', { text: w.name ? t.name.replace('Brett', w.name) : t.name })); if (O.lage()) k.append(el('div.chips', { 'aria-label': 'Lage' }, Z3.Baumarkt.lageKnoepfe(t.id, O.setzeLage))); let akt = '', live = null;
       const zeig = () => { const q = new Z3.Modell(), z = Object.assign({}, w, live), a = B.beschreibung(t, z); let u; try { u = a.bauteil(q); } catch (x) { return; } if (!q.defs.has(u.id)) q.defs.set(u.id, u); q.wurzel.kinder = [{ id: 1, def: u.id, m: Z3.M.eins(), mat: a.mat ? a.mat(q) : 0 }]; const g = q.grenzen(); if (!g) return; const frei = [0, 1, 2], l = []; for (const s in t.felder) { if (!grad(t.felder[s])) continue; const i = frei.findIndex(c => Math.abs(g.max[c] - g.min[c] - z[s]) < .05); if (i >= 0) l.push({ a: frei.splice(i, 1)[0], s, t: (/durchm/i.test(t.felder[s][0]) ? '⌀ ' : '') + app.format(z[s]) }); } teilM.zeige({ key: t.id, mo: q, kasten: g, m: Z3.M.eins(), masse: l, akt }); };
       for (const s in t.felder) { const f = t.felder[s], l = grad(f), tx = v => l && app.format ? app.format(v) : String(v), i = textFeld(tx(w[s]), v => { let z = l ? ruf('lese', v) : parseFloat(String(v).replace(',', '.')); if (z == null || !isFinite(z)) { i.value = tx(w[s]); return; } z = Math.min(f[3], Math.max(f[2], z)); i.value = tx(z); w[s] = z; live = null; einsetzen(t, w); zeig(); }, { inputMode: 'decimal', live: v => { const z = l ? ruf('lese', v) : parseFloat(String(v).replace(',', '.')); if (!(z > 0)) return; live = { [s]: Math.min(f[3], Math.max(f[2], z)) }; zeig(); }, onfocus: () => { akt = s; zeig(); }, onblur: () => { akt = ''; live = null; zeig(); } }); k.append(el('label.fl', null, el('span.n', { text: f[0] }), i)); } mas.append(k); if (!teilM) teilM = new Z3.Klein(); k.children[0].after(teilM.el); teilMal = zeig; zeig(); };
     const liste = () => { g.textContent = ''; const s = bSuche.trim().toLowerCase(), k = (name, an2, fn, bildFn) => { const b = el('span.b'); g.append(el('button.kachel' + (an2 ? '.an' : ''), { onclick: fn, title: name }, b, el('span.t', { text: name }))); spaeter(() => { if (!b.isConnected) return; const u = bildFn(); if (u) b.style.backgroundImage = 'url(' + u + ')'; }); };
