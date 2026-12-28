@@ -37,7 +37,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .topbar span{font-weight:700;font-size:1.05rem;color:var(--muted)}
 main{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .sp{display:flex;flex-direction:column;gap:16px;min-width:0}
-@media (min-width:940px){main{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}main{grid-template-rows:auto auto 1fr}main>h1{grid-column:1/-1}#ein{grid-column:1;grid-row:2/4}#drei{grid-column:2;grid-row:2}#aus{grid-column:2;grid-row:3}}
+@media (min-width:940px){main{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}main{grid-template-rows:auto 1fr}#ein{grid-column:1;grid-row:1/3}#drei{grid-column:2;grid-row:1}#aus{grid-column:2;grid-row:2}}
 h1{font-size:2rem;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.15}
 h1 small{display:block;font-size:.9rem;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:4px}
 h2{font-size:1.25rem;font-weight:700;margin:0;letter-spacing:-.01em}
@@ -98,6 +98,10 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 #griffe button svg{display:block;width:46px;height:46px;pointer-events:none;overflow:visible}
 #griffe button.blau{color:#1f6fd6}
 #wahl3{display:flex;flex-direction:column;gap:12px}#wahl3 .chips{display:flex;flex-wrap:wrap;gap:8px}#wahl3 .big{color:#fff}#wahl3 .chips button{padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;min-width:46px;min-height:46px;font-weight:700;font-size:1rem}
+main>h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rund{position:absolute;bottom:8px;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--base) 80%,transparent);color:var(--fg);display:grid;place-items:center}#undo3{left:8px}#gross{right:8px}.rund:disabled{opacity:.35}
+.drei3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.drei3 .mini{align-self:auto;padding:6px 4px;font-size:.9rem}
+@media screen{body:not([data-s3="3"]) #blick,body:not([data-s3="3"]) #a2,body[data-s3="1"] #aus,body:not([data-s3="2"]) .leiste,body:not([data-s3="2"]) #mehr3,body[data-s3="3"] #undo3{display:none!important}}
 #bild3{display:block;width:100%;height:100%;border-radius:16px;touch-action:none;cursor:grab;background:linear-gradient(var(--well),transparent)}
 @media (max-width:939px){#buehne{height:340px}}
 #drei.gross{position:fixed;inset:0;z-index:20;border-radius:0;background:var(--base);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 12px)}
@@ -132,19 +136,20 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 <header class="topbar"><div><a href="../#entwurf" id="zurueck"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Entwurf</a><span>Fliesenplaner</span></div></header>
 <main>
   <h1>Fliesenplaner<small>Raum in 3D zeichnen, Fliesen an den Wänden einstellen, Stückzahl und Verlegeplan ablesen</small></h1>
-  <section class="panel" id="drei"><div class="kopf"><h2>3D-Ansicht</h2><button type="button" class="mini nichtdruck" id="gross">Vollbild</button></div>
+  <section class="panel" id="drei">
     <div class="seg haupt nichtdruck" id="schritt"><button type="button" data-s3="1">1. Raum</button><button type="button" data-s3="2">2. Fliesen</button><button type="button" data-s3="3">Ansehen</button></div>
-    <div id="buehne"><canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas><svg id="linien" class="nichtdruck" aria-hidden="true"></svg><div id="griffe" class="nichtdruck"></div></div>
+    <div id="buehne"><canvas id="bild3" role="img" aria-label="Raum in 3D mit Fliesen, mit Finger oder Maus drehbar"></canvas><svg id="linien" class="nichtdruck" aria-hidden="true"></svg><div id="griffe" class="nichtdruck"></div>
+      <button type="button" class="rund nichtdruck" id="undo3" aria-label="Rückgängig"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button type="button" class="rund nichtdruck" id="gross" aria-label="Vollbild"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <div id="wahl3" class="nichtdruck" hidden></div>
     <div class="seg nichtdruck" id="blick"><button type="button" data-b="schraeg">Schräg</button><button type="button" data-b="oben">Von oben</button><button type="button" data-b="innen">Im Raum</button></div>
-    <div class="farben nichtdruck" id="farben"></div>
-    <div class="row nichtdruck" id="fotos"></div><p class="hint nichtdruck" id="fmsg" role="status"></p>
+    <details id="mehr3" class="nichtdruck"><summary>Farben und Fotos der Fliesen</summary><div><div class="farben" id="farben"></div><div class="row" id="fotos"></div><p class="hint" id="fmsg" role="status"></p></div></details>
     <label class="check nichtdruck"><input type="checkbox" id="zeigS">Zugeschnittene Fliesen markieren</label>
     <p class="hint nichtdruck" id="hin3">Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.</p></section>
   <div class="sp" id="ein"></div>
   <div class="sp" id="aus"><div class="sp" id="a1"></div>
   <div class="sp" id="a2"></div>
-  <p class="hint nichtdruck">Fassung 7 vom 28.12.2026: Raum in 3D zeichnen, danach Höhe und Breite der Fliesen an jeder Wand einstellen</p></div>
+  <p class="hint nichtdruck">Fassung 8 vom 28.12.2026: Raum in 3D zeichnen, danach Höhe und Breite der Fliesen an jeder Wand einstellen</p></div>
 </main>
 <button type="button" class="leiste" id="leiste"><b id="lz"></b><span>Plan ansehen</span></button>
 <div id="zuschnitt" role="dialog" aria-modal="true" aria-label="Foto zuschneiden" hidden><h2>Fliese auf dem Foto markieren</h2><p class="hint">Zieh die vier Punkte auf die Ecken einer einzelnen Fliese. Ist auf dem Bild nur die Fliese zu sehen, kannst du direkt übernehmen.</p>
@@ -312,7 +317,7 @@ const eckpunkte = r => ecken(r).map(p => [p[0] / 100, p[1] / 100]);
 function wandAufbau(r) {
   const W = waende(r), E = eckpunkte(r), n = W.length, out = [], boden = [], HV = Math.max(r.RH > 0 ? r.RH : 250, ...W.filter(w => w.w.an).map(w => w.h), ...W.flatMap(w => w.w.vor.map(v => v.h))) * 10, stumpf = i => { const a = E[(i + n - 1) % n], b = E[i], c = E[(i + 1) % n]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < 0; },   /* Ecke steht in den Raum */
     sinus = i => { const a = E[(i + n - 1) % n], b = E[i], c = E[(i + 1) % n], u = lang(a, b) * lang(b, c) || 1; return Math.max(.2, Math.abs(((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / u)); };
-  /* Dachschrägen: Höhe an der Wand kh, steigt über die Tiefe t bis zur Raumhöhe; alles in mm */
+  /* Dachschrägen: Höhe an der Wand kh, steigt über die Tiefe t bis zur Deckenhöhe; alles in mm */
   const dach = (r.dach || []).map(d => { const i = W.findIndex(w => w.k === d.w); if (i < 0 || !(d.t > 0) || !(d.kh >= 0) || d.kh * 10 >= HV) return null; const a = E[i], b = E[(i + 1) % n], l = lang(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], g = (HV - d.kh * 10) / (d.t * 10);
     return { i, an: d.an, kh: d.kh * 10, t: d.t * 10, g, u, a, hoch: p => d.kh * 10 + g * 1000 * (-(p[0] - a[0]) * u[1] + (p[1] - a[1]) * u[0]) }; }).filter(Boolean)
   const vor = W.map(w => w.w.vor.filter(v => v.b > 0 && v.h > 0 && v.t > 0).map(v => { const x0 = Math.max(0, v.x) * 10, x1 = Math.min(w.b, v.x + v.b) * 10; return { x: x0, b: x1 - x0, h: v.h * 10, t: v.t * 10, oben: v.oben !== false, name: v.name || 'Vorwand', raus: v.x < 0 || v.x + v.b > w.b + .05 }; }).filter(v => v.b > 0));
@@ -376,29 +381,35 @@ const seg = (p, v, opt, cls = '') => `<div class="seg ${cls}">${opt.map(([k, t])
 function maleEin() {
   const r = R(), t = S.teil, d = r[t], f = d.fl, frei = Fliesen.frei(f), offen = [...document.querySelectorAll('#ein details[open]')].map(x => x.dataset.d);
   const richt = Fliesen.gemischt(f) ? [['laengs', 'gerade'], ['diag', 'diagonal']] : [['laengs', 'längs'], ['quer', 'quer'], ['diag', 'diagonal']];
-  let h = `<section class="panel"><div class="row">${S.raeume.length > 1 ? wahl('Raum', 'S.akt', S.akt, S.raeume.map(x => [x.id, esc(x.name || 'Ohne Namen')])) : ''}${feld('Name', 'name', r.name, '', 't')}</div>
-    <div class="seg"><button type="button" data-tu="raumNeu">+ Raum</button><button type="button" data-tu="raumKopie">Kopieren</button><button type="button" class="del" data-tu="raumWeg">Löschen</button></div></section>
-  <section class="panel"><h2>Raummaße</h2><div class="formen seg">${[['r', 'Rechteck'], ['l', 'L-Form'], ['s', 'Schritt für Schritt'], ['f', 'Selbst ziehen']].map(([k, n]) => `<button type="button" ${k === 's' ? 'data-tu="assi"' : `data-form="${k}"`} aria-pressed="${k === (Assi.an() ? 's' : r.form)}">${n}</button>`).join('')}</div>
-    ${Assi.an() ? Assi.bau() + '</section>' : `
+  const s3 = r.s3 || 2; document.body.dataset.s3 = s3; document.querySelectorAll('#schritt button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s3 === s3));
+  /* Räume und Sicherung: in jedem Schritt da, aber zugeklappt */
+  const verwalten = `<section class="panel"><details data-d="raum"><summary>${esc(r.name || 'Raum')}: umbenennen, neuer Raum, sichern</summary><div><div class="row">${S.raeume.length > 1 ? wahl('Raum', 'S.akt', S.akt, S.raeume.map(x => [x.id, esc(x.name || 'Ohne Namen')])) : ''}${feld('Name', 'name', r.name, '', 't')}</div>
+    <div class="seg"><button type="button" data-tu="raumNeu">+ Raum</button><button type="button" data-tu="raumKopie">Kopieren</button><button type="button" class="del" data-tu="raumWeg">Löschen</button></div>
+    <p class="hint">Die Räume liegen nur in diesem Browser auf diesem Gerät. Als Datei kannst du sie in deinen Projektordner legen oder auf ein anderes Gerät mitnehmen.</p>
+    <div class="seg"><button type="button" data-tu="sichern">Als Datei sichern</button><button type="button" data-tu="lesen">Datei einlesen</button></div><p class="hint" id="msg" role="status"></p></div></details></section>`;
+  let h = '';
+  if (s3 === 1) h = `
+  <section class="panel"><details data-d="masse"><summary>Maße ohne 3D eingeben</summary><div><div class="formen seg">${[['r', 'Rechteck'], ['l', 'L-Form'], ['s', 'Schritt für Schritt'], ['f', 'Selbst ziehen']].map(([k, n]) => `<button type="button" ${k === 's' ? 'data-tu="assi"' : `data-form="${k}"`} aria-pressed="${k === (Assi.an() ? 's' : r.form)}">${n}</button>`).join('')}</div>
+    ${Assi.an() ? Assi.bau() + '</div></details></section>' : `
     ${r.form === 'f' ? `<svg id="zei" role="img" aria-label="Grundriss zum Ziehen"></svg><p class="hint">Punkte verschieben Ecken, Linien verschieben ganze Wände. Tippe auf ein Plus für eine neue Ecke.</p><div id="eck"></div>
       <details data-d="laengen"><summary>Wandlängen genau eingeben</summary><div><div class="row">${waende(r).map((w, i) => feld('Wand ' + w.k, 'len.' + i, w.b, 'cm')).join('')}</div><p class="hint">Mit Enter oder einem Tipp daneben übernehmen.</p></div></details>` : `<div class="row">${feld('Länge', 'L', r.L, 'cm')}${feld('Breite', 'B', r.B, 'cm')}</div>`}
     ${r.form === 'l' ? `<p class="hint">Fehlende Ecke, im Plan oben rechts:</p><div class="row">${feld('Länge', 'nL', r.nL, 'cm')}${feld('Breite', 'nB', r.nB, 'cm')}</div>` : ''}
-    <div class="row">${feld('Raumhöhe', 'RH', r.RH, 'cm')}</div>
-    ${r.dach.map((d, i) => `<div class="karte"><h3>Dachschräge</h3><div class="row">${wahl('An Wand', `dach.${i}.w`, d.w, waende(r).map(w => [w.k, 'Wand ' + w.k]))}${feld('Höhe an der Wand', `dach.${i}.kh`, d.kh, 'cm')}${feld('Tiefe in den Raum', `dach.${i}.t`, d.t, 'cm')}</div><p class="hint">Die Schräge steigt über diese Tiefe bis zur Raumhöhe an, waagerecht am Boden gemessen.</p>${haken('Schräge mitfliesen (bei Wände)', `dach.${i}.an`, d.an)}<button type="button" class="mini del" data-weg="dach" data-i="${i}">Entfernen</button></div>`).join('')}
-    <button type="button" class="mini" data-tu="dachNeu">+ Dachschräge</button></section>`}
-  ${seg('S.teil', t, [['boden', 'Boden'], ['wand', 'Wände']], 'haupt')}`;
-  if (t === 'boden') h += `<section class="panel"><h2>Nicht gefliest</h2><p class="hint">Zum Beispiel Duschwanne, Säule oder Podest. Maße ab der linken und der oberen Kante im Plan.</p>
+    <div class="row">${feld('Deckenhöhe', 'RH', r.RH, 'cm')}</div>
+    ${r.dach.map((d, i) => `<div class="karte"><h3>Dachschräge</h3><div class="row">${wahl('An Wand', `dach.${i}.w`, d.w, waende(r).map(w => [w.k, 'Wand ' + w.k]))}${feld('Höhe an der Wand', `dach.${i}.kh`, d.kh, 'cm')}${feld('Tiefe in den Raum', `dach.${i}.t`, d.t, 'cm')}</div><p class="hint">Die Schräge steigt über diese Tiefe bis zur Deckenhöhe an, waagerecht am Boden gemessen.</p>${haken('Schräge mitfliesen (bei Wände)', `dach.${i}.an`, d.an)}<button type="button" class="mini del" data-weg="dach" data-i="${i}">Entfernen</button></div>`).join('')}
+    <button type="button" class="mini" data-tu="dachNeu">+ Dachschräge</button></div></details></section>`}`;
+  let zusatz = '';
+  if (t === 'boden') zusatz = `<section class="panel"><h2>Nicht gefliest</h2><p class="hint">Zum Beispiel Duschwanne, Säule oder Podest. Maße ab der linken und der oberen Kante im Plan.</p>
     ${d.aus.map((a, i) => `<div class="karte">${feld('Bezeichnung', `boden.aus.${i}.name`, a.name, '', 't')}<div class="row">${feld('Länge', `boden.aus.${i}.b`, a.b, 'cm')}${feld('Breite', `boden.aus.${i}.h`, a.h, 'cm')}${feld('Von links', `boden.aus.${i}.x`, a.x, 'cm')}${feld('Von oben', `boden.aus.${i}.y`, a.y, 'cm')}</div><button type="button" class="mini del" data-weg="boden.aus" data-i="${i}">Entfernen</button></div>`).join('')}
     <button type="button" class="mini" data-tu="ausNeu">+ Aussparung</button></section>`;
-  else h += `<section class="panel"><h2>Wände</h2>${feld('Fliesenhöhe', 'H', r.H, 'cm')}<p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen. „Von links“ gilt mit Blick auf die Wand. Bei Laibungstiefe 0 wird die Laibung nicht gefliest.</p>
+  else zusatz = `<section class="panel"><details data-d="liste"><summary>Alle Wände als Liste</summary><div>${feld('Fliesenhöhe', 'H', r.H, 'cm')}<p class="hint">Buchstaben im Uhrzeigersinn, A ist im Bodenplan oben. Die Breite kommt aus den Raummaßen. „Von links“ gilt mit Blick auf die Wand. Bei Laibungstiefe 0 wird die Laibung nicht gefliest.</p>
     ${waende(r).map(w => `<div class="karte"><div class="kopf">${haken(w.name, `wand.lst.${w.k}.an`, w.w.an, true)}<span>${fmt(w.b)} cm</span></div>${w.w.an ? `${feld('Andere Höhe (0 = wie oben)', `wand.lst.${w.k}.h`, w.w.h, 'cm')}<div class="row">${feld('Breite (0 = ganze)', `wand.lst.${w.k}.fb`, w.w.fb, 'cm')}${feld('Von links', `wand.lst.${w.k}.fx`, w.w.fx, 'cm')}${feld('Ab Boden', `wand.lst.${w.k}.fy`, w.w.fy, 'cm')}</div>
       ${w.w.off.map((o, i) => { const p = `wand.lst.${w.k}.off`; return `<div class="karte">${feld('Öffnung', `${p}.${i}.name`, o.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, o.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, o.h, 'cm')}${feld('Von links', `${p}.${i}.x`, o.x, 'cm')}${feld('Vom Boden', `${p}.${i}.y`, o.y, 'cm')}${feld(o.art === 'n' ? 'Tiefe' : 'Laibungstiefe', `${p}.${i}.t`, o.t || 0, 'cm')}</div>${o.art === 'f' ? haken('Fensterbank mitfliesen', `${p}.${i}.bank`, o.bank) : ''}<button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
       ${w.w.vor.map((v, i) => { const p = `wand.lst.${w.k}.vor`; return `<div class="karte">${feld('Vorwand', `${p}.${i}.name`, v.name, '', 't')}<div class="row">${feld('Breite', `${p}.${i}.b`, v.b, 'cm')}${feld('Höhe', `${p}.${i}.h`, v.h, 'cm')}${feld('Von links', `${p}.${i}.x`, v.x, 'cm')}${feld('Tiefe', `${p}.${i}.t`, v.t, 'cm')}</div>${haken('Ablage oben fliesen', `${p}.${i}.oben`, v.oben)}<button type="button" class="mini del" data-weg="${p}" data-i="${i}">Entfernen</button></div>`; }).join('')}
       <div class="row">${[['t', 'Tür'], ['f', 'Fenster'], ['n', 'Nische'], ['v', 'Vorwand']].map(([k, n]) => `<button type="button" class="mini voll" data-oeff="${w.k}" data-w="${k}">+ ${n}</button>`).join('')}</div>` : ''}</div>`).join('')}
     ${d.extra.map((x, i) => `<div class="karte">${feld('Weitere Fläche', `wand.extra.${i}.name`, x.name, '', 't')}<div class="row">${feld('Breite', `wand.extra.${i}.b`, x.b, 'cm')}${feld('Höhe', `wand.extra.${i}.h`, x.h, 'cm')}</div><button type="button" class="mini del" data-weg="wand.extra" data-i="${i}">Entfernen</button></div>`).join('')}
-    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für alles andere, zum Beispiel eine Treppenstufe. Wird mitgerechnet, aber in 3D nicht gezeigt.</p></section>`;
+    <button type="button" class="mini" data-tu="extraNeu">+ Weitere Fläche</button><p class="hint">Für alles andere, zum Beispiel eine Treppenstufe. Wird mitgerechnet, aber in 3D nicht gezeigt.</p></div></details></section>`;
   const P = t + '.fl.', y1 = t === 'wand' ? [['start', 'Volle Fliese oben'], ['ende', 'Volle Fliese unten']] : [['start', 'Volle Fliese oben im Plan'], ['ende', 'Volle Fliese unten im Plan']];
-  h += `<section class="panel"><h2>Fliese ${t === 'boden' ? 'Boden' : 'Wand'}</h2>
+  if (s3 === 2) h = `<section class="panel">${seg('S.teil', t, [['boden', 'Bodenfliese'], ['wand', 'Wandfliese']], 'haupt')}
     <div class="row">${feld('Länge', P + 'L', f.L, 'cm')}${feld('Breite', P + 'B', f.B, 'cm')}${feld('Fugenbreite', P + 'f', f.f, 'mm')}${feld('Randfuge', P + 'rf', f.rf, 'mm')}</div>
     <div class="lbl">Verlegeart<div class="art">${ARTEN.map(([k, n]) => `<button type="button" data-setz="${P}art" data-w="${k}" aria-pressed="${k === f.art}">${bild(k)}${n}</button>`).join('')}</div></div>
     ${f.art === 'wild' ? '<button type="button" class="mini" data-tu="mischen">Versatz neu mischen</button>' : ''}
@@ -409,10 +420,9 @@ function maleEin() {
       <div class="row">${feld('Nach rechts', P + 'sx', f.sx, 'cm')}${feld('Nach unten', P + 'sy', f.sy, 'cm')}</div></div></details>
     <details data-d="menge"><summary>Reserve, Paket, Preis, Kleber</summary><div>
       <div class="row">${feld('Reserve', P + 'res', f.res, '%')}${feld('Fliesen pro Paket', P + 'paket', f.paket, 'St.')}${feld('Preis', P + 'preis', f.preis, '€/m²')}${feld('Fliesenstärke', P + 'dicke', f.dicke, 'mm')}${feld('Kleberverbrauch', P + 'kleber', f.kleber, 'kg/m²')}</div>
-      ${haken('Reststücke weiterverwenden', P + 'rest', f.rest)}${haken('Fliese hat eine feste Richtung (Maserung, Dekor)', P + 'muster', f.muster)}</div></details></section>
-  <section class="panel"><details data-d="sich"><summary>Räume sichern und einlesen</summary><div><p class="hint">Die Räume liegen nur in diesem Browser auf diesem Gerät. Als Datei kannst du sie in deinen Projektordner legen oder auf ein anderes Gerät mitnehmen.</p>
-    <div class="seg"><button type="button" data-tu="sichern">Als Datei sichern</button><button type="button" data-tu="lesen">Datei einlesen</button></div><p class="hint" id="msg" role="status"></p></div></details></section>`;
-  $('ein').innerHTML = h; document.querySelectorAll('#ein details').forEach(x => { x.open = offen.includes(x.dataset.d); });
+      ${haken('Reststücke weiterverwenden', P + 'rest', f.rest)}${haken('Fliese hat eine feste Richtung (Maserung, Dekor)', P + 'muster', f.muster)}</div></details></section>` + zusatz;
+  h = s3 === 3 ? verwalten + seg('S.teil', t, [['boden', 'Boden'], ['wand', 'Wände']], 'haupt') : h + verwalten;
+  $('ein').innerHTML = h; document.querySelectorAll('#ein details').forEach(x => { x.open = offen.includes(x.dataset.d) || (x.dataset.d === 'masse' && Assi.an()); });
   Zeichner.male(); Assi.male();
 }
 
@@ -442,7 +452,7 @@ function hinweise(r, teil, x) { const f = inMm(r[teil].fl), w = [], ziel = 50;
   if (f.art === 'wuerfel') { const a = f.L + f.f, b = f.B + f.f, n = Math.max(1, Math.round(a / b)); if (n < 2) w.push('Für das Würfelmuster muss die Fliese mindestens doppelt so lang wie breit sein.'); else if (Math.abs(n * b - a) > 1.5) w.push(`Beim Würfelmuster geht dieses Format nicht genau auf: ${n} Fliesen nebeneinander ergeben ${fmt((n * b - f.f) / 10)} cm, die Fliese ist ${fmt(f.L / 10)} cm lang. Die Fugen werden dadurch ungleich.`); }
   if (f.art === 'halb' && f.L >= 600 && f.L / f.B >= 1.9) w.push('Bei langen Fliesen empfehlen viele Hersteller höchstens ein Drittel Versatz, weil sie leicht gewölbt sein können. Bitte Herstellerangabe prüfen.');
   for (const q of flaechen(r, teil)) for (const l of q.loch) if ((l.raus || l.x < -.5 || (teil === 'boden' && l.y < -.5) || l.x + l.b > q.b + .5 || l.y + l.h > q.h + .5)) w.push(`${esc(l.name)} ragt über ${esc(q.name)} hinaus. Gerechnet wird nur der Teil auf der Fläche.`);
-  if ((r.dach || []).some(d => d.kh * 10 >= wandAufbau(r).HV)) w.push('Bei der Dachschräge muss die Höhe an der Wand kleiner sein als die Raumhöhe.');
+  if ((r.dach || []).some(d => d.kh * 10 >= wandAufbau(r).HV)) w.push('Bei der Dachschräge muss die Höhe an der Wand kleiner sein als die Deckenhöhe.');
   for (const e of x.e) if (!e.teile.length) w.push(`${esc(e.fx.name)}: Es bleibt keine Fläche zum Fliesen.`);
   return w.map(t => `<p class="warn">${t}</p>`).join(''); }
 const artText = f => `${ARTEN.find(a => a[0] === f.art)[1]}, ${Fliesen.gemischt(f) && f.ri !== 'diag' ? 'gerade' : RICHT[f.ri]}`;
@@ -515,7 +525,7 @@ const Fotos = (() => {
    Jede Fläche bekommt ein Bild ihrer Fliesen. Wände sind nur von innen sichtbar, von außen schaut man hindurch. Einheit im Raum: Meter. */
 const Raum3 = (() => {
   const cv = $('bild3'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
-  if (!gl) { cv.hidden = $('schritt').hidden = $('blick').hidden = $('gross').hidden = true; $('hin3').textContent = 'Dieser Browser kann keine 3D-Ansicht zeigen.'; return { neu() {}, stopp() { R().leer = false; } }; }
+  if (!gl) { cv.hidden = $('blick').hidden = $('gross').hidden = true; $('hin3').textContent = 'Dieser Browser kann keine 3D-Ansicht zeigen.'; const stufe = s => { R().s3 = s; alles(); }; $('undo3').hidden = $('mehr3').hidden = true; $('schritt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stufe(+b.dataset.s3); }); return { neu() { if (R().leer) { R().leer = false; alles(); } }, stopp() { R().leer = false; }, stufe }; }
   let prog, uM, uL, puf, netze = [], mass = [3, 2.5, 2.5], auge = [1.5, 1.6, 1.25], mitte = [1.5, 1.25], bestellt = false, weg = false;
   let mvp = null, kam = [0, 0, 0], blick = 'schraeg', gier = .6, nick = .75, zoom = 1;
   function start() {
@@ -609,10 +619,10 @@ const Raum3 = (() => {
     links: { n: 'Von links', s: 2, wand: true, y: 0, pf: '↔', da: r => r.wand.lst[wand].an, ri: entlang, wert: r => bereich(wandW(r))[0], min: 0, max: r => bereich(wandW(r))[1] - 5, ort(r) { return kante3(r, 0); }, setz(r, x) { const w = wandW(r), e = bereich(w)[1]; w.w.fx = x; w.w.fb = e > w.b - .5 ? 0 : e - x; } },
     rechts: { n: 'Breite', s: 2, wand: true, y: 0, pf: '↔', da: r => r.wand.lst[wand].an, text: r => { const [a, b] = bereich(wandW(r)); return 'Breite ' + fmt(b - a); }, ri: entlang, wert: r => bereich(wandW(r))[1], min: 5, max: r => wandW(r).b, ort(r) { return kante3(r, 1); }, setz(r, x) { const w = wandW(r), a = bereich(w)[0]; w.w.fb = x > w.b - .5 ? 0 : Math.max(5, x - a); } },
     unten: { n: 'Ab Boden', s: 2, wand: true, y: 1, pf: '↕', da: r => r.wand.lst[wand].an && r.wand.lst[wand].fy > 0, ri: () => [0, 1, 0], wert: r => r.wand.lst[wand].fy, min: 0, max: r => wandW(r).h - 5, ort(r) { const w = wandW(r), [a, b] = bereich(w); return rahmen(r, wand)((a + b) / 2 / w.b, w.w.fy / 100, 0); }, setz(r, x) { const w = wandW(r); w.w.h = w.h - x; w.w.fy = x; } },
-    raum: { n: 'Raumhöhe', s: 1, y: -1, ri: () => [0, 1, 0], wert: r => RHoehe(r), min: 100, max: 1000,
+    raum: { n: 'Deckenhöhe', s: 0, y: -1, ri: () => [0, 1, 0], wert: r => RHoehe(r), min: 100, max: 1000,
       ort(r) { const h = RHoehe(r) / 100, E = eckpunkte(r), n = E.length, frei = E.filter((e, i) => ![buch(i), buch((i + n - 1) % n)].some(k => dachVon(r, k))); const c = (frei.length ? frei : [[mass[0] / 2, mass[2] / 2]]).reduce((a, b) => lang(b, [kam[0], kam[2]]) > lang(a, [kam[0], kam[2]]) ? b : a); return [c[0], h, c[1]]; },
       setz(r, x) { const alt = RHoehe(r); if (Math.abs(r.H - alt) < .5 || r.H > x) r.H = x; r.RH = x; for (const w of Object.values(r.wand.lst)) if (w.h > x) w.h = 0; r.dach.forEach(d => { d.kh = Math.min(d.kh, x - 10); }); } },
-    knie: { n: 'Wandhöhe', s: 1, y: -1, wand: true, ri: () => [0, 1, 0], wert: r => (dachVon(r, wand) || { kh: RHoehe(r) }).kh, min: 0, max: r => RHoehe(r), ort(r) { return rahmen(r, wand)(.66, this.wert(r) / 100, 0); },
+    knie: { n: 'Wandhöhe', s: 1, y: -1, wand: true, da: r => !!dachVon(r, wand), ri: () => [0, 1, 0], wert: r => (dachVon(r, wand) || { kh: RHoehe(r) }).kh, min: 0, max: r => RHoehe(r), ort(r) { return rahmen(r, wand)(.66, this.wert(r) / 100, 0); },
       setz(r, x) { let d = dachVon(r, wand); if (x > RHoehe(r) - 5) { if (d) r.dach.splice(r.dach.indexOf(d), 1); return; } if (!d) { r.dach.push(d = { w: wand, kh: x, t: 100, an: false }); if (zug3) zug3.neu = d; } d.kh = x; if (zug3 && (zug3.neu === d || zug3.t)) d.t = zug3.t || Math.max(50, RHoehe(r) - x); } },
     tiefe: { n: 'Schräge', s: 1, y: -.5, wand: true, ri: r => { const f = rahmen(r, wand), a = f(0, 0, 0), b = f(0, 0, 1); return b.map((x, i) => x - a[i]); }, da: r => !!dachVon(r, wand), wert: r => dachVon(r, wand).t, min: 10, max: 1000, ort(r) { return rahmen(r, wand)(.5, RHoehe(r) / 100, dachVon(r, wand).t / 100); }, setz(r, x) { dachVon(r, wand).t = x; } },
     fliese: { n: 'Fliesenhöhe', s: 2, y: 0, ri: () => [0, 1, 0], da: r => !wand || (r.wand.lst[wand] && r.wand.lst[wand].an), min: 5, max(r) { const d = wand && dachVon(r, wand); return Math.max(5, (d ? d.kh : RHoehe(r)) - (wand ? r.wand.lst[wand].fy : 0)); },   /* ohne gewählte Wand für alle Wände zusammen */
@@ -653,7 +663,7 @@ const Raum3 = (() => {
       if (aktiv) schild = oben3(t + ' cm'); }
     $('linien').innerHTML = o + schild; }
   /* Eingabefelder unter dem 3D-Bild: g liest, s setzt (cm) */
-  const fl3 = (t, k) => ({ g: r => r[t].fl[k], s(r, x) { if (x > 0) r[t].fl[k] = x; } }), o3 = k => ({ g: r => wahlO(r) ? wahlO(r).o[k] || 0 : 0, s(r, x) { const q = wahlO(r); if (q && x >= 0 && (x > 0 || !'bh'.includes(k))) q.o[k] = x; } });
+  const o3 = k => ({ g: r => wahlO(r) ? wahlO(r).o[k] || 0 : 0, s(r, x) { const q = wahlO(r); if (q && x >= 0 && (x > 0 || !'bh'.includes(k))) q.o[k] = x; } });
   const FE = { L: { g: r => r.L, s(r, x) { if (x >= 20) r.L = x; } }, B: { g: r => r.B, s(r, x) { if (x >= 20) r.B = x; } }, rh: { g: RHoehe, s(r, x) { if (x >= 100) ART.raum.setz(r, Math.min(1000, x)); } },
     len: { g: r => wandW(r).b, s(r, x) { if (x < 5) return; if (r.form === 'r') r[wandI() % 2 ? 'B' : 'L'] = x; else { zuF(r); Zeichner.laenge(wandI(), x); } } },
     kh: { g: r => dachVon(r, wand).kh, s(r, x) { if (x >= 0 && x < RHoehe(r)) dachVon(r, wand).kh = x; } }, dt: { g: r => dachVon(r, wand).t, s(r, x) { if (x > 0) dachVon(r, wand).t = x; } },
@@ -661,29 +671,30 @@ const Raum3 = (() => {
     fb: { g: r => { const [a, b] = bereich(wandW(r)); return Math.round((b - a) * 100) / 100; }, s(r, x) { const w = wandW(r); if (!(x > 0)) { w.w.fb = 0; return; } if (x >= w.b) w.w.fx = w.w.fb = 0; else { w.w.fx = Math.min(w.w.fx, w.b - x); w.w.fb = x; } } },
     fx: { g: r => bereich(wandW(r))[0], s(r, x) { const w = wandW(r); if (x < 0 || x > w.b - 5) return; const b = w.w.fb; w.w.fx = x; if (b > 0 && x + b > w.b) w.w.fb = 0; } },
     fy: { g: r => r.wand.lst[wand].fy, s(r, x) { const w = wandW(r); if (x < 0 || x > RHoehe(r) - 5) return; const h = ART.fliese.wert(r); w.w.fy = x; w.w.h = Math.min(h, RHoehe(r) - x); } },
-    wL: fl3('wand', 'L'), wB: fl3('wand', 'B'), bL: fl3('boden', 'L'), bB: fl3('boden', 'B'), ob: o3('b'), oh: o3('h'), ox: o3('x'), oy: o3('y'), ot: o3('t') };
-  function tafel() { const e = $('wahl3'), r = R(), s3 = schritt(); document.querySelectorAll('#schritt button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s3 === s3)); $('hin3').textContent = s3 === 3 ? 'Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.' : 'Neben den Griffen ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.'; for (const i of ['farben', 'fotos']) $(i).hidden = s3 === 1; $('zeigS').parentNode.hidden = s3 === 1; e.hidden = s3 === 3; if (s3 === 3) return;
-    if (malt()) { $('hin3').textContent = 'Ein Finger zeichnet. Zwei Finger drehen und zoomen, am PC zoomt das Mausrad.'; e.innerHTML = malTafel(); return; }
-    $('hin3').textContent = s3 === 3 ? $('hin3').textContent : 'Zieh an den runden Griffen, das Maß steht dabei oben im Bild. Daneben ziehen dreht die Ansicht, zwei Finger zoomen.'; if (wand && !waende(r).some(w => w.k === wand)) wand = ''; const f = (t, k) => feld(t, k, FE[k].g(r), 'cm'), d = wand && dachVon(r, wand), T3 = teile(r); if (oi >= T3.length) oi = Math.max(0, T3.length - 1); const q = T3[oi];
-    let h = `<div class="chips"><button type="button" data-w3="" aria-pressed="${!wand}">${s3 === 1 ? 'Ganzer Raum' : 'Alle Wände'}</button>${waende(r).map(w => `<button type="button" data-w3="${w.k}" aria-pressed="${w.k === wand}">${w.k}</button>`).join('')}</div>`;
-    if (s3 === 1 && !wand) h += `<button type="button" class="big go" data-z="neu">Raum neu zeichnen</button><p class="hint">Tippe im Bild auf eine Wand. Dann kannst du sie verschieben, ihre Länge eingeben oder Tür und Fenster einsetzen.</p><div class="seg"><button type="button" data-form="r" aria-pressed="${r.form === 'r'}">Rechteck</button><button type="button" data-form="l" aria-pressed="${r.form === 'l'}">L-Form</button></div><div class="row">${r.form === 'r' ? f('Länge', 'L') + f('Breite', 'B') : ''}${f('Raumhöhe', 'rh')}</div>`;
-    else if (s3 === 1) h += `<h3>Wand ${wand}</h3><div class="row">${f('Länge', 'len')}${f('Raumhöhe', 'rh')}</div>
-      <div class="row">${[['t', 'Tür'], ['f', 'Fenster'], ['n', 'Nische'], ['v', 'Vorwand']].map(([k, n]) => `<button type="button" class="mini voll" data-oeff="${wand}" data-w="${k}">+ ${n}</button>`).join('')}<button type="button" class="mini voll" data-d3="versatz">+ Versatz</button>${d ? '' : '<button type="button" class="mini voll" data-d3="neu">+ Dachschräge</button>'}</div>
+    ob: o3('b'), oh: o3('h'), ox: o3('x'), oy: o3('y'), ot: o3('t') };
+  function tafel() { const e = $('wahl3'), r = R(), s3 = schritt(); document.querySelectorAll('#schritt button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s3 === s3)); $('hin3').textContent = s3 === 3 ? 'Ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.' : 'Neben den Griffen ziehen dreht die Ansicht, zwei Finger oder Mausrad zoomen.'; $('zeigS').parentNode.hidden = s3 !== 3; $('undo3').disabled = malt() ? !Z.p.length : !kannZurueck(); e.hidden = s3 === 3; if (s3 === 3) return;
+    if (malt()) { $('hin3').textContent = 'Ein Finger zeichnet, zwei Finger drehen und zoomen.'; e.innerHTML = malTafel(); return; }
+    $('hin3').textContent = s3 === 3 ? $('hin3').textContent : 'Griffe ziehen ändert Maße, daneben ziehen dreht die Ansicht.'; if (wand && !waende(r).some(w => w.k === wand)) wand = ''; const f = (t, k) => feld(t, k, FE[k].g(r), 'cm'), d = wand && dachVon(r, wand), T3 = teile(r); if (oi >= T3.length) oi = Math.max(0, T3.length - 1); const q = T3[oi];
+    let h = `<div class="chips"><button type="button" data-w3="" aria-pressed="${!wand}">${s3 === 1 ? 'Raum' : 'Alle'}</button>${waende(r).map(w => `<button type="button" data-w3="${w.k}" aria-pressed="${w.k === wand}">${w.k}</button>`).join('')}</div>`;
+    const rk = (k, n) => `<button type="button" class="mini" data-oeff="${wand}" data-w="${k}">${n}</button>`;
+    if (s3 === 1 && !wand) h += `<p class="hint">Tippe im Bild auf eine Wand, um sie zu ändern oder Tür und Fenster einzusetzen.</p><div class="row">${f('Deckenhöhe', 'rh')}${r.form === 'r' ? f('Länge', 'L') + f('Breite', 'B') : ''}</div><button type="button" class="mini voll" data-z="neu">Raum neu zeichnen</button>`;
+    else if (s3 === 1) h += `<div class="row">${f('Länge Wand ' + wand, 'len')}</div>
+      <div class="lbl">Einsetzen<div class="drei3">${rk('t', 'Tür')}${rk('f', 'Fenster')}${rk('n', 'Nische')}${rk('v', 'Vorwand')}<button type="button" class="mini" data-d3="versatz">Versatz</button>${d ? '' : '<button type="button" class="mini" data-d3="neu">Schräge</button>'}</div></div>
       ${q ? `<div class="karte">${T3.length > 1 ? `<div class="chips">${T3.map((t, i) => `<button type="button" data-oi="${i}" aria-pressed="${i === oi}">${esc(t.o.name || 'Öffnung')}</button>`).join('')}</div>` : `<h3>${esc(q.o.name || 'Öffnung')}</h3>`}<div class="row">${f('Breite', 'ob')}${f('Höhe', 'oh')}${f('Von links', 'ox')}${q.vor || q.o.art === 't' ? '' : f('Vom Boden', 'oy')}${f(q.vor || q.o.art === 'n' ? 'Tiefe' : 'Laibungstiefe', 'ot')}</div><button type="button" class="mini del" data-d3="oweg">Entfernen</button></div>` : ''}
-      ${d ? `<div class="karte"><h3>Dachschräge</h3><div class="row">${f('Höhe an der Wand', 'kh')}${f('Tiefe in den Raum', 'dt')}</div><label class="check"><input type="checkbox" id="d3an"${d.an ? ' checked' : ''}>Schräge mitfliesen</label><button type="button" class="mini del" data-d3="weg">Entfernen</button></div>` : ''}`;
-    else if (!wand) h += `<p class="hint">Tippe im Bild auf eine Wand, um dort Höhe und Breite der Fliesen einzustellen. Die Fliesenhöhe hier gilt für alle Wände zusammen.</p><div class="row">${f('Fliesenhöhe, alle Wände', 'fh')}</div><div class="row">${f('Wandfliese Länge', 'wL')}${f('Wandfliese Breite', 'wB')}${f('Bodenfliese Länge', 'bL')}${f('Bodenfliese Breite', 'bB')}</div>`;
-    else { const w = wandW(r); h += `<div class="kopf"><h3>Fliesen an Wand ${wand}</h3><span>${fmt(w.b)} × ${fmt(RHoehe(r))} cm</span></div><label class="check"><input type="checkbox" id="w3an"${w.w.an ? ' checked' : ''}>Diese Wand fliesen</label>
-      ${w.w.an ? `<div class="row">${f('Höhe', 'fh')}${f('Breite', 'fb')}${f('Von links', 'fx')}${f('Ab Boden', 'fy')}</div><div class="seg"><button type="button" data-d3="ganz">Ganze Wand</button><button type="button" data-d3="alle">Höhe für alle Wände</button></div><div class="row">${f('Wandfliese Länge', 'wL')}${f('Wandfliese Breite', 'wB')}</div><p class="hint">Das Fliesenformat gilt für alle Wände.</p>` : ''}`; }
-    if (s3 === 2 && blick === 'oben') h += '<p class="hint">Von oben lassen sich keine Fliesen ziehen. Wechsle dafür zu „Schräg“ oder „Im Raum“.</p>';
-    h += `<div class="seg"><button type="button" data-d3="zurueck"${kannZurueck() ? '' : ' disabled style="opacity:.45"'}>Rückgängig</button><button type="button" class="big go" data-s3="${s3 + 1}">${s3 === 1 ? 'Weiter zu den Fliesen' : 'Fertig, ansehen'}</button></div>`; e.innerHTML = h; }
-  const stufe = s => { if (malt() && s !== 1) { if (Z.p.length > 2) { schliessen(); if (Z) return nochmal(); } else if (Z.p.length) { Z.msg = 'Bitte den Raum erst zu Ende zeichnen oder abbrechen.'; return nochmal(); } else { Z = null; R().leer = false; stelle('schraeg'); } } R().s3 = s; oi = 0; if (s === 2 && wand) S.teil = 'wand'; alles(); tafel(); griffe(); }, waehle = k => { wand = k; oi = 0; if (k && schritt() === 2 && S.teil !== 'wand') { S.teil = 'wand'; alles(); } tafel(); griffe(); };
+      ${d ? `<div class="karte"><h3>Dachschräge</h3><div class="row">${f('Höhe an der Wand', 'kh')}${f('Tiefe in den Raum', 'dt')}</div><button type="button" class="mini del" data-d3="weg">Entfernen</button></div>` : ''}`;
+    else if (!wand) h += `<div class="row">${f('Fliesenhöhe', 'fh')}</div><p class="hint">Gilt für alle Wände. Tippe im Bild auf eine Wand, um sie einzeln einzustellen.</p>`;
+    else { const w = wandW(r); h += `<label class="check"><input type="checkbox" id="w3an"${w.w.an ? ' checked' : ''}>Wand ${wand} fliesen (${fmt(w.b)} × ${fmt(RHoehe(r))} cm)</label>${d ? `<label class="check"><input type="checkbox" id="d3an"${d.an ? ' checked' : ''}>Dachschräge mitfliesen</label>` : ''}
+      ${w.w.an ? `<div class="row">${f('Höhe', 'fh')}${f('Breite', 'fb')}${f('Von links', 'fx')}${f('Ab Boden', 'fy')}</div><div class="seg"><button type="button" data-d3="ganz">Ganze Wand</button><button type="button" data-d3="alle">Höhe für alle</button></div>` : ''}`; }
+    h += `<button type="button" class="big go" data-s3="${s3 + 1}">${s3 === 1 ? 'Weiter zu den Fliesen' : 'Fertig, Plan ansehen'}</button>`; e.innerHTML = h; }
+  const stufe = s => { if (malt() && s !== 1) { if (Z.p.length > 2) { schliessen(); if (Z) return nochmal(); } else if (Z.p.length) { Z.msg = 'Bitte den Raum erst zu Ende zeichnen oder abbrechen.'; return nochmal(); } else { Z = null; R().leer = false; stelle('schraeg'); } } if (s !== 3 && blick !== 'schraeg') stelle('schraeg'); R().s3 = s; oi = 0; if (s === 2 && wand) S.teil = 'wand'; alles(); tafel(); griffe(); }, waehle = k => { wand = k; oi = 0; if (k && schritt() === 2 && S.teil !== 'wand') { S.teil = 'wand'; alles(); } tafel(); griffe(); };
   $('schritt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) stufe(+b.dataset.s3); });
+  $('undo3').addEventListener('click', () => { if (malt()) { Z.p.pop(); if (Z.p.length === 1) Z.p = []; Z.msg = ''; rahme(); return nochmal(); } zurueck3(); alles(); tafel(); griffe(); zeichne(); });
   /* Versatz: zweite Hälfte der Wand springt 50 cm in den Raum (oder nach außen, wenn es dort nicht passt) */
   function versatz(r) { const i = wandI(), e = ecken(r), N = e.length; if (N > 18) return; const a = e[i], b = e[(i + 1) % N], l = lang(a, b), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     for (const t of [50, -50]) { const p = e.map(q => [...q]); p[(i + 1) % N] = [b[0] + n[0] * t, b[1] + n[1] * t]; p.splice(i + 1, 0, m, [m[0] + n[0] * t, m[1] + n[1] * t]); if (!einfach(p)) continue; r.pk = p; r.form = 'f'; const alt = r.wand.lst[wand]; Zeichner.benenne(k => k > i ? k + 2 : k); waende(r); const neu = r.wand.lst[buch(i + 2)]; neu.an = alt.an; neu.h = alt.h; neu.fy = alt.fy; alt.fb = alt.fx = 0; for (const k of ['off', 'vor']) { neu[k] = alt[k].filter(o => o.x >= l / 2).map(o => ({ ...o, x: o.x - l / 2 })); alt[k] = alt[k].filter(o => o.x < l / 2); } wand = buch(i + 2); return; } }
   $('wahl3').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const r = R(), D = b.dataset, w = wand && r.wand.lst[wand]; if (D.w3 !== undefined) return waehle(D.w3); if (D.s3) return stufe(+D.s3); if (D.oi) { oi = +D.oi; tafel(); return griffe(); }
-    if (D.zr) { pfeil(+D.zr); if (malt()) nochmal(); return; } if (D.z) { if (D.z === 'neu') beginne(); else if (D.z === 'zu') schliessen(); else if (D.z === 'weg') { Z.p.pop(); if (Z.p.length === 1) Z.p = []; Z.msg = ''; rahme(); } else { Z = null; r.leer = false; stelle('schraeg'); alles(); } return nochmal(); }
-    if (D.d3 === 'zurueck') zurueck3(); else merk();
+    if (D.zr) { pfeil(+D.zr); if (malt()) nochmal(); return; } if (D.z) { if (D.z === 'neu') beginne(); else if (D.z === 'zu') schliessen(); else { Z = null; r.leer = false; stelle('schraeg'); alles(); } return nochmal(); }
+    merk();
     if (D.form) { wand = ''; const m = masse(r); if (r.form === 'f') { r.L = Math.round(m.L * 100) / 100; r.B = Math.round(m.B * 100) / 100; } r.nL = Math.min(r.nL, Math.round(r.L / 2)); r.nB = Math.min(r.nB, Math.round(r.B / 2)); }
     if (D.form || D.oeff) { setTimeout(() => { if (D.oeff) { const l = R().wand.lst[wand]; oi = D.w === 'v' ? l.off.length + l.vor.length - 1 : l.off.length - 1; } tafel(); griffe(); }); return; }   /* erledigt der allgemeine Klick weiter unten */
     if (D.d3 === 'weg') r.dach = r.dach.filter(d => d.w !== wand); else if (D.d3 === 'neu') { const h = RHoehe(r), kh = Math.min(100, Math.round(h / 2)); r.dach.push({ w: wand, kh, t: Math.max(50, h - kh), an: false }); } else if (D.d3 === 'versatz') versatz(r);
@@ -697,6 +708,7 @@ const Raum3 = (() => {
   let druck3 = false; $('wahl3').addEventListener('pointerdown', () => { druck3 = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => { druck3 = false; }, 350));
   $('wahl3').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
   /* ---------- Raum zeichnen: Wand für Wand auf dem Boden, Punkte in cm ---------- */
+  let tippAuf = false; $('wahl3').addEventListener('toggle', e => { if (e.target.id === 'tipp3' && e.target.isConnected) tippAuf = e.target.open; }, true);
   let Z = null; const malt = () => !!Z && Z.id === S.akt && schritt() === 1;
   function rahme() { const p = Z.p.length ? Z.p : [[0, 0]], X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); Z.m = [(x0 + x1) / 200, (y0 + y1) / 200]; Z.mass = [Math.max(4.4, (x1 - x0) / 100 + 1.8), RHoehe(R()) / 100, Math.max(3.6, (y1 - y0) / 100 + 1.8)]; }
   function beginne() { Z = { id: S.akt, p: [], e: null, n: '', msg: '' }; wand = ''; blick = 'schraeg'; zoom = 1; gier = .12; nick = .85; document.querySelectorAll('#blick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === 'schraeg')); rahme(); }
@@ -724,10 +736,10 @@ const Raum3 = (() => {
     const t = Z.e ? (n > 3 && lang(Z.e, Z.p[0]) < 1 ? `Raum schließen: ${fmt(lang(Z.p[Z.p.length - 1], Z.e))} cm` : `Wand ${buch(n - 2)}: ${fmt(lang(Z.p[Z.p.length - 1], Z.e))} cm`) : !Z.p.length ? 'Hier erste Wand ziehen' : ''; if (t) o += oben3(esc(t));
     $('linien').innerHTML = o; }
   function malTafel() { const p = Z.p, n = p.length - 1; return `<div class="kopf"><h3>Raum zeichnen</h3><span>1 Kästchen = 50 cm</span></div>${Z.msg ? `<p class="warn" role="alert">${Z.msg}</p>` : ''}
-    <p class="hint">${n < 1 ? 'Zieh mit dem Finger im Bild von einer Ecke zur nächsten. Das Maß läuft oben mit.' : n < 2 ? 'Zieh weiter zur nächsten Ecke. Es geht immer am roten Punkt weiter.' : 'Zieh weiter, oder zieh auf den grünen Punkt, dann ist der Raum zu.'}</p>
-    <div class="row">${n > 0 ? feld(`Wand ${buch(n - 1)} genau`, 'zl', Math.round(lang(p[n - 1], p[n]) * 100) / 100, 'cm') : ''}${feld('Raumhöhe', 'rh', RHoehe(R()), 'cm')}</div>
-    <div class="lbl">Oder Maß eintippen und Richtung wählen<div class="row">${feld('Länge der nächsten Wand', 'zn', Z.n, 'cm')}<div class="seg" style="align-items:end">${['↑', '→', '↓', '←'].map((t, i) => `<button type="button" data-zr="${i}" aria-label="Wand nach ${['oben', 'rechts', 'unten', 'links'][i]}">${t}</button>`).join('')}</div></div></div>
-    <div class="seg"><button type="button" data-z="weg"${p.length ? '' : ' disabled style="opacity:.45"'}>Letzte Wand weg</button><button type="button" data-z="ab">Abbrechen</button></div>${n > 1 ? `<button type="button" class="big go" data-z="zu">Raum schließen (Wand ${buch(n)}: ${fmt(lang(p[n], p[0]))} cm)</button>` : ''}`; }
+    ${p.length ? '' : `<div class="row">${feld('Deckenhöhe', 'rh', RHoehe(R()), 'cm')}</div>`}<p class="hint">${n < 1 ? 'Zieh dann im Bild von einer Ecke zur nächsten.' : n < 2 ? 'Zieh weiter zur nächsten Ecke.' : 'Zieh weiter oder auf den grünen Punkt, dann ist der Raum zu.'}</p>
+    ${n > 0 ? `<div class="row">${feld(`Wand ${buch(n - 1)} genau`, 'zl', Math.round(lang(p[n - 1], p[n]) * 100) / 100, 'cm')}</div>` : ''}${n > 1 ? `<button type="button" class="big go" data-z="zu">Raum schließen (Wand ${buch(n)}: ${fmt(lang(p[n], p[0]))} cm)</button>` : ''}
+    <details id="tipp3"${tippAuf ? ' open' : ''}><summary>Lieber Maße eintippen</summary><div>${feld('Länge der nächsten Wand', 'zn', Z.n, 'cm')}<div class="seg">${['↑', '→', '↓', '←'].map((t, i) => `<button type="button" data-zr="${i}" aria-label="Wand nach ${['oben', 'rechts', 'unten', 'links'][i]}">${t}</button>`).join('')}</div></div></details>
+    <button type="button" class="mini" data-z="ab">Abbrechen</button>`; }
   /* Wand antippen: vorderste sichtbare Fläche unter dem Finger */
   function tippe(x, y) { const drin = f => { let i = false; f.forEach((a, k) => { const b = f[(k + 1) % f.length]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) i = !i; }); return i; }, flaeche = f => f.reduce((s, a, i) => { const b = f[(i + 1) % f.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0); let best = null;
     for (const q of wandAufbau(R()).alle) if (q.haupt || q.dach) { const R3 = imRaum(q), f = flach(R3); if (f.length < 3 || flaeche(f) <= 0 || !drin(f)) continue;   /* Rückseiten sind unsichtbar */
@@ -746,14 +758,14 @@ const Raum3 = (() => {
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { fin.delete(e.pointerId); if (malt() || strich) { const s = strich; strich = null; tipp = null; if (!s || !malt()) return; if (n === 'pointercancel') { Z.e = null; if (s.erst) Z.p = []; } else { if (!s.weit && !s.erst) zielt(e); if (Z.e) setzEcke(Z.e); } if (malt()) nochmal(); return; } if (tipp && offen() && n === 'pointerup') { const b = cv.getBoundingClientRect(); tippe(e.clientX - b.left, e.clientY - b.top); } tipp = null; });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoome(Math.exp(-e.deltaY * .0015)); }, { passive: false });
   $('blick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (malt()) { if (b.dataset.b === 'innen') return; stelle(b.dataset.b); if (b.dataset.b !== 'oben') { gier = .12; nick = .85; } } else stelle(b.dataset.b); });
-  const gross = an => { $('drei').classList.toggle('gross', an); $('gross').textContent = an ? 'Schließen' : 'Vollbild'; document.documentElement.style.overflow = an ? 'hidden' : ''; };
+  const gross = an => { $('drei').classList.toggle('gross', an); $('gross').setAttribute('aria-label', an ? 'Vollbild schließen' : 'Vollbild'); $('gross').setAttribute('aria-pressed', an); document.documentElement.style.overflow = an ? 'hidden' : ''; };
   $('gross').addEventListener('click', () => gross(!$('drei').classList.contains('gross'))); addEventListener('keydown', e => { if (e.key === 'Escape') gross(false); });
   /* Farben */
   function farben(r) { const l = [['boden', 'farbe', 'Boden'], ['boden', 'ffarbe', 'Bodenfuge'], ['wand', 'farbe', 'Wand'], ['wand', 'ffarbe', 'Wandfuge']], k = $('farben'); if (!k.children.length) k.innerHTML = l.map(([t, f, n]) => `<label>${n}<input type="color" data-t="${t}" data-f="${f}"></label>`).join(''); k.querySelectorAll('input').forEach(i => { if (document.activeElement !== i) i.value = r[i.dataset.t].fl[i.dataset.f]; }); }
   let fu = 0; $('farben').addEventListener('input', e => { const i = e.target; R()[i.dataset.t].fl[i.dataset.f] = i.value; clearTimeout(fu); fu = setTimeout(() => { sichern(); neu(); }, 80); });
   $('zeigS').addEventListener('change', neu); new ResizeObserver(zeichne).observe(cv);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); weg = true; }); cv.addEventListener('webglcontextrestored', () => { weg = false; start(); neu(); });
-  stelle('schraeg'); return { neu, stopp() { if (Z) stelle('schraeg'); Z = null; R().leer = false; } };
+  stelle('schraeg'); return { neu, stufe, stopp() { if (Z) stelle('schraeg'); Z = null; R().leer = false; } };
 })();
 
 /* Wandbeschriftung außen neben die Wand; wo schon eine steht, nach innen. gr = Schriftgröße, luft = Abstand zur Wand */
@@ -771,7 +783,7 @@ const Assi = (() => {
   function aus() { delete S.assi; msg = ''; }
   function zeig() { alles(); const i = document.querySelector('[data-p^="as."]'); if (i) { i.focus({ preventScroll: true }); i.select(); } }
   function weiter() { const a = A(), l = a.schritte; msg = '';
-    if (a.fertig) { const h = wert('h'); if (!(h > 0)) { msg = 'Bitte die Raumhöhe eingeben.'; return zeig(); } const r = R(); r.pk = a.punkte; r.form = 'f'; r.H = h; r.RH = h; r.wand.lst = {}; r.dach = []; aus(); return alles(); }
+    if (a.fertig) { const h = wert('h'); if (!(h > 0)) { msg = 'Bitte die Deckenhöhe eingeben.'; return zeig(); } const r = R(); r.pk = a.punkte; r.form = 'f'; r.H = h; r.RH = h; r.wand.lst = {}; r.dach = []; aus(); return alles(); }
     if (l.length >= 19) { msg = 'Mehr als 20 Wände gehen nicht. Bitte den Raum schließen.'; return zeig(); }
     const s = !l.length ? { a: 'g', l: wert('l') } : art === 's' ? { a: 's', v: wert('v'), q: wert('q') } : { a: art, l: wert('l') };
     if (s.a === 's' ? Math.hypot(s.v, s.q) < 1 : !(s.l >= 1)) { msg = 'Bitte ein Maß eingeben.'; return zeig(); }
@@ -784,7 +796,7 @@ const Assi = (() => {
     const x = Math.min(...p.map(q => q[0])), y = Math.min(...p.map(q => q[1])); a.punkte = p.map(q => [q[0] - x, q[1] - y]); a.fertig = true; zeig(); }
   function zurueck() { const a = A(); msg = ''; if (a.fertig) a.fertig = false; else { const s = a.schritte.pop(); art = s && 'ias'.includes(s.a) ? s.a : 'i'; } zeig(); }
   function bau() { const a = A(), l = a.schritte, n = l.length, p = punkte(l), w = buch(n), vor = buch(Math.max(0, n - 1)), r = R(); let h = `<svg id="asz" role="img" aria-label="Bisheriger Grundriss"></svg>`;
-    if (a.fertig) h += `<h3>Raum ist zu. Wie hoch ist er?</h3>${feld('Raumhöhe', 'as.h', r.RH, 'cm')}<p class="hint">Dachschrägen, Türen und Fenster trägst du danach ein.</p>`;
+    if (a.fertig) h += `<h3>Raum ist zu. Wie hoch ist er?</h3>${feld('Deckenhöhe', 'as.h', r.RH, 'cm')}<p class="hint">Dachschrägen, Türen und Fenster trägst du danach ein.</p>`;
     else if (!n) h += `<h3>Wand A: Wie lang ist sie?</h3><p class="hint">Stell dich in den Raum und schau auf eine Wand. Das ist Wand A. Danach geht es immer mit der nächsten Wand rechts weiter.${Object.values(r.wand.lst).some(x => x.off.length || (x.vor || []).length) || r.dach.length ? ' Türen, Fenster und Schrägen dieses Raums trägst du danach neu ein.' : ''}</p>${feld('Länge von links nach rechts', 'as.l', '', 'cm')}`;
     else { const z = letzte(p);
       if (n > 2) h += `<div class="karte"><h3>${z.gerade ? 'Ist das schon der ganze Raum?' : 'Zurück zum Anfang?'}</h3><p class="hint">Die letzte Wand ${w} wäre dann ${fmt(z.l)} cm lang${z.gerade ? '' : ' und stünde schräg'}. Miss sie zur Kontrolle nach.</p><button type="button" class="mini voll" data-tu="asZu">Raum mit Wand ${w} schließen</button></div>`;
@@ -839,6 +851,7 @@ const Zeichner = (() => {
 })();
 
 /* ---------- Bedienung ---------- */
+$('ein').addEventListener('toggle', e => { if (e.target.open && e.target.dataset.d === 'masse') { Zeichner.male(); Assi.male(); } }, true);
 let uhr = 0; const nachher = () => { clearTimeout(uhr); uhr = setTimeout(() => { sichern(); maleAus(); }, 180); };
 const alles = () => { sichern(); maleEin(); maleAus(); };
 function setz(p, v) { const w = p.split('.'); let o = R(); if (w[0] === 'S') { o = S; w.shift(); } while (w.length > 1) o = o[w.shift()]; o[w[0]] = v; }
@@ -849,7 +862,7 @@ $('ein').addEventListener('change', e => { const i = e.target; if (i.dataset.s) 
 $('ein').addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches('input')) return; if (/^as\./.test(e.target.dataset.p || '')) { e.preventDefault(); Assi.weiter(); } else e.target.blur(); });
 const sicher = (b, txt) => { if (b.dataset.ja) return true; const a = b.textContent; b.dataset.ja = 1; b.textContent = txt; setTimeout(() => { if (b.isConnected) { delete b.dataset.ja; b.textContent = a; } }, 4000); return false; };
 const TU = {
-  raumNeu() { const n = neuerRaum('Raum ' + (S.raeume.length + 1)); S.raeume.push(n); S.akt = n.id; alles(); },
+  raumNeu() { const n = neuerRaum('Raum ' + (S.raeume.length + 1)); S.raeume.push(n); S.akt = n.id; alles(); scrollTo(0, 0); },
   raumKopie() { const n = JSON.parse(JSON.stringify(R())); n.id = neueId(); n.name += ' Kopie'; S.raeume.push(n); S.akt = n.id; alles(); },
   raumWeg(b) { if (!sicher(b, 'Sicher?')) return; S.raeume = S.raeume.filter(r => r.id !== S.akt); if (!S.raeume.length) S.raeume = [neuerRaum('Raum 1')]; S.akt = S.raeume[0].id; alles(); },
   ausNeu() { R().boden.aus.push({ name: 'Dusche', x: 0, y: 0, b: 90, h: 90 }); alles(); }, extraNeu() { R().wand.extra.push({ name: 'Weitere Fläche', b: 100, h: 20 }); alles(); },
@@ -864,7 +877,7 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
   else if (d.oeff) { const l = R().wand.lst[d.oeff]; if (d.w === 'v') l.vor.push({ name: 'Vorwand', b: 100, h: 120, x: 50, t: 20, oben: true }); else l.off.push({ art: d.w, ...{ t: { name: 'Tür', b: 88.5, h: 201, x: 20, y: 0, t: 0 }, f: { name: 'Fenster', b: 100, h: 100, x: 50, y: 100, t: 0, bank: true }, n: { name: 'Nische', b: 60, h: 30, x: 50, y: 110, t: 10 } }[d.w] }); alles(); }
   else if (d.tu) TU[d.tu](b); });
 $('datei').addEventListener('change', async e => { const d = e.target.files[0]; e.target.value = ''; if (!d) return; try { const j = JSON.parse(await d.text()); if (j.art !== 'fliesenplaner' || !Array.isArray(j.raeume) || !j.raeume.length) throw 0; const neu = j.raeume.map(r => ({ ...heil(r), id: neueId() })); for (const r of neu) for (const t of ['boden', 'wand']) { const q = (j.fotos || {})[r[t].fl.foto], ok = typeof q === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(q); r[t].fl.foto = ok ? (S.fotos[r[t].fl.foto] = q, r[t].fl.foto) : ''; } S.raeume.push(...neu); S.akt = neu[0].id; alles(); $('msg').textContent = neu.length + (neu.length === 1 ? ' Raum' : ' Räume') + ' eingelesen.'; } catch (x) { $('msg').textContent = 'Diese Datei ist keine Sicherung vom Fliesenplaner.'; } });
-$('leiste').addEventListener('click', () => { scrollTo({ top: $('aus').getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
+$('leiste').addEventListener('click', () => { Raum3.stufe(3); scrollTo({ top: $('aus').getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
 new IntersectionObserver(l => { $('leiste').hidden = l[0].isIntersecting; }, { rootMargin: '0px 0px -120px 0px' }).observe($('aus'));
 let druckAuf = []; addEventListener('beforeprint', () => { $('a1').after($('drei')); druckAuf = [...document.querySelectorAll('#aus details:not([open])')]; druckAuf.forEach(d => { d.open = true; }); }); addEventListener('afterprint', () => { $('ein').before($('drei')); druckAuf.forEach(d => { d.open = false; }); });
 alles();
