@@ -1,7 +1,7 @@
 /* Fliesenplaner ohne Internet. Online kommt immer die neueste Seite, offline (oder nach 4 s ohne Antwort) die gespeicherte.
    Räume liegen nicht hier, sondern im localStorage. */
 'use strict';
-const VORRAT = 'fliesenplaner-1', DATEIEN = ['./', 'manifest.json', 'icon-180.png', 'icon-512.png'];
+const VORRAT = 'fliesenplaner-2', DATEIEN = ['./', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 const echt = t => t.includes('<title>Fliesenplaner') && t.trimEnd().endsWith('</html>');      /* keine Anmeldeseite eines WLANs, nichts Abgebrochenes */
 self.addEventListener('install', e => e.waitUntil(caches.open(VORRAT).then(async c => {
   for (const d of DATEIEN) { const r = await fetch(d, { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error(d + ' ' + r.status); if (d === './' && !echt(await r.clone().text())) throw new Error('fremde Seite'); await c.put(d, r); }

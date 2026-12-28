@@ -643,8 +643,15 @@ h2 { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; }
 .tile .ti { border-radius: 16px; background: linear-gradient(160deg, var(--accent-2), var(--accent) 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
 .tile b { font-family: var(--display); font-weight: 750; letter-spacing: -.01em; font-size: 1.08rem; hyphens: manual; }
 /* Vorkacheln der Startseite blau, die Funktionen dahinter bleiben rot */
-#v-home .tile { background: linear-gradient(160deg, rgba(59, 130, 246, .30), rgba(37, 99, 235, .14)); border-color: rgba(96, 165, 250, .45); }
-#v-home .tile .ti { background: linear-gradient(160deg, #60a5fa, #2563eb 70%); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(37, 99, 235, .45); }
+/* Startseite: Elektro rot, Entwurf blau */
+#v-home .tile { background: linear-gradient(160deg, rgba(224, 68, 76, .26), rgba(192, 36, 47, .12)); border-color: rgba(236, 100, 108, .42); }
+#v-home .tile[data-open="entwurf"] { background: linear-gradient(160deg, rgba(59, 130, 246, .30), rgba(37, 99, 235, .14)); border-color: rgba(96, 165, 250, .45); }
+#v-home .tile[data-open="entwurf"] .ti, #v-entwurf .tile .ti { background: linear-gradient(160deg, #60a5fa, #2563eb 70%); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(37, 99, 235, .45); }
+/* im Bereich Entwurf ist alles blau, auch der Verlauf dahinter */
+body.ontab-entwurf { --accent: #2563eb; --accent-2: #3f7bf0; }
+body.ontab-entwurf::after { background: radial-gradient(48% 42% at 12% 6%, rgba(37, 99, 235, .42), transparent 70%),
+              radial-gradient(46% 40% at 92% 30%, rgba(56, 189, 248, .26), transparent 70%),
+              radial-gradient(50% 44% at 25% 95%, rgba(99, 102, 241, .24), transparent 70%); }
 /* Knöpfe: Glaspillen, Hauptknopf mit Verlauf */
 .knxbig, .mini, .seg button, .modes button, .kprow, .kdoc-bar button, .kdoc-open, .kdocbtn {
   border: 1px solid var(--line); background: var(--bg); box-shadow: var(--glass-hi); transition: background .15s, border-color .15s, transform .1s; }
@@ -1477,7 +1484,7 @@ function showTab(t) {
   $('topTitle').textContent = tabTitle[t] || '';
   $('backTxt').textContent = tabTitle[elternTab(t)] || 'Übersicht'; $('backHome').setAttribute('aria-label', 'Zurück: ' + $('backTxt').textContent);
   store.set('tab2', t);
-  document.body.classList.toggle('ontab-knx', t === 'knx');   /* Lastenheft-Fenster nur in der KNX-Ansicht */
+  document.body.classList.toggle('ontab-entwurf', t === 'entwurf'); document.body.classList.toggle('ontab-knx', t === 'knx');   /* Lastenheft-Fenster nur in der KNX-Ansicht */
 }
 function openTab(t) { if (location.hash !== '#' + t) history.pushState({ t }, '', '#' + t); showTab(t); window.scrollTo(0, 0); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));

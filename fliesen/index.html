@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fliesenplaner</title>
-<meta name="theme-color" content="#1c1d20">
+<meta name="theme-color" content="#0f1b33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,24 +13,24 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <style>
-/* Fliesenplaner – Farben und Glasflächen wie im Elektro-Rechner */
+/* Fliesenplaner – Glasflächen wie im Elektro-Rechner, aber blau: Entwurf ist blau, Elektro rot */
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;touch-action:manipulation;background:var(--base)}
 [hidden]{display:none!important}
 :root {
   --bg: rgba(255,255,255,.5); --surface: rgba(255,255,255,.62); --fg: #13161b; --muted: #545b66; --line: rgba(20,26,38,.14);
-  --accent: #c0242f; --accent-2: #e0444c; --ok: #1f8a4c; --glass-blur: blur(24px) saturate(170%);
+  --accent: #2563eb; --accent-2: #3f7bf0; --rot: #c0242f; --ok: #1f8a4c; --glass-blur: blur(24px) saturate(170%);
   --glass-hi: inset 0 1px 0 rgba(255,255,255,.75); --glass-sh: 0 10px 30px rgba(30,40,70,.12);
   --well: rgba(255,255,255,.55); --base: #eef1f6;
-  --voll: #ffffff; --schnitt: #f3c3c0; --fuge: #8d949e; --offen: #dfe3ea; --plan: #13161b;
+  --voll: #ffffff; --schnitt: #b5cffa; --fuge: #8d949e; --offen: #dfe3ea; --plan: #13161b;
   --body: -apple-system, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace; color-scheme: light;
 }
 @media screen and (prefers-color-scheme: dark) { :root {
   --bg: rgba(255,255,255,.045); --surface: rgba(28,31,38,.58); --fg: #f2f4f7; --muted: #aab1bc; --line: rgba(255,255,255,.14);
-  --accent: #c8303a; --accent-2: #ec4d55; --ok: #5fd18c; --glass-hi: inset 0 1px 0 rgba(255,255,255,.10); --glass-sh: 0 12px 34px rgba(0,0,0,.38);
-  --well: rgba(0,0,0,.22); --base: #0b0d12; --voll: #c9ced6; --schnitt: #d98a86; --fuge: #4a505a; --offen: #1b1f26; --plan: #f2f4f7; color-scheme: dark; } }
+  --accent: #2563eb; --accent-2: #4f8bf7; --rot: #ec4d55; --ok: #5fd18c; --glass-hi: inset 0 1px 0 rgba(255,255,255,.10); --glass-sh: 0 12px 34px rgba(0,0,0,.38);
+  --well: rgba(0,0,0,.22); --base: #0b0d12; --voll: #c9ced6; --schnitt: #7aa2e3; --fuge: #4a505a; --offen: #1b1f26; --plan: #f2f4f7; color-scheme: dark; } }
 body{margin:0;color:var(--fg);font:17px/1.4 var(--body);-webkit-font-smoothing:antialiased}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(48% 42% at 12% 6%,rgba(210,40,55,.32),transparent 70%),radial-gradient(46% 40% at 92% 30%,rgba(70,120,255,.26),transparent 70%),radial-gradient(50% 44% at 25% 95%,rgba(20,184,166,.2),transparent 70%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(48% 42% at 12% 6%,rgba(37,99,235,.34),transparent 70%),radial-gradient(46% 40% at 92% 30%,rgba(56,189,248,.22),transparent 70%),radial-gradient(50% 44% at 25% 95%,rgba(99,102,241,.2),transparent 70%)}
 .topbar{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--base) 55%,transparent);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--line)}
 .topbar div{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .topbar a{min-height:46px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:0 16px 0 12px;font-weight:700;font-size:1rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
@@ -63,10 +63,10 @@ button{font-family:var(--body);cursor:pointer}
 .art svg{width:52px;height:40px;display:block}
 .mini{min-height:44px;padding:6px 14px;font-size:.92rem;align-self:flex-start}
 .voll{align-self:stretch;width:100%}
-.del{color:var(--accent-2)}
+.del{color:var(--rot)}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
 .hint{color:var(--muted);font-size:.9rem;margin:0}
-.warn{border:1px solid color-mix(in srgb,var(--accent-2) 70%,transparent);border-radius:14px;padding:10px 12px;font-size:.95rem;margin:0}
+.warn{border:1px solid color-mix(in srgb,var(--rot) 70%,transparent);border-radius:14px;padding:10px 12px;font-size:.95rem;margin:0}
 .check{flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;color:var(--fg);font-size:1rem;min-height:44px}
 .check input{width:24px;height:24px;accent-color:var(--accent);flex:none}
 .karte{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:12px}
@@ -96,7 +96,7 @@ details>div{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 #buehne{position:relative;height:min(62vh,560px)}#linien{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#griffe{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:16px}
 #griffe button{position:absolute;left:0;top:0;width:46px;height:46px;padding:0;border:0;background:none;color:var(--accent);pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #griffe button svg{display:block;width:46px;height:46px;pointer-events:none;overflow:visible}
-#griffe button.blau{color:#1f6fd6}
+#griffe button.blau{color:#2563eb}
 #wahl3{display:flex;flex-direction:column;gap:12px}#wahl3 .chips{display:flex;flex-wrap:wrap;gap:8px}#wahl3 .big{color:#fff}#wahl3 .chips button{padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;min-width:46px;min-height:46px;font-weight:700;font-size:1rem}
 main>h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .rund{position:absolute;bottom:8px;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--base) 80%,transparent);color:var(--fg);display:grid;place-items:center}#undo3{left:8px}#gross{right:8px}.rund:disabled{opacity:.35}
@@ -149,7 +149,7 @@ main>h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(5
   <div class="sp" id="ein"></div>
   <div class="sp" id="aus"><div class="sp" id="a1"></div>
   <div class="sp" id="a2"></div>
-  <p class="hint nichtdruck">Fassung 9 vom 28.12.2026: Raum in 3D zeichnen, danach Höhe und Breite der Fliesen an jeder Wand einstellen</p></div>
+  <p class="hint nichtdruck">Fassung 10 vom 28.12.2026: Raum in 3D zeichnen, danach Höhe und Breite der Fliesen an jeder Wand einstellen</p></div>
 </main>
 <button type="button" class="leiste" id="leiste"><b id="lz"></b><span>Plan ansehen</span></button>
 <div id="zuschnitt" role="dialog" aria-modal="true" aria-label="Foto zuschneiden" hidden><h2>Fliese auf dem Foto markieren</h2><p class="hint">Zieh die vier Punkte auf die Ecken einer einzelnen Fliese. Ist auf dem Bild nur die Fliese zu sehen, kannst du direkt übernehmen.</p>
@@ -508,8 +508,8 @@ const Fotos = (() => {
   function male() { if (!img) return; const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, ra = 26; cv.width = w * d; cv.height = h * d; mst = Math.min((w - 2 * ra) / img.width, (h - 2 * ra) / img.height); rx = (w - img.width * mst) / 2; ry = (h - img.height * mst) / 2;
     g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(img, rx, ry, img.width * mst, img.height * mst); const p = ecken.map(e => [rx + e[0] * mst, ry + e[1] * mst]);
     g.beginPath(); g.rect(rx, ry, img.width * mst, img.height * mst); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill('evenodd'); g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
-    p.forEach((q, i) => { g.beginPath(); g.arc(q[0], q[1], 13, 0, 7); g.fillStyle = i === zieh ? 'rgba(224,68,76,.35)' : 'rgba(224,68,76,.9)'; g.fill(); g.lineWidth = 2.5; g.stroke(); });
-    if (zieh >= 0) { const e = ecken[zieh], R = 58, x = p[zieh][0] > w / 2 ? R + 8 : w - R - 8, y = R + 8, v = mst * 3; g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#222'; g.fill(); g.clip(); g.drawImage(img, x - e[0] * v, y - e[1] * v, img.width * v, img.height * v); g.beginPath(); g.moveTo(x - R, y); g.lineTo(x + R, y); g.moveTo(x, y - R); g.lineTo(x, y + R); g.lineWidth = 1; g.strokeStyle = '#ff5a5a'; g.stroke(); g.restore(); g.beginPath(); g.arc(x, y, R, 0, 7); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
+    p.forEach((q, i) => { g.beginPath(); g.arc(q[0], q[1], 13, 0, 7); g.fillStyle = i === zieh ? 'rgba(37,99,235,.35)' : 'rgba(37,99,235,.9)'; g.fill(); g.lineWidth = 2.5; g.stroke(); });
+    if (zieh >= 0) { const e = ecken[zieh], R = 58, x = p[zieh][0] > w / 2 ? R + 8 : w - R - 8, y = R + 8, v = mst * 3; g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#222'; g.fill(); g.clip(); g.drawImage(img, x - e[0] * v, y - e[1] * v, img.width * v, img.height * v); g.beginPath(); g.moveTo(x - R, y); g.lineTo(x + R, y); g.moveTo(x, y - R); g.lineTo(x, y + R); g.lineWidth = 1; g.strokeStyle = '#4f8bf7'; g.stroke(); g.restore(); g.beginPath(); g.arc(x, y, R, 0, 7); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
   const ort = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - rx) / mst, (e.clientY - b.top - ry) / mst]; }; let ab = [0, 0];
   cv.addEventListener('pointerdown', e => { const o = ort(e), d = ecken.map(q => Math.hypot(q[0] - o[0], q[1] - o[1]) * mst), m = Math.min(...d); if (m > 60) return; zieh = d.indexOf(m); ab = [ecken[zieh][0] - o[0], ecken[zieh][1] - o[1]]; cv.setPointerCapture(e.pointerId); male(); });
   cv.addEventListener('pointermove', e => { if (zieh < 0) return; const o = ort(e); ecken[zieh] = [Math.min(img.width, Math.max(0, o[0] + ab[0])), Math.min(img.height, Math.max(0, o[1] + ab[1]))]; male(); });
@@ -554,10 +554,10 @@ const Raum3 = (() => {
       const foto = Fotos.hol(fl.foto), LL = Math.max(fl.L, fl.B) * 10, BB = Math.min(fl.L, fl.B) * 10; g.imageSmoothingQuality = 'high';
       const male = (ps, i, f, p, rot) => { const z = Math.imul(i + 1, 2654435761) >>> 24, s = z / 255; g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
         if (foto) { g.save(); if (ps[0] !== p) g.clip(); const ux = (p[1][0] - p[0][0]) / LL, uy = (p[1][1] - p[0][1]) / LL, vx = (p[3][0] - p[0][0]) / BB, vy = (p[3][1] - p[0][1]) / BB; g.transform(ux, uy, vx, vy, p[0][0], p[0][1]); if (!fl.muster && z & 1) g.transform(-1, 0, 0, -1, LL, BB); g.drawImage(foto, 0, 0, LL, BB); g.restore();
-          g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); } if (rot) { g.fillStyle = 'rgba(217,70,62,.5)'; g.fill(); } }
+          g.beginPath(); for (const p of ps) { p.forEach((q, n) => n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); } if (rot) { g.fillStyle = 'rgba(59,120,230,.5)'; g.fill(); } }
         else { g.fillStyle = f; g.fill(); }
         g.fillStyle = s > .5 ? `rgba(255,255,255,${(s - .5) * .05})` : `rgba(0,0,0,${(.5 - s) * .05})`; g.fill(); g.stroke(); };
-      e.voll.forEach((p, i) => male([p], i, fl.farbe, p)); e.schnitt.forEach((x, i) => male([x.p], i + 7001, zeig ? '#d9746e' : fl.farbe, x.p, zeig)); g.restore(); }
+      e.voll.forEach((p, i) => male([p], i, fl.farbe, p)); e.schnitt.forEach((x, i) => male([x.p], i + 7001, zeig ? '#5b8fe0' : fl.farbe, x.p, zeig)); g.restore(); }
     for (const l of loch) { if (l.vor) continue; if (l.tief) { const e = 1.5 / k; g.clearRect(l.x + e, l.y + e, l.b - 2 * e, l.h - 2 * e); continue; } const tuer = l.art === 't', fen = l.art === 'f', r = Math.min(l.b, l.h) * .06;
       g.fillStyle = '#f7f7f5'; g.fillRect(l.x, l.y, l.b, l.h); g.fillStyle = tuer ? '#a98660' : fen ? '#b9d7ea' : '#dfe3e6'; g.fillRect(l.x + r, l.y + r, l.b - 2 * r, l.h - (tuer ? r : 2 * r));
       if (tuer) { g.fillStyle = '#4b4f55'; g.fillRect(l.x + l.b * .82, l.y + l.h * .5, l.b * .1, l.h * .012 + 6); } else if (fen) { g.fillStyle = '#f7f7f5'; g.fillRect(l.x + l.b / 2 - r / 2, l.y, r, l.h); }
@@ -659,17 +659,17 @@ const Raum3 = (() => {
   function griffe() { if (malt() && mvp) { for (const k in GR) GR[k].hidden = true; malBild(); return; } const r = R(), s3 = schritt(), zeig = offen() && mvp && !$('drei').hidden; if (wand && !waende(r).some(w => w.k === wand)) { wand = ''; tafel(); } let o = '';
     if (zeig && wand) for (const q of wandAufbau(r).alle) if (q.id === wand || (q.dach && q.name === 'Dachschräge ' + wand)) { const f = flach(imRaum(q)); if (f.length > 2) o += `<path d="M${f.map(p => p.map(x => x.toFixed(1)).join(' ')).join('L')}Z" fill="var(--accent-2)" fill-opacity="${s3 === 2 ? 0 : q.dach ? .15 : .06}" stroke="var(--accent-2)" stroke-width="${s3 === 2 ? 1.5 : 2.5}" stroke-linejoin="round"${q.dach ? '' : ' stroke-dasharray="7 5"'}/>`; }
     if (zeig && s3 === 1) for (const w of waende(r)) { const F = rahmen(r, w.k), H = RHoehe(r) / 100, oben = nick > 1.2 && blick !== 'innen'; if (!oben) { const f = flach([F(0, H, 0), F(1, H, 0), F(1, 0, 0), F(0, 0, 0)]); if (f.length < 3 || f.reduce((s, a, i) => { const b = f[(i + 1) % f.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 900) continue; }
-      const m = proj(F(.5, oben ? 0 : Math.min(H, (dachVon(r, w.k) || { kh: 1e4 }).kh / 100) * .7, oben ? .22 : 0)); if (m[2] < .05) continue; const [x, y] = px(m), t = `${w.k}  ${fmt(w.b)} cm`, an = w.k === wand; o += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="700" font-family="system-ui,sans-serif" fill="${an ? '#a81c27' : '#2a2e35'}" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke">${t}</text>`; }
+      const m = proj(F(.5, oben ? 0 : Math.min(H, (dachVon(r, w.k) || { kh: 1e4 }).kh / 100) * .7, oben ? .22 : 0)); if (m[2] < .05) continue; const [x, y] = px(m), t = `${w.k}  ${fmt(w.b)} cm`, an = w.k === wand; o += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="700" font-family="system-ui,sans-serif" fill="${an ? '#1d4fc4' : '#2a2e35'}" stroke="#fff" stroke-opacity=".75" stroke-width="3" paint-order="stroke">${t}</text>`; }
     if (zeig && s3 === 2) for (const q of wandAufbau(r).alle) { if (!q.haupt || !q.an || (wand && q.id !== wand) || !q.poly && !(q.h > 0)) continue; const oben = q.poly && q.poly.length ? Math.max(0, q.h - Math.min(...q.poly.map(p => p[1]))) : q.poly ? 0 : q.h, y = Math.min(q.h, oben) / 1000; if (!(y > 0)) continue;   /* bei Schrägen nur so weit, wie die Wand dort reicht */
-      const P = q.poly || [[0, 0], [q.b, 0], [q.b, q.h], [0, q.h]], yo = Math.min(...P.map(p => p[1])), x = P.filter(p => p[1] < yo + 1).map(p => p[0]), F = rahmen(r, q.id), f = flach([F(Math.min(...x) / q.b, y, 0), F(Math.max(...x) / q.b, y, 0)]); if (f.length > 1) o += `<path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#1f6fd6" stroke-width="4" stroke-linecap="round"/>`;
-      if (wand && q.teil && P.length > 2) { const u = flach(P.map(p => F(p[0] / q.b, (q.h - p[1]) / 1000, 0))); if (u.length > 2) o += `<path d="M${u.map(p => p.join(' ')).join('L')}Z" fill="none" stroke="#1f6fd6" stroke-width="3" stroke-linejoin="round"/>`; } }
+      const P = q.poly || [[0, 0], [q.b, 0], [q.b, q.h], [0, q.h]], yo = Math.min(...P.map(p => p[1])), x = P.filter(p => p[1] < yo + 1).map(p => p[0]), F = rahmen(r, q.id), f = flach([F(Math.min(...x) / q.b, y, 0), F(Math.max(...x) / q.b, y, 0)]); if (f.length > 1) o += `<path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${f[0].join(' ')}L${f[1].join(' ')}" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>`;
+      if (wand && q.teil && P.length > 2) { const u = flach(P.map(p => F(p[0] / q.b, (q.h - p[1]) / 1000, 0))); if (u.length > 2) o += `<path d="M${u.map(p => p.join(' ')).join('L')}Z" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>`; } }
     const belegt = []; let schild = '';
     for (const k in ART) { const g = ART[k], b = GR[k]; let ok = zeig && g.s === s3 && (!g.wand || wand) && (!g.da || g.da(r)), A, l = 0; if (ok) { const p = g.ort(r), v = g.ri(r), a = proj(p), c = proj(p.map((x, i) => x + v[i] * .1)); ok = a[2] > .05 && c[2] > .05; if (ok) { A = px(a); const C = px(c); l = lang(A, C) * 10; ok = l > 12 || (zug3 && zug3.k === k); } }
       b.hidden = !ok; if (!ok) continue; const t = g.text ? g.text(r) : g.n + ' ' + fmt(g.wert(r)), aktiv = zug3 ? zug3.k === k : b.matches(':focus-visible'); b.setAttribute('aria-label', t + ' cm, ziehen oder Pfeiltasten');
       /* kleiner Griff genau an der Kante, Pfeil in Zugrichtung; Name und Maß stehen nur beim Ziehen oben im Bild */
       const v = g.ri(r), C = px(proj(g.ort(r).map((x, i) => x + v[i] * .1))), wi = Math.atan2(C[1] - A[1], C[0] - A[0]) * 180 / Math.PI, pf = 'M-6.5 0H6.5M-3.5 -3L-6.5 0L-3.5 3M3.5 -3L6.5 0L3.5 3', kreuz = g.ri2 && g.ri2(r), bild = `<svg viewBox="-23 -23 46 46" aria-hidden="true"><circle r="${aktiv ? 16 : 12}" fill="currentColor" stroke="#fff" stroke-width="2"/><path d="${pf}" transform="rotate(${wi.toFixed(0)})" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${kreuz ? `<path d="${pf}" transform="rotate(90)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`; if (b.dataset.bild !== bild) { b.dataset.bild = bild; b.innerHTML = bild; }
       const W = cv.clientWidth, H = cv.clientHeight; let q = null; for (const [x, y] of [[0, 0], [34, 0], [-34, 0], [0, 34], [0, -34], [34, 34], [-34, 34], [34, -34], [-34, -34]]) { const n = [Math.min(W - 14, Math.max(14, A[0] + x)), Math.min(H - 14, Math.max(14, A[1] + y))]; if (!q) q = n; if (!belegt.some(z => lang(z, n) < 32)) { q = n; break; } }
-      belegt.push(q); b.style.transform = `translate(${q[0] - 23}px,${q[1] - 23}px)`; const fa = g.s === 2 ? '#1f6fd6' : 'var(--accent)'; if (lang(q, A) > 13) o += `<path d="M${A.join(' ')}L${q.join(' ')}" stroke="${fa}" stroke-width="2"/><circle cx="${A[0]}" cy="${A[1]}" r="4" fill="${fa}"/>`;
+      belegt.push(q); b.style.transform = `translate(${q[0] - 23}px,${q[1] - 23}px)`; const fa = g.s === 2 ? '#2563eb' : 'var(--accent)'; if (lang(q, A) > 13) o += `<path d="M${A.join(' ')}L${q.join(' ')}" stroke="${fa}" stroke-width="2"/><circle cx="${A[0]}" cy="${A[1]}" r="4" fill="${fa}"/>`;
       if (aktiv) schild = oben3(t + ' cm'); }
     $('linien').innerHTML = o + schild; }
   /* Eingabefelder unter dem 3D-Bild: g liest, s setzt (cm) */
@@ -830,7 +830,7 @@ const Zeichner = (() => {
   const px = q => [(q[0] - v[0]) * v[2], (q[1] - v[1]) * v[2]], ort = e => { const b = svg().getBoundingClientRect(); return [(e.clientX - b.left) / v[2] + v[0], (e.clientY - b.top) / v[2] + v[1]]; };
   function male(fest) { const s = svg(); if (!s) return; const r = R(), p = r.pk; if (rid !== r.id) { rid = r.id; wahl = -1; } if (wahl >= p.length) wahl = -1; if (!fest || !v) passe(); const P = p.map(px), ok = einfach(p), w = s.clientWidth, h = s.clientHeight, m = v[2], G = 50; let o = `<g stroke="var(--line)" stroke-width="1">`;
     for (let x = Math.ceil(v[0] / G) * G; (x - v[0]) * m < w; x += G) o += `<path d="M${(x - v[0]) * m} 0V${h}"/>`; for (let y = Math.ceil(v[1] / G) * G; (y - v[1]) * m < h; y += G) o += `<path d="M0 ${(y - v[1]) * m}H${w}"/>`;
-    o += `</g><path d="M${P.map(q => q.join(' ')).join('L')}Z" fill="color-mix(in srgb,var(--accent) ${ok ? 14 : 40}%,transparent)" stroke="var(--fg)" stroke-width="4" stroke-linejoin="round"/>`;
+    o += `</g><path d="M${P.map(q => q.join(' ')).join('L')}Z" fill="color-mix(in srgb,${ok ? 'var(--accent) 14' : 'var(--rot) 40'}%,transparent)" stroke="var(--fg)" stroke-width="4" stroke-linejoin="round"/>`;
     p.forEach((a, i) => { const b = p[(i + 1) % p.length], A = P[i], B = P[(i + 1) % P.length], x = (A[0] + B[0]) / 2, y = (A[1] + B[1]) / 2, l = lang(A, B); 
       if (l > 78 && p.length < 20) o += `<circle cx="${x}" cy="${y}" r="11" fill="var(--base)" stroke="var(--fg)" stroke-width="1.5"/><path d="M${x - 5} ${y}h10M${x} ${y - 5}v10" stroke="var(--fg)" stroke-width="2"/>`; });
     o += schilder(P, p.map((a, i) => `${buch(i)} ${fmt(lang(a, p[(i + 1) % p.length]))}`), 13.5, 17);
